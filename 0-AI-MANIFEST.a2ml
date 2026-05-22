@@ -13,7 +13,7 @@ This is a MULTI-LICENSED repository — NOT hyperpolymath original code.
 ;;   - packages/@rescript/runtime/:  MIT
 ;;   - rewatch/:                     MIT
 ;;
-;; DO NOT apply PMPL-1.0-or-later headers to this repository.
+;; DO NOT apply MPL-2.0 headers to this repository.
 ;; Preserve the original SPDX headers on all existing files.
 ;; New contributions should use the license of the directory they're in.
 
