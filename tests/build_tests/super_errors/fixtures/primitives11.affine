@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module primitives11;
+
+struct aa { option<string>
+struct bb { option<int>
+struct a { option<aa>
+struct b { option<bb>
+fn a: a = (Some(Some(5)): b)
+

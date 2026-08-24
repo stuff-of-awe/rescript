@@ -1,0 +1,96 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module record;
+
+fn {a} = x
+fn {a} as p = x
+fn {a,} = x // trailing comma
+fn {a, b} = x
+fn {a: p1, b: p2} = x
+fn {a, b,} = x // trailing comma
+fn {ReasonReact.state} = x
+fn {ReasonReact.state: state as prevState} = x
+fn {ReasonReact.state: theState} = x 
+fn {a: u} = x
+fn {a: (u: int)} = x
+fn {a: (u as p: int)} = x
+fn {a: {x, y}} = x
+fn {a: {x: p1, y: p2}} = x
+fn {a, _ } = x
+fn {a, _, } = x
+fn ({a} : myRecord) = x
+
+switch x {
+| {a} => ()
+| {a} as r => ()
+| {a,} => () // trailing comma
+| {a, b} => () 
+| {a, b,} => () // trailing comma
+| {ReasonReact.state} => ()
+| {ReasonReact.state: state as prevState} => ()
+| {ReasonReact.state: theState} => ()
+| {a: u} => ()
+| {a: (u: int)} => ()
+| {a: (u as p: int) as p2} as p3 => ()
+| {a: {x, y}} => ()
+| {a: {x: p1, y: p2} as p3} => ()
+| {a, _ } => ()
+| {a, _, } => ()
+| ({a} : myRecord) => () 
+}
+
+fn f = ({a}) => ()
+fn f = ({a} as r) => ()
+fn f = ({a,}) => () // trailing comma
+fn f = ({a, b}) => () 
+fn f = ({a, b,}) => () // trailing comma
+fn f = ({ReasonReact.state}) => () 
+fn f = ({ReasonReact.state: state as prevState}) => () 
+fn f = ({ReasonReact.state: theState}) => () 
+fn f = ({a: u}) => ()
+fn f = ({a: (u: int)}) => ()
+fn f = ({a: (u as x: int) as r}) => ()
+fn f = ({a: {x, y}}) => () 
+fn f = ({a: {x: r, y: r2}}) => () 
+fn f = ({a, _ }) => () 
+fn f = ({a, _,}) => () 
+fn f = ({a}: myRecord) => () 
+fn f = (({a}: myRecord)) => () 
+fn f = (({a}: myRecord) as p) => () 
+
+
+for {a} in 0 to 10 { () }
+for {a} as p in 0 to 10 { () }
+for (({a}) in 0 to 10) { () }
+for (({a} as p) in 0 to 10) { () }
+for ({a} in 0 to 10) { () }
+for ({a} as p in 0 to 10) { () }
+
+for {ReasonReact.state} in 0 to 10 { () }
+for ({ReasonReact.state} in 0 to 10) { () }
+for (({ReasonReact.state}) in 0 to 10) { () }
+
+for {ReasonReact.state: state as prevState} in 0 to 10 { () }
+for ({ReasonReact.state: state as prevState} in 0 to 10) { () }
+for (({ReasonReact.state: state as prevState}) in 0 to 10) { () }
+for {ReasonReact.state: theState} in 0 to 10 { () }
+for ({ReasonReact.state: theState} in 0 to 10) { () }
+for (({ReasonReact.state: theState}) in 0 to 10) { () }
+for {a: u} in 0 to 10 { () }
+for (({a: u}) in 0 to 10) { () }
+for ({a: u} in 0 to 10) { () }
+for {a: (u: int)} in 0 to 10 { () }
+for {a: (u as sp: int) as p} in 0 to 10 { () }
+for (({a: (u: int)}) in 0 to 10) { () }
+for ({a: (u: int)} in 0 to 10) { () }
+for {a: {x, y}} in 0 to 10 { () }
+for {a: {x: p1, y: p2} as p3} in 0 to 10 { () }
+for (({a: {x, y}}) in 0 to 10) { () }
+for (({a: {x, y}} as p) as p2 in 0 to 10) { () }
+for ({a: {x, y}} in 0 to 10) { () }
+for {a, _} in 0 to 10 { () }
+for (({a, _}) in 0 to 10) { () }
+for ({a, _} in 0 to 10) { () }
+for (({a} : myRecord) in 0 to 10) { () }
+

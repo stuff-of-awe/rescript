@@ -1,0 +1,19 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module defaultPatternProp;
+
+@@jsxConfig({version: 4})
+
+module C0 = {
+  module M = {
+    @react.component
+    fn make = () => React.null
+  }
+
+  module struct S { module struct of M
+
+  @react.component
+  fn make = (~component as module(C: S)=module(M: S)) => <C />
+}
+

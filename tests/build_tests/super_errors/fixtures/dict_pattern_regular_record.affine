@@ -1,0 +1,13 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module dict_pattern_regular_record;
+
+struct x { {one: int}
+
+fn constrainedAsDict = (dict: x) =>
+  switch dict {
+  | dict{"one": "one"} => Js.log("one")
+  | _ => Js.log("not one")
+  }
+

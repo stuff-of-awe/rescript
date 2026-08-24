@@ -1,0 +1,14 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module promise_needs_await;
+
+struct record { {one: string}
+
+external getRecord: unit => promise<record> = "getRecord"
+
+fn x = () => {
+  fn res = Promise.resolve({one: "hi"})
+  res.one
+}
+

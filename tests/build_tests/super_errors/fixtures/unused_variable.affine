@@ -1,0 +1,10 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module unused_variable;
+
+fn x = {
+  fn f = 12
+  13
+}
+

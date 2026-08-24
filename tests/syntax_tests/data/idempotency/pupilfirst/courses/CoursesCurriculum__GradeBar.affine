@@ -1,0 +1,96 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module CoursesCurriculum__GradeBar;
+
+%raw(`require("./CoursesCurriculum__GradeBar.scss")`)
+
+fn str = React.string
+
+open CoursesCurriculum__Types
+fn gradeDescription = (gradeLabels, grading) =>
+  <div className="grade-bar__criterion-name">
+    {grading->Grading.criterionName->str}
+    {switch grading->Grading.grade {
+    | Some(grade) =>
+      <span>
+        {": "->str}
+        <span className="grade-bar__grade-label">
+          {grade->GradeLabel.labelFor(gradeLabels)->str}
+        </span>
+      </span>
+    | None => ReasonReact.null
+    }}
+  </div>
+
+fn maxGrade = gradeLabels => gradeLabels->GradeLabel.maxGrade->string_of_int
+
+fn gradePillClasses = (gradeReceived, passGrade, pillGrade, callBack) => {
+  fn defaultClasses = "grade-bar__grade-pill cursor-auto"
+  fn resultModifier = switch gradeReceived {
+  | None => ""
+  | Some(grade) if pillGrade > grade => ""
+  | Some(grade) =>
+    grade < passGrade ? " grade-bar__grade-pill--failed" : " grade-bar__grade-pill--passed"
+  }
+  fn selectableModifier = switch callBack {
+  | None => ""
+  | Some(_callBack) =>
+    pillGrade < passGrade
+      ? " grade-bar__grade-pill--selectable-fail cursor-pointer"
+      : " grade-bar__grade-pill--selectable-pass cursor-pointer"
+  }
+  defaultClasses ++ (resultModifier ++ selectableModifier)
+}
+
+fn gradeBarHeader = (grading, gradeLabels) =>
+  <div className="grade-bar__header pb-1">
+    {grading->gradeDescription(gradeLabels)}
+    {switch grading->Grading.grade {
+    | None => ReasonReact.null
+    | Some(grade) =>
+      <div className="grade-bar__grade font-semibold">
+        {(grade->string_of_int) ++ ("/" ++ maxGrade(gradeLabels))->str}
+      </div>
+    }}
+  </div>
+
+fn handleClick = (gradeSelectCB, grading, newGrade) =>
+  switch gradeSelectCB {
+  | None => ()
+  | Some(callBack) => callBack(grading->Grading.updateGrade(newGrade))
+  }
+
+fn gradeBarPill = (gradeLabel, grading, gradeSelectCB, passGrade) => {
+  fn myGrade = gradeLabel->GradeLabel.grade
+  <div
+    key={myGrade->string_of_int}
+    title={gradeLabel->GradeLabel.label}
+    role="button"
+    onClick={_event => handleClick(gradeSelectCB, grading, myGrade)}
+    className={gradePillClasses(grading->Grading.grade, passGrade, myGrade, gradeSelectCB)}>
+    {switch gradeSelectCB {
+    | None => ReasonReact.null
+    | Some(_CB) => myGrade->string_of_int->str
+    }}
+  </div>
+}
+
+fn gradeBarPanel = (grading, gradeLabels, gradeSelectCB, passGrade) =>
+  <div className="grade-bar__track" role="group">
+    {gradeLabels
+    ->List.map(gradeLabel => gradeBarPill(gradeLabel, grading, gradeSelectCB, passGrade))
+    ->Array.of_list
+    ->ReasonReact.array}
+  </div>
+
+@react.component
+fn make = (~grading, ~gradeSelectCB=?, ~criterion) => {
+  fn gradeLabels = criterion->EvaluationCriterion.gradesAndLabels->Array.to_list
+  fn passGrade = criterion->EvaluationCriterion.passGrade
+  <div className="flex-column" role="toolbar">
+    {gradeBarHeader(grading, gradeLabels)}
+    {gradeBarPanel(grading, gradeLabels, gradeSelectCB, passGrade)}
+  </div>
+}
+

@@ -1,0 +1,15 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module record_type_spreads_deep_sub;
+
+// Checks that deep subsitution works as intended
+struct t<'a, 'b> = {x: result<'a, 'b>}
+struct d { {
+  ...t<int, int>,
+}
+
+fn d: d = {
+  x: Ok("this errors"),
+}
+

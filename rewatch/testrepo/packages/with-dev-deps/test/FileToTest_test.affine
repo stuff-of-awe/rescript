@@ -1,0 +1,12 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module FileToTest_test;
+
+fn res = FileToTest.add(1, 2)
+fn expected = 3
+
+if res !== expected {
+  failwith("Expected " ++ expected->Int.toString ++ ", got " ++ res->Int.toString)
+}
+

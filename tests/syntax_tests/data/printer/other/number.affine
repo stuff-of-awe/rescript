@@ -1,0 +1,38 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module number;
+
+fn x = 0b0000_0001
+
+fn int32 = 42l
+fn int64 = 42L
+
+fn x = -44.20e99
+fn x = -44.20_34e99
+fn x = -44.20e+9
+fn x = -44.20e-9
+fn x = -44.20e-99_99
+fn x = -444_444.20e99
+fn x = 44.20e99
+fn x = 44.20_34e99
+fn x = 44.20e+9
+fn x = 44.20e-9
+fn x = 44.20e-99_99
+fn x = 44e99
+fn x = 44_44e99
+
+fn x = 0x0
+fn x = 0X0
+
+fn x = 0xAA
+fn x = 0XA_A
+fn x = 0xAA.ff
+fn x = 0xAA.ff_ff
+fn x = 0xAA.ff_ffp10
+fn x = 0xAA.ff_ffp+10
+fn x = 0xAA.ff_ffp-10
+fn x = 0xAA.ff_ffp100_00
+fn x = 0xAA.ff_ffp+100_00
+fn x = 0xAA.ff_ffp-100_00
+

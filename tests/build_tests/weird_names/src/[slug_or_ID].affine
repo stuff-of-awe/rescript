@@ -1,0 +1,8 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module [slug_or_ID];
+
+module A = Demo
+fn a = 1
+

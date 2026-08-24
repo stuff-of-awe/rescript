@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module partial_app;
+
+fn f = (a, b, c) => {
+  a + b + c
+}
+
+f(1, 2)
+

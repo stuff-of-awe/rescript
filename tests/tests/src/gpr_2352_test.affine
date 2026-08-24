@@ -1,0 +1,7 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module gpr_2352_test;
+
+fn f = x => x["hey"] = 22
+

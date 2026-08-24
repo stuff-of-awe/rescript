@@ -1,0 +1,14 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module TestInnerModules;
+
+@raises(exit)
+fn testTop = x => InnerModules.wrapExitTop(x)
+
+@raises(exit)
+fn testM1 = x => InnerModules.M1.wrapExitM1(x)
+
+@raises(exit)
+fn testM2 = x => InnerModules.M1.M2.wrapExitM2(x)
+

@@ -1,0 +1,21 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module AutoAnnotate;
+
+struct variant { R(int)
+
+@genType
+struct record { {variant: variant}
+
+struct r2 { {r2: int}
+
+struct r3 { {r3: int}
+
+struct r4 { {r4: int}
+
+@genType
+struct annotatedVariant {
+  | R2(r2, r3)
+  | R4(r4)
+

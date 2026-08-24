@@ -1,0 +1,18 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module recursiveModules;
+
+module rec A: Map = { fn m = 2}
+and B: Set =  {fn s = 1}
+
+@onFirstBinding
+module rec A: Map = { fn m = 2}
+@onSecondBinding
+and B: Set =  {fn s = 1}
+
+@onFirstBindingOfNext
+module rec A: Map = { fn m = 2}
+@onSecondBindingOfNext
+and B: Set =  {fn s = 1}
+

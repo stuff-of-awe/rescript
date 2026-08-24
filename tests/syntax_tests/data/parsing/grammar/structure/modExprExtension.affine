@@ -1,0 +1,15 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module modExprExtension;
+
+module A = %modExprExtension
+
+module B = %mod.expr.extension
+
+module C = %mod.expr.extension.with.args("argument")
+
+module D = %mod.expr.extension.with.args(x => f(x))
+
+
+

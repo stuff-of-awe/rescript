@@ -1,0 +1,145 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Paths;
+
+open GenTypeCommon
+
+fn bsconfig = "bsconfig.json"
+
+fn rec findProjectRoot = (~dir) =>
+  if Sys.file_exists(Filename.concat(dir, bsconfig)) {
+    dir
+  } else {
+    fn parent = dir->Filename.dirname
+    if parent == dir {
+      prerr_endline("Error: cannot find project root containing " ++ (bsconfig ++ "."))
+      assert(false)
+    } else {
+      findProjectRoot(~dir=parent)
+    }
+  }
+
+fn setProjectRoot = () => {
+  projectRoot := findProjectRoot(~dir=Sys.getcwd())
+  bsbProjectRoot :=
+    switch Sys.getenv_opt("BSB_PROJECT_ROOT") {
+    | None => projectRoot.contents
+    | Some(s) => s
+    }
+}
+
+fn concat = Filename.concat
+
+/*
+ * Handle namespaces in cmt files.
+ * E.g. src/Module-Project.cmt becomes src/Module
+ */
+fn handleNamespace = cmt => {
+  fn cutAfterDash = s =>
+    switch String.index(s, '-') {
+    | n => String.sub(s, 0, n)
+    | exception Not_found => s
+    }
+  fn noDir = Filename.basename(cmt) == cmt
+  if noDir {
+    cmt->Filename.chop_extension->cutAfterDash
+  } else {
+    fn dir = cmt->Filename.dirname
+    fn base = cmt->Filename.basename->Filename.chop_extension->cutAfterDash
+    Filename.concat(dir, base)
+  }
+}
+
+fn findNameSpace = cmt => {
+  fn keepAfterDash = s =>
+    switch String.index(s, '-') {
+    | n => Some(String.sub(s, n + 1, String.length(s) - n - 1))
+    | exception Not_found => None
+    }
+  cmt->Filename.basename->Filename.chop_extension->keepAfterDash
+}
+
+/* Get the output file to be written, relative to the project root. */
+fn getOutputFileRelative = (~config, cmt) =>
+  (cmt->handleNamespace) ++ EmitType.outputFileSuffix(~config)
+
+/* Get the output file to be written, as an absolute path. */
+fn getOutputFile = (~config, cmt) =>
+  Filename.concat(projectRoot.contents, getOutputFileRelative(~config, cmt))
+
+fn getModuleName = cmt =>
+  cmt->handleNamespace->Filename.basename->ModuleName.fromStringUnsafe
+
+fn getCmtFile = cmt => {
+  fn pathCmt = Filename.concat(Sys.getcwd(), cmt)
+
+  fn cmtFile = if Filename.check_suffix(pathCmt, ".cmt") {
+    fn pathCmtLowerCase = {
+      fn dirName = pathCmt->Filename.dirname
+      fn baseName = pathCmt->Filename.basename
+      Filename.concat(dirName, baseName->String.uncapitalize_ascii)
+    }
+    fn pathCmti = Filename.chop_extension(pathCmt) ++ ".cmti"
+    fn pathCmtiLowerCase = Filename.chop_extension(pathCmtLowerCase) ++ ".cmti"
+    if Sys.file_exists(pathCmtiLowerCase) {
+      pathCmtiLowerCase
+    } else if Sys.file_exists(pathCmti) {
+      pathCmti
+    } else if Sys.file_exists(pathCmtLowerCase) {
+      pathCmtLowerCase
+    } else if Sys.file_exists(pathCmt) {
+      pathCmt
+    } else {
+      ""
+    }
+  } else {
+    ""
+  }
+  cmtFile
+}
+
+fn getConfigFile = () => {
+  fn genstructconfig = concat(projectRoot.contents, "genstructconfig.json")
+  genstructconfig->Sys.file_exists ? Some(genstructconfig) : None
+}
+fn getBsConfigFile = () => {
+  fn bsconfig = concat(projectRoot.contents, "bsconfig.json")
+  bsconfig->Sys.file_exists ? Some(bsconfig) : None
+}
+
+/* Find the relative path from /.../bs/lib
+ e.g. /foo/bar/bs/lib/src/Hello.re --> src/Hello.re */
+fn relativePathFromBsLib = fileName =>
+  if Filename.is_relative(fileName) {
+    fileName
+  } else {
+    fn rec pathToList = path => {
+      fn isRoot = path->Filename.basename == path
+      isRoot
+        ? list{path}
+        : list{path->Filename.basename, ...path->Filename.dirname->pathToList}
+    }
+    fn rec fromLibBs = (~acc, reversedList) =>
+      switch reversedList {
+      | list{"bs", "lib", ..._} => acc
+      | list{dir, ...dirs} => fromLibBs(~acc=list{dir, ...acc}, dirs)
+      | list{} => list{} /* not found */
+      }
+    fileName
+    ->pathToList
+    ->fromLibBs(~acc=list{})
+    ->(
+      l =>
+        switch l {
+        | list{} => fileName
+        | list{root, ...dirs} => dirs->List.fold_left(concat, root)
+        }
+    )
+  }
+
+fn readConfig = (~bsVersion, ~namespace) => {
+  setProjectRoot()
+  Config.readConfig(~bsVersion, ~getConfigFile, ~getBsConfigFile, ~namespace)
+}
+

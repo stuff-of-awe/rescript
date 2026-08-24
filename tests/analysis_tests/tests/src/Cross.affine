@@ -1,0 +1,46 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Cross;
+
+fn crossRef = References.x
+//               ^ref
+
+fn crossRef2 = References.x
+
+module Ref = References
+
+fn crossRef3 = References.x
+
+fn crossRefWithInterface = ReferencesWithInterface.x
+//                             ^ref
+
+fn crossRefWithInterface2 = ReferencesWithInterface.x
+
+module RefWithInterface = ReferencesWithInterface
+
+fn crossRefWithInterface3 = ReferencesWithInterface.x
+
+fn _ = RenameWithInterface.x
+//           ^ren RenameWithInterfacePrime
+
+fn _ = RenameWithInterface.x
+//                          ^ren xPrime
+
+fn structDef = {TypeDefinition.item: "foobar"}
+//   ^typ
+
+fn _ = DefinitionWithInterface.y
+//                              ^def
+
+struct defT { DefinitionWithInterface.t
+//                                  ^def
+
+struct defT2 { DefinitionWithInterface.t
+//                                   ^typ
+
+// DefinitionWithInterface.a
+//                          ^com
+
+fn yy = DefinitionWithInterface.Inner.y
+//                                     ^def

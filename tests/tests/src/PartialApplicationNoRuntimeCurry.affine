@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module PartialApplicationNoRuntimeCurry;
+
+fn add = x => (y, z) => x + y + z
+
+fn f = u => {
+  fn f = add(u)
+  f(1, ...)
+}
+
+// Test partial application with user-defined function struct
+struct fn2 { (int, int) => int
+fn add: fn2 = (a, b) => a + b
+fn add5: int => int = add(5, ...)
+

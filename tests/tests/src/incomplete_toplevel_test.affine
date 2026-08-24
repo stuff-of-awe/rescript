@@ -1,0 +1,12 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module incomplete_toplevel_test;
+
+fn f = () => {
+  Console.log("no inline")
+  (1, 2, 3)
+}
+
+fn (a, b, c) = f()
+

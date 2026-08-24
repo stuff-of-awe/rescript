@@ -1,0 +1,14 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module test_incr_ref;
+
+include (
+  {
+    fn u = ref(0)
+    fn v = incr(u)
+  }: {
+    fn v: unit
+  }
+)
+

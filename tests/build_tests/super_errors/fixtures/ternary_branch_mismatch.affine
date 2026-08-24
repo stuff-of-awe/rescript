@@ -1,0 +1,7 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module ternary_branch_mismatch;
+
+fn x = true ? "123" : 123
+

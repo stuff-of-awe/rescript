@@ -1,0 +1,21 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module react_component_with_props;
+
+module V4C7 = {
+  @react.componentWithProps
+  fn make = React.forwardRef((
+    ~className=?,
+    ~children,
+    ref: Js.Nullable.t<ReactRef.currentDomRef>,
+  ) =>
+    <div>
+      <input
+        struct_="text" ?className ref=?{Js.Nullable.toOption(ref)->Belt.Option.map(React.Ref.domRef)}
+      />
+      children
+    </div>
+  )
+}
+

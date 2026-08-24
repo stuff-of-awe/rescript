@@ -1,0 +1,14 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module test_functor_dead_code;
+
+include (
+  {
+    module M = Belt.Map.String
+    fn v = M.isEmpty(M.empty)
+  }: {
+    fn v: bool
+  }
+)
+

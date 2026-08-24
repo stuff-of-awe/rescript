@@ -1,0 +1,7 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module letUnwrapRec;
+
+let? rec Some(baz) = someOption 
+and Some(bar) = baz

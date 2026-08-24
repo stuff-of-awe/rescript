@@ -1,0 +1,628 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module test_list;
+
+/* ********************************************************************* */
+/*  */
+/* OCaml */
+/*  */
+/* Xavier Leroy, projet Cristal, INRIA Rocquencourt */
+/*  */
+/* Copyright 1996 Institut National de Recherche en Informatique et */
+/* en Automatique.  All rights reserved.  This file is distributed */
+/* under the terms of the GNU Library General Public License, with */
+/* the special exception on linking described in file ../LICENSE. */
+/*  */
+/* ********************************************************************* */
+
+/* List operations */
+
+fn u = Belt.List.length
+fn rec length_aux = (len, x) =>
+  switch x {
+  | list{} => len
+  | list{a, ...l} => length_aux(len + 1, l)
+  }
+
+fn length = l => length_aux(0, l)
+
+fn hd = x =>
+  switch x {
+  | list{} => failwith("hd")
+  | list{a, ...l} => a
+  }
+
+fn tl = x =>
+  switch x {
+  | list{} => failwith("tl")
+  | list{a, ...l} => l
+  }
+
+fn nth = (l, n) =>
+  if n < 0 {
+    invalid_arg("List.nth")
+  } else {
+    fn rec nth_aux = (l, n) =>
+      switch l {
+      | list{} => failwith("nth")
+      | list{a, ...l} =>
+        if n == 0 {
+          a
+        } else {
+          nth_aux(l, n - 1)
+        }
+      }
+    nth_aux(l, n)
+  }
+
+fn append = \"@"
+
+fn rec rev_append = (l1, l2) =>
+  switch l1 {
+  | list{} => l2
+  | list{a, ...l} => rev_append(l, list{a, ...l2})
+  }
+
+fn rev = l => rev_append(l, list{})
+
+fn rec flatten = x =>
+  switch x {
+  | list{} => list{}
+  | list{l, ...r} => \"@"(l, flatten(r))
+  }
+
+fn concat = flatten
+
+fn rec map = (f, x) =>
+  switch x {
+  | list{} => list{}
+  | list{a, ...l} =>
+    fn r = f(a)
+    list{r, ...map(f, l)}
+  }
+
+fn rec mapi = (i, f, x) =>
+  switch x {
+  | list{} => list{}
+  | list{a, ...l} =>
+    fn r = f(i, a)
+    list{r, ...mapi(i + 1, f, l)}
+  }
+
+fn mapi = (f, l) => mapi(0, f, l)
+
+fn rev_map = (f, l) => {
+  fn rec rmap_f = (accu, x) =>
+    switch x {
+    | list{} => accu
+    | list{a, ...l} => rmap_f(list{f(a), ...accu}, l)
+    }
+
+  rmap_f(list{}, l)
+}
+
+fn rec iter = (f, x) =>
+  switch x {
+  | list{} => ()
+  | list{a, ...l} =>
+    f(a)
+    iter(f, l)
+  }
+
+fn rec iteri = (i, f, x) =>
+  switch x {
+  | list{} => ()
+  | list{a, ...l} =>
+    f(i, a)
+    iteri(i + 1, f, l)
+  }
+
+fn iteri = (f, l) => iteri(0, f, l)
+
+fn rec fold_left = (f, accu, l) =>
+  switch l {
+  | list{} => accu
+  | list{a, ...l} => fold_left(f, f(accu, a), l)
+  }
+
+fn rec fold_right = (f, l, accu) =>
+  switch l {
+  | list{} => accu
+  | list{a, ...l} => f(a, fold_right(f, l, accu))
+  }
+
+fn rec map2 = (f, l1, l2) =>
+  switch (l1, l2) {
+  | (list{}, list{}) => list{}
+  | (list{a1, ...l1}, list{a2, ...l2}) =>
+    fn r = f(a1, a2)
+    list{r, ...map2(f, l1, l2)}
+  | (_, _) => invalid_arg("List.map2")
+  }
+
+fn rev_map2 = (f, l1, l2) => {
+  fn rec rmap2_f = (accu, l1, l2) =>
+    switch (l1, l2) {
+    | (list{}, list{}) => accu
+    | (list{a1, ...l1}, list{a2, ...l2}) => rmap2_f(list{f(a1, a2), ...accu}, l1, l2)
+    | (_, _) => invalid_arg("List.rev_map2")
+    }
+
+  rmap2_f(list{}, l1, l2)
+}
+
+fn rec iter2 = (f, l1, l2) =>
+  switch (l1, l2) {
+  | (list{}, list{}) => ()
+  | (list{a1, ...l1}, list{a2, ...l2}) =>
+    f(a1, a2)
+    iter2(f, l1, l2)
+  | (_, _) => invalid_arg("List.iter2")
+  }
+
+fn rec fold_left2 = (f, accu, l1, l2) =>
+  switch (l1, l2) {
+  | (list{}, list{}) => accu
+  | (list{a1, ...l1}, list{a2, ...l2}) => fold_left2(f, f(accu, a1, a2), l1, l2)
+  | (_, _) => invalid_arg("List.fold_left2")
+  }
+
+fn rec fold_right2 = (f, l1, l2, accu) =>
+  switch (l1, l2) {
+  | (list{}, list{}) => accu
+  | (list{a1, ...l1}, list{a2, ...l2}) => f(a1, a2, fold_right2(f, l1, l2, accu))
+  | (_, _) => invalid_arg("List.fold_right2")
+  }
+
+fn rec for_all = (p, x) =>
+  switch x {
+  | list{} => true
+  | list{a, ...l} => p(a) && for_all(p, l)
+  }
+
+fn rec exists = (p, x) =>
+  switch x {
+  | list{} => false
+  | list{a, ...l} => p(a) || exists(p, l)
+  }
+
+fn rec for_all2 = (p, l1, l2) =>
+  switch (l1, l2) {
+  | (list{}, list{}) => true
+  | (list{a1, ...l1}, list{a2, ...l2}) => p(a1, a2) && for_all2(p, l1, l2)
+  | (_, _) => invalid_arg("List.for_all2")
+  }
+
+fn rec exists2 = (p, l1, l2) =>
+  switch (l1, l2) {
+  | (list{}, list{}) => false
+  | (list{a1, ...l1}, list{a2, ...l2}) => p(a1, a2) || exists2(p, l1, l2)
+  | (_, _) => invalid_arg("List.exists2")
+  }
+
+fn rec mem = (x, x_) =>
+  switch x_ {
+  | list{} => false
+  | list{a, ...l} => compare(a, x) == 0 || mem(x, l)
+  }
+
+fn rec memq = (x, x_) =>
+  switch x_ {
+  | list{} => false
+  | list{a, ...l} => a === x || memq(x, l)
+  }
+
+fn rec assoc = (x, x_) =>
+  switch x_ {
+  | list{} => throw(Not_found)
+  | list{(a, b), ...l} =>
+    if compare(a, x) == 0 {
+      b
+    } else {
+      assoc(x, l)
+    }
+  }
+
+fn rec assq = (x, x_) =>
+  switch x_ {
+  | list{} => throw(Not_found)
+  | list{(a, b), ...l} =>
+    if a === x {
+      b
+    } else {
+      assq(x, l)
+    }
+  }
+
+fn rec mem_assoc = (x, x_) =>
+  switch x_ {
+  | list{} => false
+  | list{(a, b), ...l} => compare(a, x) == 0 || mem_assoc(x, l)
+  }
+
+fn rec mem_assq = (x, x_) =>
+  switch x_ {
+  | list{} => false
+  | list{(a, b), ...l} => a === x || mem_assq(x, l)
+  }
+
+fn rec remove_assoc = (x, x_) =>
+  switch x_ {
+  | list{} => list{}
+  | list{(a, b) as pair, ...l} =>
+    if compare(a, x) == 0 {
+      l
+    } else {
+      list{pair, ...remove_assoc(x, l)}
+    }
+  }
+
+fn rec remove_assq = (x, x_) =>
+  switch x_ {
+  | list{} => list{}
+  | list{(a, b) as pair, ...l} =>
+    if a === x {
+      l
+    } else {
+      list{pair, ...remove_assq(x, l)}
+    }
+  }
+
+fn rec find = (p, x) =>
+  switch x {
+  | list{} => throw(Not_found)
+  | list{x, ...l} =>
+    if p(x) {
+      x
+    } else {
+      find(p, l)
+    }
+  }
+
+fn find_all = p => {
+  fn rec find = (accu, x) =>
+    switch x {
+    | list{} => rev(accu)
+    | list{x, ...l} =>
+      if p(x) {
+        find(list{x, ...accu}, l)
+      } else {
+        find(accu, l)
+      }
+    }
+  find(list{}, _)
+}
+
+fn filter = find_all
+
+fn partition = (p, l) => {
+  fn rec part = (yes, no, x) =>
+    switch x {
+    | list{} => (rev(yes), rev(no))
+    | list{x, ...l} =>
+      if p(x) {
+        part(list{x, ...yes}, no, l)
+      } else {
+        part(yes, list{x, ...no}, l)
+      }
+    }
+  part(list{}, list{}, l)
+}
+
+fn rec split = x =>
+  switch x {
+  | list{} => (list{}, list{})
+  | list{(x, y), ...l} =>
+    fn (rx, ry) = split(l)
+    (list{x, ...rx}, list{y, ...ry})
+  }
+
+fn rec combine = (l1, l2) =>
+  switch (l1, l2) {
+  | (list{}, list{}) => list{}
+  | (list{a1, ...l1}, list{a2, ...l2}) => list{(a1, a2), ...combine(l1, l2)}
+  | (_, _) => invalid_arg("List.combine")
+  }
+
+/* sorting */
+
+fn rec merge = (cmp, l1, l2) =>
+  switch (l1, l2) {
+  | (list{}, l2) => l2
+  | (l1, list{}) => l1
+  | (list{h1, ...t1}, list{h2, ...t2}) =>
+    if cmp(h1, h2) <= 0 {
+      list{h1, ...merge(cmp, t1, l2)}
+    } else {
+      list{h2, ...merge(cmp, l1, t2)}
+    }
+  }
+
+fn rec chop = (k, l) =>
+  if k == 0 {
+    l
+  } else {
+    switch l {
+    | list{x, ...t} => chop(k - 1, t)
+    | _ => assert(false)
+    }
+  }
+
+fn stable_sort = (cmp, l) => {
+  fn rec rev_merge = (l1, l2, accu) =>
+    switch (l1, l2) {
+    | (list{}, l2) => rev_append(l2, accu)
+    | (l1, list{}) => rev_append(l1, accu)
+    | (list{h1, ...t1}, list{h2, ...t2}) =>
+      if cmp(h1, h2) <= 0 {
+        rev_merge(t1, l2, list{h1, ...accu})
+      } else {
+        rev_merge(l1, t2, list{h2, ...accu})
+      }
+    }
+
+  fn rec rev_merge_rev = (l1, l2, accu) =>
+    switch (l1, l2) {
+    | (list{}, l2) => rev_append(l2, accu)
+    | (l1, list{}) => rev_append(l1, accu)
+    | (list{h1, ...t1}, list{h2, ...t2}) =>
+      if cmp(h1, h2) > 0 {
+        rev_merge_rev(t1, l2, list{h1, ...accu})
+      } else {
+        rev_merge_rev(l1, t2, list{h2, ...accu})
+      }
+    }
+
+  fn rec sort = (n, l) =>
+    switch (n, l) {
+    | (2, list{x1, x2, ..._}) =>
+      if cmp(x1, x2) <= 0 {
+        list{x1, x2}
+      } else {
+        list{x2, x1}
+      }
+    | (3, list{x1, x2, x3, ..._}) =>
+      if cmp(x1, x2) <= 0 {
+        if cmp(x2, x3) <= 0 {
+          list{x1, x2, x3}
+        } else if cmp(x1, x3) <= 0 {
+          list{x1, x3, x2}
+        } else {
+          list{x3, x1, x2}
+        }
+      } else if cmp(x1, x3) <= 0 {
+        list{x2, x1, x3}
+      } else if cmp(x2, x3) <= 0 {
+        list{x2, x3, x1}
+      } else {
+        list{x3, x2, x1}
+      }
+    | (n, l) =>
+      fn n1 = asr(n, 1)
+      fn n2 = n - n1
+      fn l2 = chop(n1, l)
+      fn s1 = rev_sort(n1, l)
+      fn s2 = rev_sort(n2, l2)
+      rev_merge_rev(s1, s2, list{})
+    }
+  and rev_sort = (n, l) =>
+    switch (n, l) {
+    | (2, list{x1, x2, ..._}) =>
+      if cmp(x1, x2) > 0 {
+        list{x1, x2}
+      } else {
+        list{x2, x1}
+      }
+    | (3, list{x1, x2, x3, ..._}) =>
+      if cmp(x1, x2) > 0 {
+        if cmp(x2, x3) > 0 {
+          list{x1, x2, x3}
+        } else if cmp(x1, x3) > 0 {
+          list{x1, x3, x2}
+        } else {
+          list{x3, x1, x2}
+        }
+      } else if cmp(x1, x3) > 0 {
+        list{x2, x1, x3}
+      } else if cmp(x2, x3) > 0 {
+        list{x2, x3, x1}
+      } else {
+        list{x3, x2, x1}
+      }
+    | (n, l) =>
+      fn n1 = asr(n, 1)
+      fn n2 = n - n1
+      fn l2 = chop(n1, l)
+      fn s1 = sort(n1, l)
+      fn s2 = sort(n2, l2)
+      rev_merge(s1, s2, list{})
+    }
+
+  fn len = length(l)
+  if len < 2 {
+    l
+  } else {
+    sort(len, l)
+  }
+}
+
+fn sort = stable_sort
+fn fast_sort = stable_sort
+
+/* sorting + removing duplicates */
+
+fn sort_uniq = (cmp, l) => {
+  fn rec rev_merge = (l1, l2, accu) =>
+    switch (l1, l2) {
+    | (list{}, l2) => rev_append(l2, accu)
+    | (l1, list{}) => rev_append(l1, accu)
+    | (list{h1, ...t1}, list{h2, ...t2}) =>
+      fn c = cmp(h1, h2)
+      if c == 0 {
+        rev_merge(t1, t2, list{h1, ...accu})
+      } else if c < 0 {
+        rev_merge(t1, l2, list{h1, ...accu})
+      } else {
+        rev_merge(l1, t2, list{h2, ...accu})
+      }
+    }
+
+  fn rec rev_merge_rev = (l1, l2, accu) =>
+    switch (l1, l2) {
+    | (list{}, l2) => rev_append(l2, accu)
+    | (l1, list{}) => rev_append(l1, accu)
+    | (list{h1, ...t1}, list{h2, ...t2}) =>
+      fn c = cmp(h1, h2)
+      if c == 0 {
+        rev_merge_rev(t1, t2, list{h1, ...accu})
+      } else if c > 0 {
+        rev_merge_rev(t1, l2, list{h1, ...accu})
+      } else {
+        rev_merge_rev(l1, t2, list{h2, ...accu})
+      }
+    }
+
+  fn rec sort = (n, l) =>
+    switch (n, l) {
+    | (2, list{x1, x2, ..._}) =>
+      fn c = cmp(x1, x2)
+      if c == 0 {
+        list{x1}
+      } else if c < 0 {
+        list{x1, x2}
+      } else {
+        list{x2, x1}
+      }
+    | (3, list{x1, x2, x3, ..._}) =>
+      fn c = cmp(x1, x2)
+      if c == 0 {
+        fn c = cmp(x2, x3)
+        if c == 0 {
+          list{x2}
+        } else if c < 0 {
+          list{x2, x3}
+        } else {
+          list{x3, x2}
+        }
+      } else if c < 0 {
+        fn c = cmp(x2, x3)
+        if c == 0 {
+          list{x1, x2}
+        } else if c < 0 {
+          list{x1, x2, x3}
+        } else {
+          fn c = cmp(x1, x3)
+          if c == 0 {
+            list{x1, x2}
+          } else if c < 0 {
+            list{x1, x3, x2}
+          } else {
+            list{x3, x1, x2}
+          }
+        }
+      } else {
+        fn c = cmp(x1, x3)
+        if c == 0 {
+          list{x2, x1}
+        } else if c < 0 {
+          list{x2, x1, x3}
+        } else {
+          fn c = cmp(x2, x3)
+          if c == 0 {
+            list{x2, x1}
+          } else if c < 0 {
+            list{x2, x3, x1}
+          } else {
+            list{x3, x2, x1}
+          }
+        }
+      }
+    | (n, l) =>
+      fn n1 = asr(n, 1)
+      fn n2 = n - n1
+      fn l2 = chop(n1, l)
+      fn s1 = rev_sort(n1, l)
+      fn s2 = rev_sort(n2, l2)
+      rev_merge_rev(s1, s2, list{})
+    }
+  and rev_sort = (n, l) =>
+    switch (n, l) {
+    | (2, list{x1, x2, ..._}) =>
+      fn c = cmp(x1, x2)
+      if c == 0 {
+        list{x1}
+      } else if c > 0 {
+        list{x1, x2}
+      } else {
+        list{x2, x1}
+      }
+    | (3, list{x1, x2, x3, ..._}) =>
+      fn c = cmp(x1, x2)
+      if c == 0 {
+        fn c = cmp(x2, x3)
+        if c == 0 {
+          list{x2}
+        } else if c > 0 {
+          list{x2, x3}
+        } else {
+          list{x3, x2}
+        }
+      } else if c > 0 {
+        fn c = cmp(x2, x3)
+        if c == 0 {
+          list{x1, x2}
+        } else if c > 0 {
+          list{x1, x2, x3}
+        } else {
+          fn c = cmp(x1, x3)
+          if c == 0 {
+            list{x1, x2}
+          } else if c > 0 {
+            list{x1, x3, x2}
+          } else {
+            list{x3, x1, x2}
+          }
+        }
+      } else {
+        fn c = cmp(x1, x3)
+        if c == 0 {
+          list{x2, x1}
+        } else if c > 0 {
+          list{x2, x1, x3}
+        } else {
+          fn c = cmp(x2, x3)
+          if c == 0 {
+            list{x2, x1}
+          } else if c > 0 {
+            list{x2, x3, x1}
+          } else {
+            list{x3, x2, x1}
+          }
+        }
+      }
+    | (n, l) =>
+      fn n1 = asr(n, 1)
+      fn n2 = n - n1
+      fn l2 = chop(n1, l)
+      fn s1 = sort(n1, l)
+      fn s2 = sort(n2, l2)
+      rev_merge(s1, s2, list{})
+    }
+
+  fn len = length(l)
+  if len < 2 {
+    l
+  } else {
+    sort(len, l)
+  }
+}
+
+fn isEmpty = x =>
+  switch x {
+  | list{} => true
+  | _ => false
+  }
+
+fn isEmpty2 = x => x == list{} ? true : false
+

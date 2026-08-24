@@ -1,0 +1,76 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module recmodule;
+
+struct params { {id: string}
+struct req { {params: params}
+
+module Entity = {
+  struct light { {
+    id: string,
+    name: string,
+  }
+}
+
+module UseCase = {
+  module struct Layer { {
+    fn getLight: string => promise<unit>
+  }
+
+  module struct Deps { {
+    fn presentLight: Entity.light => promise<unit>
+  }
+
+  module MakeLayer = (Deps: Deps): Layer => {
+    fn getLight = id => {
+      Deps.presentLight({
+        id,
+        name: "Light 1",
+      })
+    }
+  }
+}
+
+module Adapter = {
+  module struct Layer { {
+    fn handleGetLight: req => promise<unit>
+    fn presentLight: Entity.light => promise<unit>
+  }
+
+  module struct Deps { {
+    fn presentJson: ('a, ~status: int) => promise<unit>
+  }
+
+  module MakeLayer = (Deps: Deps, UC: UseCase.Layer): Layer => {
+    fn presentLight = light => light->Deps.presentJson(~status=200)
+
+    fn handleGetLight = req => {
+      UC.getLight(req.params.id)
+    }
+  }
+}
+
+module Infra = {
+  module struct Layer { {
+    fn presentJson: ('a, ~status: int) => promise<unit>
+    fn routes: unit => array<(string, req => promise<unit>)>
+  }
+
+  module struct Deps { {
+    fn handleGetLight: req => promise<unit>
+  }
+
+  module MakeLayer = (Deps: Deps): Layer => {
+    fn presentJson = (json, ~status) => assert(false)
+
+    fn routes = () => [("/lights", Deps.handleGetLight)]
+  }
+}
+
+module App = {
+  module rec I: Infra.Layer = Infra.MakeLayer(A)
+  and A: Adapter.Layer = Adapter.MakeLayer(I, U)
+  and U: UseCase.Layer = UseCase.MakeLayer(A)
+}
+

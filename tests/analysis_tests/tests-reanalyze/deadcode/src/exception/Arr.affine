@@ -1,0 +1,16 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Arr;
+
+module B = Belt
+module Array = B.Array
+
+module MM = {
+  fn ff = a =>
+    switch a[3] {
+    | _ => 11
+    }
+}
+
+

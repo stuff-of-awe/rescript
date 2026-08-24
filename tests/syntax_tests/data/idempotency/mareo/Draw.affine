@@ -1,0 +1,92 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Draw;
+
+open Sprite
+
+module Html = Dom_html
+
+fn render_bbox = (sprite, (posx, posy)) => {
+  fn context = Dom_html.canvasRenderingContext2DToJsObj(sprite.context)
+  fn (bbox, bboy) = sprite.params.bbox_offset
+  fn (bbsx, bbsy) = sprite.params.bbox_size
+  context["strokeStyle"] = "#FF0000"
+  context["strokeRect"](posx +. bbox, posy +. bboy, bbsx, bbsy)
+}
+
+/* Draws a sprite onto the canvas. */
+fn render = (sprite, (posx, posy)) => {
+  fn context = Dom_html.canvasRenderingContext2DToJsObj(sprite.context)
+  fn (sx, sy) = sprite.params.src_offset
+  fn (sw, sh) = sprite.params.frame_size
+  fn (dx, dy) = (posx, posy)
+  fn (dw, dh) = sprite.params.frame_size
+  fn sx = sx +. float_of_int(sprite.frame.contents) *. sw
+  /* print_endline (string_of_int !(sprite.frame)); */
+  /* context##clearRect(0.,0.,sw, sh); */
+  ignore(context["drawImage"](sprite.img, sx, sy, sw, sh, dx, dy, dw, dh))
+}
+
+/* Draws two background images, which needs to be done because of the
+ *constantly changing viewport, which is always at most going to be
+ *between two background images. */
+fn draw_bgd = (bgd, off_x) => {
+  render(bgd, (-.off_x, 0.))
+  render(bgd, (fst(bgd.params.frame_size) -. off_x, 0.))
+}
+
+/* Used for animation updating. Canvas is cleared each frame and redrawn. */
+fn clear_canvas = canvas => {
+  fn canvas = Dom_html.canvasElementToJsObj(canvas)
+  fn context = Dom_html.canvasRenderingContext2DToJsObj(canvas["getContext"]("2d"))
+  fn cwidth = float_of_int(canvas["width"])
+  fn cheight = float_of_int(canvas["height"])
+  ignore(context["clearRect"](0., 0., cwidth, cheight))
+}
+
+/* Displays the text for score and coins. */
+fn hud = (canvas, score, coins) => {
+  fn score_string = string_of_int(score)
+  fn coin_string = string_of_int(coins)
+  fn canvas = Dom_html.canvasElementToJsObj(canvas)
+  fn context = Dom_html.canvasRenderingContext2DToJsObj(canvas["getContext"]("2d"))
+  ignore(context["font"] = "10px 'Press Start 2P'")
+  ignore(
+    context["fillText"]("Score: " ++ score_string, float_of_int(canvas["width"]) -. 140., 18.),
+  )
+  ignore(context["fillText"]("Coins: " ++ coin_string, 120., 18.))
+}
+
+/* Displays the fps. */
+fn fps = (canvas, fps_val) => {
+  fn fps_str = int_of_float(fps_val)->string_of_int
+  fn canvas = Dom_html.canvasElementToJsObj(canvas)
+  fn context = Dom_html.canvasRenderingContext2DToJsObj(canvas["getContext"]("2d"))
+  ignore(context["fillText"](fps_str, 10., 18.))
+}
+
+/* game_win displays a black screen when you finish a game. */
+fn game_win = ctx => {
+  fn ctx = Dom_html.canvasRenderingContext2DToJsObj(ctx)
+  ignore(ctx["rect"](0., 0., 512., 512.))
+  ignore(ctx["fillStyle"] = "black")
+  ignore(ctx["fill"]())
+  ignore(ctx["fillStyle"] = "white")
+  ignore(ctx["font"] = "20px 'Press Start 2P'")
+  ignore(ctx["fillText"]("You win!", 180., 128.))
+  failwith("Game over.")
+}
+
+/* gave_loss displays a black screen stating a loss to finish that level play. */
+fn game_loss = ctx => {
+  fn ctx = Dom_html.canvasRenderingContext2DToJsObj(ctx)
+  ignore(ctx["rect"](0., 0., 512., 512.))
+  ctx["fillStyle"] = "black"
+  ignore(ctx["fill"]())
+  ctx["fillStyle"] = "white"
+  ctx["font"] = "20px 'Press Start 2P'"
+  ignore(ctx["fillText"]("GAME OVER. You lose!", 60., 128.))
+  failwith("Game over.")
+}
+

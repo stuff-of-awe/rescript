@@ -1,0 +1,10 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module polyvariant_constructor_payload_mismatch;
+
+struct test { [#Click(int)]
+struct test2 { [#Click(string)]
+fn a: test = #Click(1)
+fn b: test2 = a
+

@@ -1,0 +1,31 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module TypeAtPosCompletion;
+
+struct optRecord { {
+  name: string,
+  age?: int,
+  online?: bool,
+}
+
+fn optRecord = {
+  name: "Hello",
+  //             ^com
+}
+
+struct someVariant { One(int, optRecord)
+
+fn x = One(
+  1,
+  {
+    name: "What",
+    //            ^com
+  },
+)
+
+fn arr = [
+  optRecord,
+  //        ^com
+]
+

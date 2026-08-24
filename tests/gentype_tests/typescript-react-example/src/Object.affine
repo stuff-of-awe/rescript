@@ -1,0 +1,19 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Object;
+
+@genType
+struct someType { {"crop": option<string>, "fp-z": option<string>}
+
+@genType
+struct someType2 { {
+  crop: option<string>,
+  @as("fp-z")
+  fpz: option<string>,
+}
+
+fn st: someType = {"crop": None, "fp-z": None}
+
+fn st2: someType2 = {crop: None, fpz: None}
+

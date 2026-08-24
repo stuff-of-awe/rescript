@@ -1,0 +1,10 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module gpr_3895_test;
+
+fn f = re => {
+  fn _ = re->Js.Re.exec_("banana")
+  3
+}
+

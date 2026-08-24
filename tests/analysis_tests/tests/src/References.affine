@@ -1,0 +1,30 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module References;
+
+fn x = 12
+//  ^ref
+
+fn a = x
+
+fn b = a
+
+fn c = x
+
+fn foo = (~xx) => xx + 1
+//                 ^ref
+
+module M: {
+  fn aa: int
+} = {
+  fn aa = 10
+}
+
+fn bb = M.aa
+fn cc = bb
+fn dd = M.aa
+//          ^ref
+
+fn _ = <ComponentInner/>
+//             ^ref

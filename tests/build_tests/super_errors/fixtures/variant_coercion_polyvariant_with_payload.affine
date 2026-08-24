@@ -1,0 +1,13 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module variant_coercion_polyvariant_with_payload;
+
+struct poly { [#One | #Two(string)]
+
+struct variant { One | Two
+
+fn p: poly = #One
+
+fn v: variant = (p :> variant)
+

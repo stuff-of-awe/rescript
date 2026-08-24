@@ -1,0 +1,23 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module jsx;
+
+fn x = <di-v />
+fn x = <Unclosed >;
+fn x = <Foo.Bar></Free.Will>;
+fn x = <Foo.Bar.Baz></Foo.Bar.Boo>
+fn x = <Foo.bar> </Foo.baz>
+fn x = <Foo.bar.baz />
+
+// Trailing hyphen errors
+fn x = <a- />
+fn x = <a-b- />
+fn x = <V.a- />
+
+// Trailing dots in tag names
+fn x = <Foo. />
+fn x = <Foo></Foo.>
+
+// spread children
+fn x = <div> ...c </div>

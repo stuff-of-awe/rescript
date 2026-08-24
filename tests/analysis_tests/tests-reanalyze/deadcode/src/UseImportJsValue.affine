@@ -1,0 +1,12 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module UseImportJsValue;
+
+@genType
+fn useGetProp = (x: ImportJsValue.AbsoluteValue.t) => x->ImportJsValue.AbsoluteValue.getProp + 1
+
+@genType
+fn useTypeImportedInOtherModule = (x: ImportJsValue.stringFunction) => x
+
+

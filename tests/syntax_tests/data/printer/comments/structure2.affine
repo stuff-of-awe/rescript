@@ -1,0 +1,15 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module structure2;
+
+fn b = 2
+/* test */ // sldkfj
+
+// sldkfj
+
+/* help */ /* help2 */
+
+/* test2 */
+open /* before lident */ React
+

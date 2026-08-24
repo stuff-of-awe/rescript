@@ -1,0 +1,37 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module jsx_custom_component_type_mismatch;
+
+@@config({
+  flags: ["-bs-jsx", "4"],
+})
+
+module React = {
+  struct element { Jsx.element
+  struct componentLike<'props, 'return> = 'props => 'return
+  struct component<'props> = Jsx.component<'props>
+
+  @module("react/jsx-runtime")
+  external jsx: (component<'props>, 'props) => element = "jsx"
+
+  struct fragmentProps { {children?: element}
+  @module("react/jsx-runtime") external jsxFragment: component<fragmentProps> = "Fragment"
+
+  external float: float => element = "%identity"
+}
+
+module CustomComponent = {
+  @react.component
+  fn make = (~someOpt=?) => {
+    React.float(
+      switch someOpt {
+      | Some(5.) => 1.
+      | _ => 2.
+      },
+    )
+  }
+}
+
+fn x = <CustomComponent someOpt="hello" />
+

@@ -1,0 +1,47 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module TestModuleAliases;
+
+module OtherFile = ModuleAliases2
+module OtherFileAlias = OtherFile
+
+@genType
+struct record { OtherFile.record
+
+@genType
+struct record2 { OtherFileAlias.record
+
+module OuterAlias = OtherFile.Outer
+
+@genType
+struct outer { OtherFileAlias.Outer.outer
+
+@genType
+struct outer2 { OuterAlias.outer
+
+module OtherFile1 = OtherFile
+module Outer2 = OtherFile1.Outer
+module Inner2 = Outer2.Inner
+
+@genType
+struct my2 { Inner2.inner
+
+@genType
+struct inner1 { OtherFile.InnerAlias.inner
+
+@genType
+struct inner2 { OtherFile.Outer.Inner.inner
+
+@genType
+fn testInner1 = (x: inner1) => x
+
+@genType
+fn testInner1Expanded = (x: OtherFile.InnerAlias.inner) => x
+
+@genType
+fn testInner2 = (x: inner2) => x
+
+@genType
+fn testInner2Expanded = (x: OtherFile.Outer.Inner.inner) => x
+

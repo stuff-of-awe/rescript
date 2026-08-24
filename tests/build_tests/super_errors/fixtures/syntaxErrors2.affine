@@ -1,0 +1,8 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module syntaxErrors2;
+
+fn () =
+  I'm glad you're looking at this file =)
+

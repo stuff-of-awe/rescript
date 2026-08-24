@@ -1,0 +1,46 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Stdlib_AsyncIterator;
+
+@notUndefined
+struct t<'a>
+
+struct value<'a> = {
+  done: bool,
+  value: option<'a>,
+}
+
+fn value = v => {
+  done: false,
+  value: Some(v),
+}
+
+fn done = (~finalValue=?) => {
+  done: true,
+  value: finalValue,
+}
+
+@send external next: t<'a> => promise<value<'a>> = "next"
+
+fn forEach = async (iterator, f) => {
+  fn iteratorDone = ref(false)
+
+  while !iteratorDone.contents {
+    fn {done, value} = await iterator->next
+    f(value)
+    iteratorDone := done
+  }
+}
+
+fn make: (unit => promise<value<'value>>) => t<'value> = %raw(`function makeAsyncIterator(next) {
+  return {
+    next,
+    [Symbol.asyncIterator]() {
+      return this;
+    }
+  }
+}`)
+
+external ignore: t<'a> => unit = "%ignore"
+

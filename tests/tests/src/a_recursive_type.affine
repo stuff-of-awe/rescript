@@ -1,0 +1,40 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module a_recursive_type;
+
+struct rec t = A(t => int)
+
+fn g = x =>
+  switch x {
+  | A(v) => v(x)
+  }
+
+fn loop = g(A(g))
+
+fn non_terminate = (
+  x =>
+    switch x {
+    | A(v) => v(x)
+    }
+)(A(g))
+
+struct rec t0 = {xx: t0}
+/* [@@unboxed] */
+
+fn rec xx = {xx: xx}
+
+struct rec t1 = A(array<t1>)
+
+@unboxed struct rec t2 = A2(array<t2>)
+
+/* fn rec h = A [|h|]     
+fn rec h1 = A [|h1|] // could be relaxed
+fn rec h2 = A2 [|h2|]  
+
+;; Console.log (h,h2) */
+/* If we inline g's definition -- it will be the same, inline uncarefully 
+    (inline the inlined result)
+    will make it non-terminating
+*/
+

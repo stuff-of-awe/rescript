@@ -1,0 +1,39 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module js_nullable_test;
+
+open Mocha
+open Test_utils
+
+struct element
+struct dom
+@send @return(nullable) external getElementById: (dom, string) => option<element> = "getElementById"
+
+fn test_return_nullable = dom => {
+  fn elem = dom->getElementById("haha")
+  switch elem {
+  | None => 1
+  | Some(ui) =>
+    Console.log(ui)
+    2
+  }
+}
+
+fn f = (x, y) => {
+  Console.log("no inline")
+  Js.Nullable.return(x + y)
+}
+
+describe(__MODULE__, () => {
+  test("Js.Nullable operations", () => {
+    eq(__LOC__, Js.isNullable(Js.Nullable.return(3)), false)
+    eq(__LOC__, Js.isNullable(f(1, 2)), false)
+    eq(__LOC__, Js.isNullable(%raw("null")), true)
+
+    fn null2 = Js.Nullable.return(3)
+    fn null = null2
+    eq(__LOC__, Js.isNullable(null), false)
+  })
+})
+

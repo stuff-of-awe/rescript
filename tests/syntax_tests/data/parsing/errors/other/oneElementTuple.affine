@@ -1,0 +1,14 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module oneElementTuple;
+
+fn faultyTuple = (a, )
+
+switch faultyTuple {
+| (a, ) => ()
+| _ => ()
+}
+
+struct faultyTuple { (string, )
+

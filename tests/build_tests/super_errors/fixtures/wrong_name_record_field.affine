@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module wrong_name_record_field;
+
+struct d { {z: int}
+
+fn ff: d = {
+  zz: 123,
+}
+

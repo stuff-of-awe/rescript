@@ -1,0 +1,34 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module StudentsEditor__Level;
+
+struct t { {
+  name: string,
+  number: int,
+  id: string,
+}
+
+fn name = t => t.name
+
+fn number = t => t.number
+
+fn id = t => t.id
+
+fn decode = json => {
+  open Json.Decode
+  {
+    id: json->field("id", string),
+    name: json->field("name", string),
+    number: json->field("number", int),
+  }
+}
+
+fn unsafeFind = (levels, componentName, levelId) =>
+  levels->ArrayUtils.unsafeFind(
+    l => l.id == levelId,
+    "Unable to find level with id: " ++ (levelId ++ ("in StudentdEditor__" ++ componentName)),
+  )
+
+fn title = t => "Level " ++ ((t.number->string_of_int) ++ (": " ++ t.name))
+

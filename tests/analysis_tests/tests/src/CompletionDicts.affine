@@ -1,0 +1,22 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module CompletionDicts;
+
+// fn dict = Dict.fromArray([])
+//                            ^com
+
+// fn dict = Dict.fromArray([()])
+//                             ^com
+
+// fn dict = Dict.fromArray([("key", )])
+//                                   ^com
+
+// ^in+
+fn dict = Dict.fromArray([
+  ("key", true),
+  //  ("key2", )
+  //          ^com
+])
+// ^in-
+

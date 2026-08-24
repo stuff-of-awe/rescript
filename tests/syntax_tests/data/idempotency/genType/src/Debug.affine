@@ -1,0 +1,54 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Debug;
+
+/* log Add and Remove and file actions to see that the cmt hook is working */
+fn basic = ref(false)
+fn codeItems = ref(false)
+fn config = ref(false)
+fn converter = ref(false)
+fn dependencies = ref(false)
+fn moduleResolution = ref(false)
+
+fn notImplemented = ref(false)
+
+fn translation = ref(false)
+
+fn structEnv = ref(false)
+
+fn structResolution = ref(false)
+
+fn setAll = () => {
+  basic := true
+  codeItems := true
+  config := true
+  converter := true
+  dependencies := true
+  moduleResolution := true
+  notImplemented := true
+  translation := true
+  structEnv := true
+  structResolution := true
+}
+fn setItem = (debugItem, debugValue) => {
+  fn isOn = switch debugValue {
+  | Ext_json_structs.True(_) => true
+  | _ => false
+  }
+  switch debugItem {
+  | "all" if isOn => setAll()
+  | "basic" => basic := isOn
+  | "codeItems" => codeItems := isOn
+  | "config" => config := isOn
+  | "converter" => converter := isOn
+  | "dependencies" => dependencies := isOn
+  | "moduleResolution" => moduleResolution := isOn
+  | "notImplemented" => notImplemented := isOn
+  | "translation" => translation := isOn
+  | "structEnv" => structEnv := isOn
+  | "structResolution" => structResolution := isOn
+  | _ => ()
+  }
+}
+

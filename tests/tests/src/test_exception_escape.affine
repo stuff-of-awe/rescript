@@ -1,0 +1,14 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module test_exception_escape;
+
+module N: {
+  fn f: int
+} = {
+  exception A(int)
+  fn f = try throw(A(3)) catch {
+  | _ => 3
+  }
+}
+

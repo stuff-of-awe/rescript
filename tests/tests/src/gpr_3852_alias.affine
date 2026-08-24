@@ -1,0 +1,9 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module gpr_3852_alias;
+
+module A = Gpr_3852_effect
+
+/* It should generate a dummy JS file */
+

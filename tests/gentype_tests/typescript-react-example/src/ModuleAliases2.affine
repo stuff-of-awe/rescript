@@ -1,0 +1,25 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module ModuleAliases2;
+
+@genType
+struct record { {
+  x: int,
+  y: string,
+}
+
+module Outer = {
+  @genType struct outer { {outer: string}
+
+  module Inner = {
+    @genType struct inner { {inner: string}
+  }
+}
+
+module OuterAlias = Outer
+
+module InnerAlias = OuterAlias.Inner
+
+fn q = 42
+

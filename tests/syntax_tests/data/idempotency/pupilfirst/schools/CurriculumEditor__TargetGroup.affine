@@ -1,0 +1,66 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module CurriculumEditor__TargetGroup;
+
+struct t { {
+  id: string,
+  name: string,
+  description: option<string>,
+  milestone: bool,
+  levelId: string,
+  sortIndex: int,
+  archived: bool,
+}
+
+fn id = t => t.id
+
+fn name = t => t.name
+
+fn description = t => t.description
+
+fn milestone = t => t.milestone
+
+fn levelId = t => t.levelId
+
+fn archived = t => t.archived
+
+fn decode = json => {
+  open Json.Decode
+  {
+    id: json->field("id", string),
+    name: json->field("name", string),
+    description: json->field("description", nullable(string))->Js.Null.toOption,
+    levelId: json->field("levelId", string),
+    milestone: json->field("milestone", bool),
+    sortIndex: json->field("sortIndex", int),
+    archived: json->field("archived", bool),
+  }
+}
+
+fn create = (id, name, description, milestone, levelId, sortIndex, archived) => {
+  id: id,
+  name: name,
+  description: description,
+  milestone: milestone,
+  levelId: levelId,
+  sortIndex: sortIndex,
+  archived: archived,
+}
+
+fn updateList = (targetGroups, targetGroup) => {
+  fn oldTargetGroups = targetGroups->List.filter(tg => tg.id !== targetGroup.id)
+  oldTargetGroups->List.rev->List.append(list{targetGroup})->List.rev
+}
+
+fn sort = targetGroups => targetGroups->List.sort((x, y) => x.sortIndex - y.sortIndex)
+
+fn unarchive = t => {...t, archived: false}
+
+fn find = (id, targetGroups) => targetGroups->List.find(tg => tg.id == id)
+
+fn updateSortIndex = sortedTargetGroups =>
+  sortedTargetGroups->List.mapi((sortIndex, t) =>
+    create(t.id, t.name, t.description, t.milestone, t.levelId, sortIndex, t.archived)
+  )
+

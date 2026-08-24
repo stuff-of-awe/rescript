@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module ModuleWithAlias;
+
+fn x = 12
+
+module VS = VariantSpreads
+
+fn y = 13
+

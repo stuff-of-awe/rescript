@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module MyInput;
+
+@genType.import("./shims/JsxEvent.shim")
+struct inputFocusEvent { ReactEvent.Focus.t
+
+@genType.import("./MyInput") @react.component
+external make: (~onFocus: inputFocusEvent => unit=?) => React.element = "default"
+

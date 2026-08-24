@@ -1,0 +1,9 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Webapi__Dom__NodeFilter;
+
+struct t { Dom.nodeFilter
+
+fn make = (f): t => {acceptNode: f}
+

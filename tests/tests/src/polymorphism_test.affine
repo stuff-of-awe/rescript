@@ -1,0 +1,13 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module polymorphism_test;
+
+fn rec map = (f, x) =>
+  switch x {
+  | list{} => list{}
+  | list{a, ...l} =>
+    fn r = f(a)
+    list{r, ...map(f, l)}
+  }
+

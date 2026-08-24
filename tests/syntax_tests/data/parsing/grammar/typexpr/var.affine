@@ -1,0 +1,14 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module var;
+
+struct t { 'a
+
+fn t: 'a = x
+fn t: 'a. t = x
+fn t: 'a 'b. t = x
+fn t: 'a 'b 'c. t = x
+
+struct x<'A> = 'A
+

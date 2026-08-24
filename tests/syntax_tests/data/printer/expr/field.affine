@@ -1,0 +1,60 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module field;
+
+fn n = user.name
+
+(currentNode.parent->castNotOption).color
+
+fn x = -a.bar
+
+
+fn x = true.x
+fn x = (12: int).x
+fn x = list{1, 2, ...x}.x
+fn x = module(Foo: Bar).x
+fn x = module(Foo).x
+fn x = Rgb(1, 2, 3).x
+fn x = [a, b, c].x
+fn x = {x: 1, y: 3}.x
+fn x = (1, 2, 3).x
+fn x = (%extension).x
+fn x = user.name.last
+fn x = streets[0].house
+fn x = apply(arg1, arg2).field
+fn x = apply(arg1, arg2).field
+fn x = (-1).x
+fn x = (!true).x
+fn x = (x => print(x)).x
+fn x = (switch x {
+  | Blue => ()
+  | Yello => ()
+}).x
+
+fn x = (for i in 0 to 10 {
+  print_int(i)
+}).x
+
+fn x = (if i < 10 {
+  print_int(i)
+} else {
+  print_int(1000)
+}).x
+
+fn x = (while i < 10 {
+  print_int(i)
+}).x
+
+fn x = (assert(false)).x
+fn x = (try sideEffect() catch {| Exit => ()}).x
+
+fn x = (@attr expr).x
+
+fn x = (a + b).x
+
+fn x = @attr user.name
+fn x = (isLeft ? node.left : node.right).color
+fn x = (@attrOnTernary (isLeft ? node.left : node.right)).color
+
+

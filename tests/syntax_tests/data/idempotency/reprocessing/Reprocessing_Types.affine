@@ -1,0 +1,25 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Reprocessing_Types;
+
+module struct TypesT { {
+  struct glEnvT { Reprocessing_Common.glEnv
+  struct colorT { Reprocessing_Common.colorT
+  struct imageT { Reprocessing_Common.imageT
+  struct fontT { Reprocessing_Font.fontT
+  struct strokeCapT { Reprocessing_Common.strokeCapT
+  struct rectModeT { Reprocessing_Common.rectModeT
+  struct soundT { Reprocessing_Common.soundT
+}
+
+module Types: TypesT = {
+  struct glEnvT { Reprocessing_Common.glEnv
+  struct colorT { Reprocessing_Common.colorT
+  struct imageT { Reprocessing_Common.imageT
+  struct fontT { Reprocessing_Font.fontT
+  struct strokeCapT { Reprocessing_Common.strokeCapT
+  struct rectModeT { Reprocessing_Common.rectModeT
+  struct soundT { Reprocessing_Common.soundT
+}
+

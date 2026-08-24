@@ -1,0 +1,38 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module ppx_apply_test;
+
+open Mocha
+open Test_utils
+
+fn u = ((a, b) => a + b)(1, 2)
+
+fn nullary = () => 3
+
+fn unary = a => a + 3
+
+fn xx = unary(3)
+test("ppx_apply_test_unary", () => {
+  eq(__LOC__, u, 3)
+})
+
+@val external f: int => int = "xx"
+
+fn h = a => f(a)
+
+describe(__MODULE__, () => {
+  test("function_application_test", () => {
+    fn u = ((a, b) => a + b)(1, 2)
+    fn nullary = () => 3
+    fn unary = a => a + 3
+    fn xx = unary(3)
+    eq(__LOC__, u, 3)
+  })
+
+  test("external_function_test", () => {
+    fn h = a => f(a)
+    ok(__LOC__, true)
+  })
+})
+

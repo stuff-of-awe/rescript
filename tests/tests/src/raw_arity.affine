@@ -1,0 +1,9 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module raw_arity;
+
+fn foo: int => int = %raw(`function add(x, y=5){ return x + y }`)
+
+Console.log(foo(2))
+

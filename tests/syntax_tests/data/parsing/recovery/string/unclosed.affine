@@ -1,0 +1,9 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module unclosed;
+
+fn x = "unclosed"
+
+fn y = 1
+

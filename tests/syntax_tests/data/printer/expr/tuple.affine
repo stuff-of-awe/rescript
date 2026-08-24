@@ -1,0 +1,25 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module tuple;
+
+fn x = (1, 2, 3)
+
+fn x = (
+  superLongNameThatWillBreak,
+  superLongNameThatWillBreak,
+  superLongNameThatWillBreak,
+  superLongNameThatWillBreak,
+  superLongNameThatWillBreak,
+  superLongNameThatWillBreak,
+)
+
+fn x = @attr (
+  superLongNameThatWillBreak,
+  superLongNameThatWillBreak,
+  superLongNameThatWillBreak,
+  superLongNameThatWillBreak,
+  superLongNameThatWillBreak,
+  superLongNameThatWillBreak,
+)
+

@@ -1,0 +1,25 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module pipe_send_readline;
+
+/* should give a warning on unused attribute..   [@@bs.xx] */
+
+struct readline
+@send
+external on: (
+  readline as 'self,
+  @string
+  [
+    | #line(string => unit)
+    | #close(unit => unit)
+  ],
+) => 'self = "on"
+fn u = rl => rl->on(#line(x => Console.log(x)))->on(#close(() => Console.log("finished")))
+
+@send external send: ({"hi": int} as 'self, string) => 'self = "send"
+
+fn xx = (h): int => h->send("x")->(x => x["hi"])
+
+fn yy = h => h->send("x")
+

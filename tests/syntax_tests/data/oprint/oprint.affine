@@ -1,0 +1,322 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module oprint;
+
+module Set = {
+  module struct OrderedType { {
+    struct rec t
+    fn compare : (t, t) => int
+  }
+  module struct S { {
+    struct rec elt
+    struct rec t
+    fn empty : t
+    fn compare : (t, t) => int
+  }
+  module Make = (Ord:OrderedType) : (S with struct elt { Ord.t) => {
+    struct rec elt = Ord.t
+    struct rec t
+    fn compare = assert(false)
+    fn empty = assert(false)
+  }
+}
+
+module Hashtbl = {
+  struct t<'a, 'b>
+  fn create = (x:int) : t<_, _> => assert(false)
+}
+
+fn name = "Steve"
+fn x = 42
+fn pi = 3.14
+
+fn numbersArray = [1, 2, 3, 4, 5]
+fn numbersTuple = (1, 2, 3, 4, 5)
+fn numbersList = list{1, 2, 3, 4, 5}
+
+fn add = (a:int, b:int) => 3
+
+struct s { string
+
+struct user { {
+  name: string,
+  age: int,
+}
+
+struct user2 { {
+  naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaame: string,
+  aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaage: int,
+  emaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaail: string
+}
+
+module Diff = {
+  fn string = (s1: string, s2: string) => true
+}
+
+module Diff2 = Diff
+
+struct rec tree<'value> =
+  | Nil
+  | Node(tree<'value>, 'value, tree<'value>)
+
+struct intTree { tree<int>
+
+struct rec tree2<'value> =
+  | Niiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiil2
+  | Noooooooooooooooooooooooooooooooooooode2(tree2<'value>, 'value, tree2<'value>)
+
+struct rec tree3<'value> =
+  | Nil3
+  | Node3({left: tree3<'value>, value: 'value, right: tree3<'value>})
+
+struct rec tree4<'value> =
+  | Nil4
+  | Node4({leeeeeeeeeeeeeeeeeeeeeeeeeeeeft: tree3<'value>, vaaaaaaaaaaaaaaaaaaaaalue: 'value, riiiiiiiiiiiiiiiiiiiiiiight: tree3<'value>})
+
+struct color { ..
+
+struct color += Blue
+struct color += | Red | Green
+
+struct color += | Blaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaack | Oraaaaaaaaaaaaaaaaaaaaaaaaaaaaaaange | Reeeeeeeeeeeeeeeeeeeed
+
+module Expr = {
+  struct attr { ..
+
+  struct attr += private Str(string)
+
+  struct attr +=
+    | Int(int)
+    | Float(float)
+}
+
+module User = {
+  struct t { {name: string, age: int}
+}
+
+struct userT { User.t = {name: string, age: int}
+
+struct veeeeeeeeeeeeeeeeeeeeeeeeryLongTypeAlias { string
+
+struct rgb { [#Red | #Green | #Blue]
+struct longRgb { [#Reeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeed | #Greeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeen | #Blueeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee | #Rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrgb(float, float, float) | #Rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrgb2(veeeeeeeeeeeeeeeeeeeeeeeeryLongTypeAlias, veeeeeeeeeeeeeeeeeeeeeeeeryLongTypeAlias, veeeeeeeeeeeeeeeeeeeeeeeeryLongTypeAlias)]
+fn red = #Red
+fn red2: rgb = #Red
+
+fn int = #Int(123)
+fn int2 = #Int("abc", true)
+fn int3 = #Int(1.0, 2.0, 3.0)
+
+struct customRgb { [#Rbg(float, float, float)]
+fn color = #Rbg(1.0, 0.6, 0.2)
+fn tupleAsSingleArg = #tuple((1.3, 4.2))
+fn oneArg = #One("oneArgument")
+
+struct redColor { [ #Red ]
+struct greenColor { [ #Green ]
+struct blueColor { [ #Blue ]
+struct rgbColor { [ redColor | greenColor | blueColor ]
+
+module M = {
+  struct data { [#IntData(int) | #StrData(string)]
+  fn stringOfData = (x: data) =>
+    switch x {
+    | #IntData(i) => ""
+    | #StrData(s) => s
+    }
+}
+fn y = M.stringOfData(#IntData(123))
+
+struct rgbw { [#Red | #Green | #Blue | #White ]
+
+fn id = (x: [> #Red | #Green | #Blue]) => x
+fn id = (x: [> rgb]) => x
+
+struct point { [ | #Point(float, float) ]
+struct shape { [ | #Rectangle(point, point) | #Circle(point, float) ]
+
+fn pi = 4.0
+fn computeArea = (s: shape) =>
+  switch s {
+  | #Rectangle(#Point(x1, y1), #Point(x2, y2)) => 1.0
+  | #Circle(_, radius) => 1.0
+  }
+
+fn shoelaceFormula = (#Point(x1:float, y1:float), #Point(x2:float, y2:float), #Point(x3:float, y3:float)) =>
+  1.0
+
+struct shapePlus { [
+| #Rectangle(point, point)
+| #Circle(point, float)
+| #Triangle(point, point, point)
+]
+
+fn computeAreaPlus = (sp: shapePlus) =>
+  switch sp {
+  | #Triangle(p1, p2, p3) => shoelaceFormula(p1, p2, p3)
+  | #...shape as s => computeArea(s)
+  }
+
+fn computeAreaExotic = (sp) =>
+  switch sp {
+  | #"R-Triangle+"(_p1, _p2, _p3) => ()
+  | #...shape as s => ()
+  }
+
+fn top = #Point(3.0, 5.0)
+fn left = #Point(0.0, 0.0)
+fn right = #Point(3.0, 0.0)
+
+fn circ = #Circle(top, 3.0)
+fn tri = #Triangle(top, left, right)
+
+fn x = computeAreaPlus(circ)
+fn y = computeAreaPlus(tri)
+
+fn basic_color_to_int = color =>
+  switch color {
+  | #Black => 0
+  | #Red => 1
+  | #Green => 2
+  | #Yellow => 3
+  | #Blue => 4
+  | #Magenta => 5
+  | #Cyan => 6
+  | #White => 7
+  }
+
+fn color_to_int = color =>
+  switch color {
+  | #Basic(basic_color, weight) =>
+    fn base = switch weight {
+    | #Bold => 8
+    | #Regular => 0
+    }
+    basic_color_to_int(basic_color)
+  | #RGB(r:int, g:int, b:int) => 16
+  | #Gray(i:int) => 232
+  }
+
+module struct Conjunctive { {
+  struct u1 { [ | #A | #B]
+  struct u2 { [ | #A | #B | #C]
+
+  fn f: [< | #T([< u2]) & ([< u2]) & ([< u1])] => unit
+  fn g: [< | #S&([< u2]) & ([< u2]) & ([< u1])] => unit
+};
+
+// exotic idents in poly-vars
+struct t20 { [#"struct"]
+struct t21 { [#"va r ia nt"]
+struct t22 { [#"Variant ⛰"]
+struct \"let" = int
+struct \"struct" = [ #"Point🗿"(\"let", float) ]
+struct t23 { [
+  | #"1"
+  | #"10space"
+  | #"123"
+]
+
+struct exoticUser { {
+  \"let": string,
+  \"struct": float,
+  \"Upper": int
+}
+
+struct arity1a { (()) => int
+struct arity1b { (int) => int
+struct arity2 { (int, int) => int
+
+struct obj1<'a> = option<{"a": int}>
+struct obj2 { {"a": int}
+struct obj3 { {. "a": int}
+struct obj4 { {"a": int}
+struct obj5<'a> = {..} as 'a
+struct obj6 { {"a": int}
+struct obj7 { {. "a": int}
+struct obj8<'a> = {.. "a": int} as 'a
+struct obj9 { {"A": int}
+
+struct objUser { {"name": string, "age": int}
+struct objUserWithLongFields { {"name": string, "x": int, "age": int, "looooooongFiiiiiiiieeeeeeeldName": string, "anoooooooooooooooootherLongFiiiiiieeeeeeeldName": int}
+struct objUserWithUppsercaseKeys { {"NAME": string, "AGE": int}
+
+struct objectCoordinate {  {"x": float, "y": float}
+struct threeDimensionalCoordinate { {...objectCoordinate, "z": float}
+struct differentSpreadedCoordinate { {"z": float, ...objectCoordinate, "alpha": int}
+
+struct multiSpreadedCoordinate { {
+  ...threeDimensionalCoordinate,
+  "a": int,
+  ...differentSpreadedCoordinate,
+  "b": int
+}
+
+struct dotdotObjectCoordinate<'a> =  {.. "suuuuuuuuuuuperLooooooooooooongFieldNaaaaaaaaaaaame": float, "suuuuuuuuuuuperLooooooooooooongFieldNaaaaaaaaaaaame2222222222222": float} as 'a
+
+struct permissions { [
+   | #777
+   | #644
+ ]
+
+ struct numericPolyVarWithPayload { [
+   | #1(string)
+   | #2(int, string)
+ ]
+
+ fn numericPolyVarMatch = switch #644 {
+   | #777 => #1("payload")
+   | #644 => #2(42, "test")
+ }
+
+fn sort = (struct s, module(Set: Set.S with struct elt { s), l:list<s>) => l
+
+fn make_set = (struct s, cmp) => {
+  module S = Set.Make({
+    struct t { s
+    fn compare = cmp
+  })
+  module(S: Set.S with struct elt { s)
+}
+
+struct picture { string
+
+module struct DEVICE { {
+  fn draw: picture => unit
+}
+
+fn devices: Hashtbl.t<string, module(DEVICE)> = Hashtbl.create(17)
+
+module rec A: {
+  struct t {
+    | Leaf(string)
+    | Node(ASet.t)
+  fn compare: (t, t) => int
+} = {
+  struct t {
+    | Leaf(string)
+    | Node(ASet.t)
+  fn compare = (t1, t2) =>
+    switch (t1, t2) {
+    | (Leaf(s1), Leaf(s2)) => 3
+    | (Leaf(_), Node(_)) => 1
+    | (Node(_), Leaf(_)) => -1
+    | (Node(n1), Node(n2)) => 12
+    }
+}
+and ASet: Set.S with struct elt { A.t = Set.Make(A)
+
+struct emptyObject { {.}
+
+fn f = (~x=?, ~y as _) => x
+
+struct call { CleanStart
+
+fn f = (~a=1, ()) => 1
+
+struct opt { {x:int, y?: option<string>}
+
+fn secondOrder = f => f()
+fn thirdOrder = f => f(() => ())
+

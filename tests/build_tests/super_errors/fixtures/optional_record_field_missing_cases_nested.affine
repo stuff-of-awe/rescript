@@ -1,0 +1,13 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module optional_record_field_missing_cases_nested;
+
+struct t { {b?: option<option<int>>}
+
+fn a: t = Obj.magic()
+
+fn _ = switch a {
+| {b: Some(Some(_))} => ()
+}
+

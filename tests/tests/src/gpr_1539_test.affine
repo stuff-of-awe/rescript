@@ -1,0 +1,20 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module gpr_1539_test;
+
+module rec CRS: {
+  struct t
+} = CRS
+and Layer: {
+  struct t
+} = Layer
+
+and Point: {
+  struct t
+  fn add: (t, t) => t
+} = {
+  struct t
+  @send external add: (t, t) => t = "add"
+}
+

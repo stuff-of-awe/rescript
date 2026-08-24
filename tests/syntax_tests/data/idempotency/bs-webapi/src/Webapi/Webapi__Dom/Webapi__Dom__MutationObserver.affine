@@ -1,0 +1,9 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Webapi__Dom__MutationObserver;
+
+struct t { Dom.mutationObserver
+
+@new external make: ((array<Dom.mutationRecord>, t) => unit) => t = "MutationObserver"
+

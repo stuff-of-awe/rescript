@@ -1,0 +1,62 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module FormatDocstringsTest2;
+
+/**
+Testing JSX and more complex formatting scenarios.
+
+```rescript
+fn component=()=>{
+<div className="container">
+<h1>{"Title"->React.string}</h1>
+<button onClick={_=>Console.log("clicked")}>{"Click me"->React.string}</button>
+</div>
+}
+```
+
+Testing pattern matching and switch expressions:
+
+```rescript
+fn handleResult=(result:result<string,string>)=>{
+switch result {
+| Ok(value)=>Console.log(`Success: ${value}`)
+| Error(error)=>Console.error(`Error: ${error}`)
+}
+}
+```
+*/
+fn testJsx = () => "jsx test"
+
+/**
+Testing function composition and piping.
+
+```rescript
+fn processData=(data:array<int>)=>{
+data
+->Array.filter(x=>x>0)->Array.map(x=>x*2)->Array.reduce(0,(acc,x)=>acc+x)
+}
+
+fn asyncExample=async()=>{
+fn data=await fetchData()
+fn processed=await processData(data)
+Console.log(processed)
+}
+```
+*/
+fn testPipes = () => "pipes test"
+
+/**
+Testing resi code blocks.
+
+```resi
+struct x {int
+fn x:int => 
+    string
+module M:{fn ff: string => int
+}
+
+```
+ */
+fn testResi = () => true
+

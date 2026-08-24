@@ -1,0 +1,5390 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module res_printer;
+
+module Doc = Res_doc
+module CommentTable = Res_comments_table
+module Comment = Res_comment
+module Token = Res_token
+module Parens = Res_parens
+module ParsetreeViewer = Res_parsetree_viewer
+
+struct callbackStyle {
+  /* regular arrow function, example: `fn f = x => x + 1` */
+  | NoCallback
+  /* `Thing.map(foo, (arg1, arg2) => MyModuleBlah.toList(argument))` */
+  | FitsOnOneLine
+  /* Thing.map(longArgumet, veryLooooongArgument, (arg1, arg2) =>
+   *   MyModuleBlah.toList(argument)
+   * )
+   */
+  | ArgumentsFitOnOneLine
+
+/* Since compiler version 8.3, the bs. prefix is no longer needed */
+/* Synced from
+ https://github.com/rescript-lang/rescript-compiler/blob/29174de1a5fde3b16cf05d10f5ac109cfac5c4ca/jscomp/frontend/ast_external_process.ml#L291-L367 */
+fn convertBsExternalAttribute = x =>
+  switch x {
+  | "bs.as" => "as"
+  | "bs.deriving" => "deriving"
+  | "bs.get" => "get"
+  | "bs.get_index" => "get_index"
+  | "bs.ignore" => "ignore"
+  | "bs.inline" => "inline"
+  | "bs.int" => "int"
+  | "bs.meth" => "meth"
+  | "bs.module" => "module"
+  | "bs.new" => "new"
+  | "bs.obj" => "obj"
+  | "bs.optional" => "optional"
+  | "bs.return" => "return"
+  | "bs.send" => "send"
+  | "bs.scope" => "scope"
+  | "bs.set" => "set"
+  | "bs.set_index" => "set_index"
+  | "bs.splice" | "bs.variadic" => "variadic"
+  | "bs.string" => "string"
+  | "bs.this" => "this"
+  | "bs.uncurry" => "uncurry"
+  | "bs.unwrap" => "unwrap"
+  | "bs.val" => "val"
+  /* bs.send.pipe shouldn't be transformed */
+  | txt => txt
+  }
+
+/* These haven't been needed for a long time now */
+/* Synced from
+ https://github.com/rescript-lang/rescript-compiler/blob/29174de1a5fde3b16cf05d10f5ac109cfac5c4ca/jscomp/frontend/ast_exp_extension.ml */
+fn convertBsExtension = x =>
+  switch x {
+  | "bs.debugger" => "debugger"
+  | "bs.external" => "raw"
+  /* We should never see this one since we use the sugared object form, but still */
+  | "bs.obj" => "obj"
+  | "bs.raw" => "raw"
+  | "bs.re" => "re"
+  /* TODO: what about bs.time and bs.node? */
+  | txt => txt
+  }
+
+fn addParens = doc =>
+  Doc.group(
+    Doc.concat(list{
+      Doc.lparen,
+      Doc.indent(Doc.concat(list{Doc.softLine, doc})),
+      Doc.softLine,
+      Doc.rparen,
+    }),
+  )
+
+fn addBraces = doc =>
+  Doc.group(
+    Doc.concat(list{
+      Doc.lbrace,
+      Doc.indent(Doc.concat(list{Doc.softLine, doc})),
+      Doc.softLine,
+      Doc.rbrace,
+    }),
+  )
+
+fn getFirstLeadingComment = (tbl, loc) =>
+  switch Hashtbl.find(tbl.CommentTable.leading, loc) {
+  | list{comment, ..._} => Some(comment)
+  | list{} => None
+  | exception Not_found => None
+  }
+
+/* Checks if `loc` has a leading line comment, i.e. `// comment above` */
+fn hasLeadingLineComment = (tbl, loc) =>
+  switch getFirstLeadingComment(tbl, loc) {
+  | Some(comment) => Comment.isSingleLineComment(comment)
+  | None => false
+  }
+
+fn hasCommentBelow = (tbl, loc) =>
+  switch Hashtbl.find(tbl.CommentTable.trailing, loc) {
+  | list{comment, ..._} =>
+    fn commentLoc = Comment.loc(comment)
+    commentLoc.Location.loc_start.pos_lnum > loc.Location.loc_end.pos_lnum
+  | list{} => false
+  | exception Not_found => false
+  }
+
+fn printMultilineCommentContent = txt => {
+  /* Turns
+   *         |* first line
+   *  * second line
+   *      * third line *|
+   * Into
+   * |* first line
+   *  * second line
+   *  * third line *|
+   *
+   * What makes a comment suitable for this kind of indentation?
+   *  ->  multiple lines + every line starts with a star
+   */
+  fn rec indentStars = (lines, acc) =>
+    switch lines {
+    | list{} => Doc.nil
+    | list{lastLine} =>
+      fn line = String.trim(lastLine)
+      fn doc = Doc.text(" " ++ line)
+      fn trailingSpace = if line == "" {
+        Doc.nil
+      } else {
+        Doc.space
+      }
+      List.rev(list{trailingSpace, doc, ...acc}) |> Doc.concat
+    | list{line, ...lines} =>
+      fn line = String.trim(line)
+      if line !== "" && String.unsafe_get(line, 0) === '*' {
+        fn doc = Doc.text(" " ++ line)
+        indentStars(lines, list{Doc.hardLine, doc, ...acc})
+      } else {
+        fn trailingSpace = {
+          fn len = String.length(txt)
+          if len > 0 && String.unsafe_get(txt, len - 1) == ' ' {
+            Doc.space
+          } else {
+            Doc.nil
+          }
+        }
+
+        fn content = Comment.trimSpaces(txt)
+        Doc.concat(list{Doc.text(content), trailingSpace})
+      }
+    }
+
+  fn lines = String.split_on_char('\n', txt)
+  switch lines {
+  | list{} => Doc.text("/* */")
+  | list{line} =>
+    Doc.concat(list{Doc.text("/* "), Doc.text(Comment.trimSpaces(line)), Doc.text(" */")})
+  | list{first, ...rest} =>
+    fn firstLine = Comment.trimSpaces(first)
+    Doc.concat(list{
+      Doc.text("/*"),
+      switch firstLine {
+      | "" | "*" => Doc.nil
+      | _ => Doc.space
+      },
+      indentStars(rest, list{Doc.hardLine, Doc.text(firstLine)}),
+      Doc.text("*/"),
+    })
+  }
+}
+
+fn printTrailingComment = (prevLoc: Location.t, nodeLoc: Location.t, comment) => {
+  fn singleLine = Comment.isSingleLineComment(comment)
+  fn content = {
+    fn txt = Comment.txt(comment)
+    if singleLine {
+      Doc.text("//" ++ txt)
+    } else {
+      printMultilineCommentContent(txt)
+    }
+  }
+
+  fn diff = {
+    fn cmtStart = Comment.loc(comment).loc_start
+    cmtStart.pos_lnum - prevLoc.loc_end.pos_lnum
+  }
+
+  fn isBelow = Comment.loc(comment).loc_start.pos_lnum > nodeLoc.loc_end.pos_lnum
+  if diff > 0 || isBelow {
+    Doc.concat(list{
+      Doc.breakParent,
+      Doc.lineSuffix(
+        Doc.concat(list{
+          Doc.hardLine,
+          if diff > 1 {
+            Doc.hardLine
+          } else {
+            Doc.nil
+          },
+          content,
+        }),
+      ),
+    })
+  } else if !singleLine {
+    Doc.concat(list{Doc.space, content})
+  } else {
+    Doc.lineSuffix(Doc.concat(list{Doc.space, content}))
+  }
+}
+
+fn printLeadingComment = (~nextComment=?, comment) => {
+  fn singleLine = Comment.isSingleLineComment(comment)
+  fn content = {
+    fn txt = Comment.txt(comment)
+    if singleLine {
+      Doc.text("//" ++ txt)
+    } else {
+      printMultilineCommentContent(txt)
+    }
+  }
+
+  fn separator = Doc.concat(list{
+    if singleLine {
+      Doc.concat(list{Doc.hardLine, Doc.breakParent})
+    } else {
+      Doc.nil
+    },
+    switch nextComment {
+    | Some(next) =>
+      fn nextLoc = Comment.loc(next)
+      fn currLoc = Comment.loc(comment)
+      fn diff = nextLoc.Location.loc_start.pos_lnum - currLoc.Location.loc_end.pos_lnum
+
+      fn nextSingleLine = Comment.isSingleLineComment(next)
+      if singleLine && nextSingleLine {
+        if diff > 1 {
+          Doc.hardLine
+        } else {
+          Doc.nil
+        }
+      } else if singleLine && !nextSingleLine {
+        if diff > 1 {
+          Doc.hardLine
+        } else {
+          Doc.nil
+        }
+      } else if diff > 1 {
+        Doc.concat(list{Doc.hardLine, Doc.hardLine})
+      } else if diff === 1 {
+        Doc.hardLine
+      } else {
+        Doc.space
+      }
+    | None => Doc.nil
+    },
+  })
+
+  Doc.concat(list{content, separator})
+}
+
+fn printCommentsInside = (cmtTbl, loc) => {
+  fn rec loop = (acc, comments) =>
+    switch comments {
+    | list{} => Doc.nil
+    | list{comment} =>
+      fn cmtDoc = printLeadingComment(comment)
+      fn doc = Doc.group(Doc.concat(list{Doc.concat(List.rev(list{cmtDoc, ...acc}))}))
+
+      doc
+    | list{comment, ...list{nextComment, ..._comments} as rest} =>
+      fn cmtDoc = printLeadingComment(~nextComment, comment)
+      loop(list{cmtDoc, ...acc}, rest)
+    }
+
+  switch Hashtbl.find(cmtTbl.CommentTable.inside, loc) {
+  | exception Not_found => Doc.nil
+  | comments =>
+    Hashtbl.remove(cmtTbl.inside, loc)
+    Doc.group(loop(list{}, comments))
+  }
+}
+
+fn printLeadingComments = (node, tbl, loc) => {
+  fn rec loop = (acc, comments) =>
+    switch comments {
+    | list{} => node
+    | list{comment} =>
+      fn cmtDoc = printLeadingComment(comment)
+      fn diff = loc.Location.loc_start.pos_lnum - Comment.loc(comment).Location.loc_end.pos_lnum
+
+      fn separator = if Comment.isSingleLineComment(comment) {
+        if diff > 1 {
+          Doc.hardLine
+        } else {
+          Doc.nil
+        }
+      } else if diff === 0 {
+        Doc.space
+      } else if diff > 1 {
+        Doc.concat(list{Doc.hardLine, Doc.hardLine})
+      } else {
+        Doc.hardLine
+      }
+
+      fn doc = Doc.group(
+        Doc.concat(list{Doc.concat(List.rev(list{cmtDoc, ...acc})), separator, node}),
+      )
+
+      doc
+    | list{comment, ...list{nextComment, ..._comments} as rest} =>
+      fn cmtDoc = printLeadingComment(~nextComment, comment)
+      loop(list{cmtDoc, ...acc}, rest)
+    }
+
+  switch Hashtbl.find(tbl, loc) {
+  | exception Not_found => node
+  | comments =>
+    /* Remove comments from tbl: Some ast nodes have the same location.
+     * We only want to print comments once */
+    Hashtbl.remove(tbl, loc)
+    loop(list{}, comments)
+  }
+}
+
+fn printTrailingComments = (node, tbl, loc) => {
+  fn rec loop = (prev, acc, comments) =>
+    switch comments {
+    | list{} => Doc.concat(List.rev(acc))
+    | list{comment, ...comments} =>
+      fn cmtDoc = printTrailingComment(prev, loc, comment)
+      loop(Comment.loc(comment), list{cmtDoc, ...acc}, comments)
+    }
+
+  switch Hashtbl.find(tbl, loc) {
+  | exception Not_found => node
+  | list{} => node
+  | list{_first, ..._} as comments =>
+    /* Remove comments from tbl: Some ast nodes have the same location.
+     * We only want to print comments once */
+    Hashtbl.remove(tbl, loc)
+    fn cmtsDoc = loop(loc, list{}, comments)
+    Doc.concat(list{node, cmtsDoc})
+  }
+}
+
+fn printComments = (doc, tbl: CommentTable.t, loc) => {
+  fn docWithLeadingComments = printLeadingComments(doc, tbl.leading, loc)
+  printTrailingComments(docWithLeadingComments, tbl.trailing, loc)
+}
+
+fn printList = (~getLoc, ~nodes, ~print, ~forceBreak=false, t) => {
+  fn rec loop = (prevLoc: Location.t, acc, nodes) =>
+    switch nodes {
+    | list{} => (prevLoc, Doc.concat(List.rev(acc)))
+    | list{node, ...nodes} =>
+      fn loc = getLoc(node)
+      fn startPos = switch getFirstLeadingComment(t, loc) {
+      | None => loc.loc_start
+      | Some(comment) => Comment.loc(comment).loc_start
+      }
+
+      fn sep = if startPos.pos_lnum - prevLoc.loc_end.pos_lnum > 1 {
+        Doc.concat(list{Doc.hardLine, Doc.hardLine})
+      } else {
+        Doc.hardLine
+      }
+
+      fn doc = printComments(print(node, t), t, loc)
+      loop(loc, list{doc, sep, ...acc}, nodes)
+    }
+
+  switch nodes {
+  | list{} => Doc.nil
+  | list{node, ...nodes} =>
+    fn firstLoc = getLoc(node)
+    fn doc = printComments(print(node, t), t, firstLoc)
+    fn (lastLoc, docs) = loop(firstLoc, list{doc}, nodes)
+    fn forceBreak = forceBreak || firstLoc.loc_start.pos_lnum !== lastLoc.loc_end.pos_lnum
+
+    Doc.breakableGroup(~forceBreak, docs)
+  }
+}
+
+fn printListi = (~getLoc, ~nodes, ~print, ~forceBreak=false, t) => {
+  fn rec loop = (i, prevLoc: Location.t, acc, nodes) =>
+    switch nodes {
+    | list{} => (prevLoc, Doc.concat(List.rev(acc)))
+    | list{node, ...nodes} =>
+      fn loc = getLoc(node)
+      fn startPos = switch getFirstLeadingComment(t, loc) {
+      | None => loc.loc_start
+      | Some(comment) => Comment.loc(comment).loc_start
+      }
+
+      fn sep = if startPos.pos_lnum - prevLoc.loc_end.pos_lnum > 1 {
+        Doc.concat(list{Doc.hardLine, Doc.hardLine})
+      } else {
+        Doc.line
+      }
+
+      fn doc = printComments(print(node, t, i), t, loc)
+      loop(i + 1, loc, list{doc, sep, ...acc}, nodes)
+    }
+
+  switch nodes {
+  | list{} => Doc.nil
+  | list{node, ...nodes} =>
+    fn firstLoc = getLoc(node)
+    fn doc = printComments(print(node, t, 0), t, firstLoc)
+    fn (lastLoc, docs) = loop(1, firstLoc, list{doc}, nodes)
+    fn forceBreak = forceBreak || firstLoc.loc_start.pos_lnum !== lastLoc.loc_end.pos_lnum
+
+    Doc.breakableGroup(~forceBreak, docs)
+  }
+}
+
+fn rec printLongidentAux = (accu, x) =>
+  switch x {
+  | Longident.Lident(s) => list{Doc.text(s), ...accu}
+  | Ldot(lid, s) => printLongidentAux(list{Doc.text(s), ...accu}, lid)
+  | Lapply(lid1, lid2) =>
+    fn d1 = Doc.join(~sep=Doc.dot, printLongidentAux(list{}, lid1))
+    fn d2 = Doc.join(~sep=Doc.dot, printLongidentAux(list{}, lid2))
+    list{Doc.concat(list{d1, Doc.lparen, d2, Doc.rparen}), ...accu}
+  }
+
+fn printLongident = x =>
+  switch x {
+  | Longident.Lident(txt) => Doc.text(txt)
+  | lid => Doc.join(~sep=Doc.dot, printLongidentAux(list{}, lid))
+  }
+
+struct identifierStyle {
+  | ExoticIdent
+  | NormalIdent
+
+fn classifyIdentContent = (~allowUident=false, txt) =>
+  if Token.isKeywordTxt(txt) {
+    ExoticIdent
+  } else {
+    fn len = String.length(txt)
+    fn rec loop = i =>
+      if i === len {
+        NormalIdent
+      } else if i === 0 {
+        switch String.unsafe_get(txt, i) {
+        | 'A' .. 'Z' if allowUident => loop(i + 1)
+        | 'a' .. 'z' | '_' => loop(i + 1)
+        | _ => ExoticIdent
+        }
+      } else {
+        switch String.unsafe_get(txt, i) {
+        | 'A' .. 'Z' | 'a' .. 'z' | '0' .. '9' | '\'' | '_' => loop(i + 1)
+        | _ => ExoticIdent
+        }
+      }
+
+    loop(0)
+  }
+
+fn printIdentLike = (~allowUident=?, txt) =>
+  switch classifyIdentContent(~allowUident?, txt) {
+  | ExoticIdent => Doc.concat(list{Doc.text("\\\""), Doc.text(txt), Doc.text("\"")})
+  | NormalIdent => Doc.text(txt)
+  }
+
+fn rec unsafe_for_all_range = (s, ~start, ~finish, p) =>
+  start > finish ||
+    (p(String.unsafe_get(s, start)) && unsafe_for_all_range(s, ~start=start + 1, ~finish, p))
+
+fn for_all_from = (s, start, p) => {
+  fn len = String.length(s)
+  unsafe_for_all_range(s, ~start, ~finish=len - 1, p)
+}
+
+/* See https://github.com/rescript-lang/rescript-compiler/blob/726cfa534314b586e5b5734471bc2023ad99ebd9/jscomp/ext/ext_string.ml#L510 */
+fn isValidNumericPolyvarNumber = (x: string) => {
+  fn len = String.length(x)
+  len > 0 && {
+      fn a = Char.code(String.unsafe_get(x, 0))
+      a <= 57 && if len > 1 {
+          a > 48 &&
+            for_all_from(x, 1, x =>
+              switch x {
+              | '0' .. '9' => true
+              | _ => false
+              }
+            )
+        } else {
+          a >= 48
+        }
+    }
+}
+
+/* Exotic identifiers in poly-vars have a "lighter" syntax: #"ease-in" */
+fn printPolyVarIdent = txt =>
+  /* numeric poly-vars don't need quotes: #644 */
+  if isValidNumericPolyvarNumber(txt) {
+    Doc.text(txt)
+  } else {
+    switch classifyIdentContent(~allowUident=true, txt) {
+    | ExoticIdent => Doc.concat(list{Doc.text("\""), Doc.text(txt), Doc.text("\"")})
+    | NormalIdent =>
+      switch txt {
+      | "" => Doc.concat(list{Doc.text("\""), Doc.text(txt), Doc.text("\"")})
+      | _ => Doc.text(txt)
+      }
+    }
+  }
+
+fn printLident = l => {
+  fn flatLidOpt = lid => {
+    fn rec flat = (accu, x) =>
+      switch x {
+      | Longident.Lident(s) => Some(list{s, ...accu})
+      | Ldot(lid, s) => flat(list{s, ...accu}, lid)
+      | Lapply(_, _) => None
+      }
+
+    flat(list{}, lid)
+  }
+
+  switch l {
+  | Longident.Lident(txt) => printIdentLike(txt)
+  | Longident.Ldot(path, txt) =>
+    fn doc = switch flatLidOpt(path) {
+    | Some(txts) =>
+      Doc.concat(list{
+        Doc.join(~sep=Doc.dot, List.map(Doc.text, txts)),
+        Doc.dot,
+        printIdentLike(txt),
+      })
+    | None => Doc.text("printLident: Longident.Lapply is not supported")
+    }
+
+    doc
+  | Lapply(_, _) => Doc.text("printLident: Longident.Lapply is not supported")
+  }
+}
+
+fn printLongidentLocation = (l, cmtTbl) => {
+  fn doc = printLongident(l.Location.txt)
+  printComments(doc, cmtTbl, l.loc)
+}
+
+/* Module.SubModule.x */
+fn printLidentPath = (path, cmtTbl) => {
+  fn doc = printLident(path.Location.txt)
+  printComments(doc, cmtTbl, path.loc)
+}
+
+/* Module.SubModule.x or Module.SubModule.X */
+fn printIdentPath = (path, cmtTbl) => {
+  fn doc = printLident(path.Location.txt)
+  printComments(doc, cmtTbl, path.loc)
+}
+
+fn printStringLoc = (sloc, cmtTbl) => {
+  fn doc = printIdentLike(sloc.Location.txt)
+  printComments(doc, cmtTbl, sloc.loc)
+}
+
+fn printStringContents = txt => {
+  fn lines = String.split_on_char('\n', txt)
+  Doc.join(~sep=Doc.literalLine, List.map(Doc.text, lines))
+}
+
+fn printConstant = (~templateLiteral=false, c) =>
+  switch c {
+  | Parsetree.Pconst_integer(s, suffix) =>
+    switch suffix {
+    | Some(c) => Doc.text(s ++ Char.escaped(c))
+    | None => Doc.text(s)
+    }
+  | Pconst_string(txt, None) =>
+    Doc.concat(list{Doc.text("\""), printStringContents(txt), Doc.text("\"")})
+  | Pconst_string(txt, Some(prefix)) =>
+    if prefix == "INTERNAL_RES_CHAR_CONTENTS" {
+      Doc.concat(list{Doc.text("'"), Doc.text(txt), Doc.text("'")})
+    } else {
+      fn (lquote, rquote) = if templateLiteral {
+        ("`", "`")
+      } else {
+        ("\"", "\"")
+      }
+
+      Doc.concat(list{
+        if prefix == "js" {
+          Doc.nil
+        } else {
+          Doc.text(prefix)
+        },
+        Doc.text(lquote),
+        printStringContents(txt),
+        Doc.text(rquote),
+      })
+    }
+  | Pconst_float(s, _) => Doc.text(s)
+  | Pconst_char(c) =>
+    fn str = switch c {
+    | '\'' => "\\'"
+    | '\\' => "\\\\"
+    | '\n' => "\\n"
+    | '\t' => "\\t"
+    | '\r' => "\\r"
+    | '\b' => "\\b"
+    | ' ' .. '~' as c =>
+      fn s = (@doesNotRaise Bytes.create)(1)
+      Bytes.unsafe_set(s, 0, c)
+      Bytes.unsafe_to_string(s)
+    | c => Res_utf8.encodeCodePoint(Obj.magic(c))
+    }
+
+    Doc.text("'" ++ (str ++ "'"))
+  }
+
+fn rec printStructure = (s: Parsetree.structure, t) =>
+  switch s {
+  | list{} => printCommentsInside(t, Location.none)
+  | structure =>
+    printList(~getLoc=s => s.Parsetree.pstr_loc, ~nodes=structure, ~print=printStructureItem, t)
+  }
+
+and printStructureItem = (si: Parsetree.structure_item, cmtTbl) =>
+  switch si.pstr_desc {
+  | Pstr_value(rec_flag, valueBindings) =>
+    fn recFlag = switch rec_flag {
+    | Aststructs.Nonrecursive => Doc.nil
+    | Aststructs.Recursive => Doc.text("rec ")
+    }
+
+    printValueBindings(~recFlag, valueBindings, cmtTbl)
+  | Pstr_struct(recFlag, structDeclarations) =>
+    fn recFlag = switch recFlag {
+    | Aststructs.Nonrecursive => Doc.nil
+    | Aststructs.Recursive => Doc.text("rec ")
+    }
+
+    printTypeDeclarations(~recFlag, structDeclarations, cmtTbl)
+  | Pstr_primitive(valueDescription) => printValueDescription(valueDescription, cmtTbl)
+  | Pstr_eval(expr, attrs) =>
+    fn exprDoc = {
+      fn doc = printExpressionWithComments(expr, cmtTbl)
+      switch Parens.structureExpr(expr) {
+      | Parens.Parenthesized => addParens(doc)
+      | Braced(braces) => printBraces(doc, expr, braces)
+      | Nothing => doc
+      }
+    }
+
+    Doc.concat(list{printAttributes(attrs, cmtTbl), exprDoc})
+  | Pstr_attribute(attr) => Doc.concat(list{Doc.text("@"), printAttribute(attr, cmtTbl)})
+  | Pstr_extension(extension, attrs) =>
+    Doc.concat(list{
+      printAttributes(attrs, cmtTbl),
+      Doc.concat(list{printExtension(~atModuleLvl=true, extension, cmtTbl)}),
+    })
+  | Pstr_include(includeDeclaration) => printIncludeDeclaration(includeDeclaration, cmtTbl)
+  | Pstr_open(openDescription) => printOpenDescription(openDescription, cmtTbl)
+  | Pstr_modstruct(modTypeDecl) => printModuleTypeDeclaration(modTypeDecl, cmtTbl)
+  | Pstr_module(moduleBinding) => printModuleBinding(~isRec=false, moduleBinding, cmtTbl, 0)
+  | Pstr_recmodule(moduleBindings) =>
+    printListi(
+      ~getLoc=mb => mb.Parsetree.pmb_loc,
+      ~nodes=moduleBindings,
+      ~print=printModuleBinding(~isRec=true),
+      cmtTbl,
+    )
+  | Pstr_exception(extensionConstructor) => printExceptionDef(extensionConstructor, cmtTbl)
+  | Pstr_structxt(structExtension) => printTypeExtension(structExtension, cmtTbl)
+  | Pstr_class(_) | Pstr_class_struct(_) => Doc.nil
+  }
+
+and printTypeExtension = (te: Parsetree.struct_extension, cmtTbl) => {
+  fn prefix = Doc.text("struct ")
+  fn name = printLidentPath(te.ptyext_path, cmtTbl)
+  fn structParams = printTypeParams(te.ptyext_params, cmtTbl)
+  fn extensionConstructors = {
+    fn ecs = te.ptyext_constructors
+    fn forceBreak = switch (ecs, List.rev(ecs)) {
+    | (list{first, ..._}, list{last, ..._}) =>
+      first.pext_loc.loc_start.pos_lnum > te.ptyext_path.loc.loc_end.pos_lnum ||
+        first.pext_loc.loc_start.pos_lnum < last.pext_loc.loc_end.pos_lnum
+    | _ => false
+    }
+
+    fn privateFlag = switch te.ptyext_private {
+    | Aststructs.Private => Doc.concat(list{Doc.text("private"), Doc.line})
+    | Public => Doc.nil
+    }
+
+    fn rows = printListi(
+      ~getLoc=n => n.Parsetree.pext_loc,
+      ~print=printExtensionConstructor,
+      ~nodes=ecs,
+      ~forceBreak,
+      cmtTbl,
+    )
+
+    Doc.breakableGroup(
+      ~forceBreak,
+      Doc.indent(
+        Doc.concat(list{
+          Doc.line,
+          privateFlag,
+          rows,
+          /* Doc.join ~sep:Doc.line ( */
+          /* List.mapi printExtensionConstructor ecs */
+          /* ) */
+        }),
+      ),
+    )
+  }
+
+  Doc.group(
+    Doc.concat(list{
+      printAttributes(~loc=te.ptyext_path.loc, te.ptyext_attributes, cmtTbl),
+      prefix,
+      name,
+      structParams,
+      Doc.text(" +="),
+      extensionConstructors,
+    }),
+  )
+}
+
+and printModuleBinding = (~isRec, moduleBinding, cmtTbl, i) => {
+  fn prefix = if i == 0 {
+    Doc.concat(list{
+      Doc.text("module "),
+      if isRec {
+        Doc.text("rec ")
+      } else {
+        Doc.nil
+      },
+    })
+  } else {
+    Doc.text("and ")
+  }
+
+  fn (modExprDoc, modConstraintDoc) = switch moduleBinding.pmb_expr {
+  | {pmod_desc: Pmod_constraint(modExpr, modType)} => (
+      printModExpr(modExpr, cmtTbl),
+      Doc.concat(list{Doc.text(": "), printModType(modType, cmtTbl)}),
+    )
+  | modExpr => (printModExpr(modExpr, cmtTbl), Doc.nil)
+  }
+
+  fn modName = {
+    fn doc = Doc.text(moduleBinding.pmb_name.Location.txt)
+    printComments(doc, cmtTbl, moduleBinding.pmb_name.loc)
+  }
+
+  fn doc = Doc.concat(list{
+    printAttributes(~loc=moduleBinding.pmb_name.loc, moduleBinding.pmb_attributes, cmtTbl),
+    prefix,
+    modName,
+    modConstraintDoc,
+    Doc.text(" = "),
+    modExprDoc,
+  })
+  printComments(doc, cmtTbl, moduleBinding.pmb_loc)
+}
+
+and printModuleTypeDeclaration = (modTypeDecl: Parsetree.module_struct_declaration, cmtTbl) => {
+  fn modName = {
+    fn doc = Doc.text(modTypeDecl.pmtd_name.txt)
+    printComments(doc, cmtTbl, modTypeDecl.pmtd_name.loc)
+  }
+
+  Doc.concat(list{
+    printAttributes(modTypeDecl.pmtd_attributes, cmtTbl),
+    Doc.text("module struct "),
+    modName,
+    switch modTypeDecl.pmtd_struct {
+    | None => Doc.nil
+    | Some(modType) => Doc.concat(list{Doc.text(" = "), printModType(modType, cmtTbl)})
+    },
+  })
+}
+
+and printModType = (modType, cmtTbl) => {
+  fn modTypeDoc = switch modType.pmty_desc {
+  | Parsetree.Pmty_ident(longident) =>
+    Doc.concat(list{
+      printAttributes(~loc=longident.loc, modType.pmty_attributes, cmtTbl),
+      printLongidentLocation(longident, cmtTbl),
+    })
+  | Pmty_signature(list{}) =>
+    fn shouldBreak = modType.pmty_loc.loc_start.pos_lnum < modType.pmty_loc.loc_end.pos_lnum
+
+    Doc.breakableGroup(
+      ~forceBreak=shouldBreak,
+      Doc.concat(list{
+        Doc.lbrace,
+        Doc.indent(Doc.concat(list{Doc.softLine, printCommentsInside(cmtTbl, modType.pmty_loc)})),
+        Doc.softLine,
+        Doc.rbrace,
+      }),
+    )
+  | Pmty_signature(signature) =>
+    fn signatureDoc = Doc.breakableGroup(
+      ~forceBreak=true,
+      Doc.concat(list{
+        Doc.lbrace,
+        Doc.indent(Doc.concat(list{Doc.line, printSignature(signature, cmtTbl)})),
+        Doc.line,
+        Doc.rbrace,
+      }),
+    )
+    Doc.concat(list{printAttributes(modType.pmty_attributes, cmtTbl), signatureDoc})
+  | Pmty_functor(_) =>
+    fn (parameters, returnType) = ParsetreeViewer.functorType(modType)
+    fn parametersDoc = switch parameters {
+    | list{} => Doc.nil
+    | list{(attrs, {Location.txt: "_", loc}, Some(modType))} =>
+      fn cmtLoc = {...loc, loc_end: modType.Parsetree.pmty_loc.loc_end}
+
+      fn attrs = printAttributes(attrs, cmtTbl)
+      fn doc = Doc.concat(list{attrs, printModType(modType, cmtTbl)})
+      printComments(doc, cmtTbl, cmtLoc)
+    | params =>
+      Doc.group(
+        Doc.concat(list{
+          Doc.lparen,
+          Doc.indent(
+            Doc.concat(list{
+              Doc.softLine,
+              Doc.join(
+                ~sep=Doc.concat(list{Doc.comma, Doc.line}),
+                List.map(((attrs, lbl, modType)) => {
+                  fn cmtLoc = switch modType {
+                  | None => lbl.Aststructs.loc
+                  | Some(modType) => {
+                      ...lbl.Aststructs.loc,
+                      loc_end: modType.Parsetree.pmty_loc.loc_end,
+                    }
+                  }
+
+                  fn attrs = printAttributes(attrs, cmtTbl)
+                  fn lblDoc = if lbl.Location.txt == "_" || lbl.txt == "*" {
+                    Doc.nil
+                  } else {
+                    fn doc = Doc.text(lbl.txt)
+                    printComments(doc, cmtTbl, lbl.loc)
+                  }
+
+                  fn doc = Doc.concat(list{
+                    attrs,
+                    lblDoc,
+                    switch modType {
+                    | None => Doc.nil
+                    | Some(modType) =>
+                      Doc.concat(list{
+                        if lbl.txt == "_" {
+                          Doc.nil
+                        } else {
+                          Doc.text(": ")
+                        },
+                        printModType(modType, cmtTbl),
+                      })
+                    },
+                  })
+                  printComments(doc, cmtTbl, cmtLoc)
+                }, params),
+              ),
+            }),
+          ),
+          Doc.trailingComma,
+          Doc.softLine,
+          Doc.rparen,
+        }),
+      )
+    }
+
+    fn returnDoc = {
+      fn doc = printModType(returnType, cmtTbl)
+      if Parens.modTypeFunctorReturn(returnType) {
+        addParens(doc)
+      } else {
+        doc
+      }
+    }
+
+    Doc.group(
+      Doc.concat(list{
+        parametersDoc,
+        Doc.group(Doc.concat(list{Doc.text(" =>"), Doc.line, returnDoc})),
+      }),
+    )
+  | Pmty_structof(modExpr) =>
+    Doc.concat(list{Doc.text("module struct of "), printModExpr(modExpr, cmtTbl)})
+  | Pmty_extension(extension) => printExtension(~atModuleLvl=false, extension, cmtTbl)
+  | Pmty_alias(longident) =>
+    Doc.concat(list{Doc.text("module "), printLongidentLocation(longident, cmtTbl)})
+  | Pmty_with(modType, withConstraints) =>
+    fn operand = {
+      fn doc = printModType(modType, cmtTbl)
+      if Parens.modTypeWithOperand(modType) {
+        addParens(doc)
+      } else {
+        doc
+      }
+    }
+
+    Doc.group(
+      Doc.concat(list{
+        operand,
+        Doc.indent(Doc.concat(list{Doc.line, printWithConstraints(withConstraints, cmtTbl)})),
+      }),
+    )
+  }
+
+  fn attrsAlreadyPrinted = switch modType.pmty_desc {
+  | Pmty_functor(_) | Pmty_signature(_) | Pmty_ident(_) => true
+  | _ => false
+  }
+
+  fn doc = Doc.concat(list{
+    if attrsAlreadyPrinted {
+      Doc.nil
+    } else {
+      printAttributes(modType.pmty_attributes, cmtTbl)
+    },
+    modTypeDoc,
+  })
+  printComments(doc, cmtTbl, modType.pmty_loc)
+}
+
+and printWithConstraints = (withConstraints, cmtTbl) => {
+  fn rows = List.mapi((i, withConstraint) =>
+    Doc.group(
+      Doc.concat(list{
+        if i === 0 {
+          Doc.text("with ")
+        } else {
+          Doc.text("and ")
+        },
+        printWithConstraint(withConstraint, cmtTbl),
+      }),
+    )
+  , withConstraints)
+
+  Doc.join(~sep=Doc.line, rows)
+}
+
+and printWithConstraint = (withConstraint: Parsetree.with_constraint, cmtTbl) =>
+  switch withConstraint {
+  /* with struct X.t = ... */
+  | Pwith_struct(longident, structDeclaration) =>
+    Doc.group(
+      printTypeDeclaration(
+        ~name=printLidentPath(longident, cmtTbl),
+        ~equalSign="=",
+        ~recFlag=Doc.nil,
+        0,
+        structDeclaration,
+        CommentTable.empty,
+      ),
+    )
+  /* with module X.Y = Z */
+  | Pwith_module({txt: longident1}, {txt: longident2}) =>
+    Doc.concat(list{
+      Doc.text("module "),
+      printLongident(longident1),
+      Doc.text(" ="),
+      Doc.indent(Doc.concat(list{Doc.line, printLongident(longident2)})),
+    })
+  /* with struct X.t := ..., same format as [Pwith_struct] */
+  | Pwith_structsubst(longident, structDeclaration) =>
+    Doc.group(
+      printTypeDeclaration(
+        ~name=printLidentPath(longident, cmtTbl),
+        ~equalSign=":=",
+        ~recFlag=Doc.nil,
+        0,
+        structDeclaration,
+        CommentTable.empty,
+      ),
+    )
+  | Pwith_modsubst({txt: longident1}, {txt: longident2}) =>
+    Doc.concat(list{
+      Doc.text("module "),
+      printLongident(longident1),
+      Doc.text(" :="),
+      Doc.indent(Doc.concat(list{Doc.line, printLongident(longident2)})),
+    })
+  }
+
+and printSignature = (signature, cmtTbl) =>
+  switch signature {
+  | list{} => printCommentsInside(cmtTbl, Location.none)
+  | signature =>
+    printList(
+      ~getLoc=s => s.Parsetree.psig_loc,
+      ~nodes=signature,
+      ~print=printSignatureItem,
+      cmtTbl,
+    )
+  }
+
+and printSignatureItem = (si: Parsetree.signature_item, cmtTbl) =>
+  switch si.psig_desc {
+  | Parsetree.Psig_value(valueDescription) => printValueDescription(valueDescription, cmtTbl)
+  | Psig_struct(recFlag, structDeclarations) =>
+    fn recFlag = switch recFlag {
+    | Aststructs.Nonrecursive => Doc.nil
+    | Aststructs.Recursive => Doc.text("rec ")
+    }
+
+    printTypeDeclarations(~recFlag, structDeclarations, cmtTbl)
+  | Psig_structxt(structExtension) => printTypeExtension(structExtension, cmtTbl)
+  | Psig_exception(extensionConstructor) => printExceptionDef(extensionConstructor, cmtTbl)
+  | Psig_module(moduleDeclaration) => printModuleDeclaration(moduleDeclaration, cmtTbl)
+  | Psig_recmodule(moduleDeclarations) => printRecModuleDeclarations(moduleDeclarations, cmtTbl)
+  | Psig_modstruct(modTypeDecl) => printModuleTypeDeclaration(modTypeDecl, cmtTbl)
+  | Psig_open(openDescription) => printOpenDescription(openDescription, cmtTbl)
+  | Psig_include(includeDescription) => printIncludeDescription(includeDescription, cmtTbl)
+  | Psig_attribute(attr) => Doc.concat(list{Doc.text("@"), printAttribute(attr, cmtTbl)})
+  | Psig_extension(extension, attrs) =>
+    Doc.concat(list{
+      printAttributes(attrs, cmtTbl),
+      Doc.concat(list{printExtension(~atModuleLvl=true, extension, cmtTbl)}),
+    })
+  | Psig_class(_) | Psig_class_struct(_) => Doc.nil
+  }
+
+and printRecModuleDeclarations = (moduleDeclarations, cmtTbl) =>
+  printListi(
+    ~getLoc=n => n.Parsetree.pmd_loc,
+    ~nodes=moduleDeclarations,
+    ~print=printRecModuleDeclaration,
+    cmtTbl,
+  )
+
+and printRecModuleDeclaration = (md, cmtTbl, i) => {
+  fn body = switch md.pmd_struct.pmty_desc {
+  | Parsetree.Pmty_alias(longident) =>
+    Doc.concat(list{Doc.text(" = "), printLongidentLocation(longident, cmtTbl)})
+  | _ =>
+    fn needsParens = switch md.pmd_struct.pmty_desc {
+    | Pmty_with(_) => true
+    | _ => false
+    }
+
+    fn modTypeDoc = {
+      fn doc = printModType(md.pmd_struct, cmtTbl)
+      if needsParens {
+        addParens(doc)
+      } else {
+        doc
+      }
+    }
+
+    Doc.concat(list{Doc.text(": "), modTypeDoc})
+  }
+
+  fn prefix = if i < 1 {
+    "module rec "
+  } else {
+    "and "
+  }
+  Doc.concat(list{
+    printAttributes(~loc=md.pmd_name.loc, md.pmd_attributes, cmtTbl),
+    Doc.text(prefix),
+    printComments(Doc.text(md.pmd_name.txt), cmtTbl, md.pmd_name.loc),
+    body,
+  })
+}
+
+and printModuleDeclaration = (md: Parsetree.module_declaration, cmtTbl) => {
+  fn body = switch md.pmd_struct.pmty_desc {
+  | Parsetree.Pmty_alias(longident) =>
+    Doc.concat(list{Doc.text(" = "), printLongidentLocation(longident, cmtTbl)})
+  | _ => Doc.concat(list{Doc.text(": "), printModType(md.pmd_struct, cmtTbl)})
+  }
+
+  Doc.concat(list{
+    printAttributes(~loc=md.pmd_name.loc, md.pmd_attributes, cmtTbl),
+    Doc.text("module "),
+    printComments(Doc.text(md.pmd_name.txt), cmtTbl, md.pmd_name.loc),
+    body,
+  })
+}
+
+and printOpenDescription = (openDescription: Parsetree.open_description, cmtTbl) =>
+  Doc.concat(list{
+    printAttributes(openDescription.popen_attributes, cmtTbl),
+    Doc.text("open"),
+    switch openDescription.popen_override {
+    | Aststructs.Fresh => Doc.space
+    | Aststructs.Override => Doc.text("! ")
+    },
+    printLongidentLocation(openDescription.popen_lid, cmtTbl),
+  })
+
+and printIncludeDescription = (includeDescription: Parsetree.include_description, cmtTbl) =>
+  Doc.concat(list{
+    printAttributes(includeDescription.pincl_attributes, cmtTbl),
+    Doc.text("include "),
+    printModType(includeDescription.pincl_mod, cmtTbl),
+  })
+
+and printIncludeDeclaration = (includeDeclaration: Parsetree.include_declaration, cmtTbl) =>
+  Doc.concat(list{
+    printAttributes(includeDeclaration.pincl_attributes, cmtTbl),
+    Doc.text("include "),
+    {
+      fn includeDoc = printModExpr(includeDeclaration.pincl_mod, cmtTbl)
+
+      if Parens.includeModExpr(includeDeclaration.pincl_mod) {
+        addParens(includeDoc)
+      } else {
+        includeDoc
+      }
+    },
+  })
+
+and printValueBindings = (~recFlag, vbs: list<Parsetree.value_binding>, cmtTbl) =>
+  printListi(
+    ~getLoc=vb => vb.Parsetree.pvb_loc,
+    ~nodes=vbs,
+    ~print=printValueBinding(~recFlag),
+    cmtTbl,
+  )
+
+and printValueDescription = (valueDescription, cmtTbl) => {
+  fn isExternal = switch valueDescription.pval_prim {
+  | list{} => false
+  | _ => true
+  }
+
+  fn attrs = printAttributes(
+    ~loc=valueDescription.pval_name.loc,
+    valueDescription.pval_attributes,
+    cmtTbl,
+  )
+
+  fn header = if isExternal {
+    "external "
+  } else {
+    "fn "
+  }
+  Doc.group(
+    Doc.concat(list{
+      attrs,
+      Doc.text(header),
+      printComments(
+        printIdentLike(valueDescription.pval_name.txt),
+        cmtTbl,
+        valueDescription.pval_name.loc,
+      ),
+      Doc.text(": "),
+      printTypExpr(valueDescription.pval_struct, cmtTbl),
+      if isExternal {
+        Doc.group(
+          Doc.concat(list{
+            Doc.text(" ="),
+            Doc.indent(
+              Doc.concat(list{
+                Doc.line,
+                Doc.join(
+                  ~sep=Doc.line,
+                  List.map(
+                    s => Doc.concat(list{Doc.text("\""), Doc.text(s), Doc.text("\"")}),
+                    valueDescription.pval_prim,
+                  ),
+                ),
+              }),
+            ),
+          }),
+        )
+      } else {
+        Doc.nil
+      },
+    }),
+  )
+}
+
+and printTypeDeclarations = (~recFlag, structDeclarations, cmtTbl) =>
+  printListi(
+    ~getLoc=n => n.Parsetree.pstruct_loc,
+    ~nodes=structDeclarations,
+    ~print=printTypeDeclaration2(~recFlag),
+    cmtTbl,
+  )
+
+/*
+ * struct_declaration = {
+ *    pstruct_name: string loc;
+ *    pstruct_params: (core_struct * variance) list;
+ *          (* ('a1, ...'an) t; None represents  _*)
+ *    pstruct_cstrs: (core_struct * core_struct * Location.t) list;
+ *          (* ... constraint T1=T1'  ... constraint Tn=Tn' *)
+ *    pstruct_kind: struct_kind;
+ *    pstruct_private: private_flag;   (* = private ... *)
+ *    pstruct_manifest: core_struct option;  (* = T *)
+ *    pstruct_attributes: attributes;   (* ... [@@id1] [@@id2] *)
+ *    pstruct_loc: Location.t;
+ * }
+ *
+ *
+ *  struct t                     (abstract, no manifest)
+ *  struct t { T0                (abstract, manifest=T0)
+ *  struct t { C of T | ...      (variant,  no manifest)
+ *  struct t { T0 = C of T | ... (variant,  manifest=T0)
+ *  struct t { {l: T; ...}       (record,   no manifest)
+ *  struct t { T0 = {l : T; ...} (record,   manifest=T0)
+ *  struct t { ..                (open,     no manifest)
+ *
+ *
+ * and struct_kind =
+ *  | Pstruct_abstract
+ *  | Pstruct_variant of constructor_declaration list
+ *        (* Invariant: non-empty list *)
+ *  | Pstruct_record of label_declaration list
+ *        (* Invariant: non-empty list *)
+ *  | Pstruct_open
+ */
+and printTypeDeclaration = (
+  ~name,
+  ~equalSign,
+  ~recFlag,
+  i,
+  td: Parsetree.struct_declaration,
+  cmtTbl,
+) => {
+  fn attrs = printAttributes(~loc=td.pstruct_loc, td.pstruct_attributes, cmtTbl)
+  fn prefix = if i > 0 {
+    Doc.text("and ")
+  } else {
+    Doc.concat(list{Doc.text("struct "), recFlag})
+  }
+
+  fn structName = name
+  fn structParams = printTypeParams(td.pstruct_params, cmtTbl)
+  fn manifestAndKind = switch td.pstruct_kind {
+  | Pstruct_abstract =>
+    switch td.pstruct_manifest {
+    | None => Doc.nil
+    | Some(typ) =>
+      Doc.concat(list{
+        Doc.concat(list{Doc.space, Doc.text(equalSign), Doc.space}),
+        printPrivateFlag(td.pstruct_private),
+        printTypExpr(typ, cmtTbl),
+      })
+    }
+  | Pstruct_open =>
+    Doc.concat(list{
+      Doc.concat(list{Doc.space, Doc.text(equalSign), Doc.space}),
+      printPrivateFlag(td.pstruct_private),
+      Doc.text(".."),
+    })
+  | Pstruct_record(lds) =>
+    fn manifest = switch td.pstruct_manifest {
+    | None => Doc.nil
+    | Some(typ) =>
+      Doc.concat(list{
+        Doc.concat(list{Doc.space, Doc.text(equalSign), Doc.space}),
+        printTypExpr(typ, cmtTbl),
+      })
+    }
+
+    Doc.concat(list{
+      manifest,
+      Doc.concat(list{Doc.space, Doc.text(equalSign), Doc.space}),
+      printPrivateFlag(td.pstruct_private),
+      printRecordDeclaration(lds, cmtTbl),
+    })
+  | Pstruct_variant(cds) =>
+    fn manifest = switch td.pstruct_manifest {
+    | None => Doc.nil
+    | Some(typ) =>
+      Doc.concat(list{
+        Doc.concat(list{Doc.space, Doc.text(equalSign), Doc.space}),
+        printTypExpr(typ, cmtTbl),
+      })
+    }
+
+    Doc.concat(list{
+      manifest,
+      Doc.concat(list{Doc.space, Doc.text(equalSign)}),
+      printConstructorDeclarations(~privateFlag=td.pstruct_private, cds, cmtTbl),
+    })
+  }
+
+  fn constraints = printTypeDefinitionConstraints(td.pstruct_cstrs)
+  Doc.group(Doc.concat(list{attrs, prefix, structName, structParams, manifestAndKind, constraints}))
+}
+
+and printTypeDeclaration2 = (~recFlag, td: Parsetree.struct_declaration, cmtTbl, i) => {
+  fn name = {
+    fn doc = printIdentLike(td.Parsetree.pstruct_name.txt)
+    printComments(doc, cmtTbl, td.pstruct_name.loc)
+  }
+
+  fn equalSign = "="
+  fn attrs = printAttributes(~loc=td.pstruct_loc, td.pstruct_attributes, cmtTbl)
+  fn prefix = if i > 0 {
+    Doc.text("and ")
+  } else {
+    Doc.concat(list{Doc.text("struct "), recFlag})
+  }
+
+  fn structName = name
+  fn structParams = printTypeParams(td.pstruct_params, cmtTbl)
+  fn manifestAndKind = switch td.pstruct_kind {
+  | Pstruct_abstract =>
+    switch td.pstruct_manifest {
+    | None => Doc.nil
+    | Some(typ) =>
+      Doc.concat(list{
+        Doc.concat(list{Doc.space, Doc.text(equalSign), Doc.space}),
+        printPrivateFlag(td.pstruct_private),
+        printTypExpr(typ, cmtTbl),
+      })
+    }
+  | Pstruct_open =>
+    Doc.concat(list{
+      Doc.concat(list{Doc.space, Doc.text(equalSign), Doc.space}),
+      printPrivateFlag(td.pstruct_private),
+      Doc.text(".."),
+    })
+  | Pstruct_record(lds) =>
+    fn manifest = switch td.pstruct_manifest {
+    | None => Doc.nil
+    | Some(typ) =>
+      Doc.concat(list{
+        Doc.concat(list{Doc.space, Doc.text(equalSign), Doc.space}),
+        printTypExpr(typ, cmtTbl),
+      })
+    }
+
+    Doc.concat(list{
+      manifest,
+      Doc.concat(list{Doc.space, Doc.text(equalSign), Doc.space}),
+      printPrivateFlag(td.pstruct_private),
+      printRecordDeclaration(lds, cmtTbl),
+    })
+  | Pstruct_variant(cds) =>
+    fn manifest = switch td.pstruct_manifest {
+    | None => Doc.nil
+    | Some(typ) =>
+      Doc.concat(list{
+        Doc.concat(list{Doc.space, Doc.text(equalSign), Doc.space}),
+        printTypExpr(typ, cmtTbl),
+      })
+    }
+
+    Doc.concat(list{
+      manifest,
+      Doc.concat(list{Doc.space, Doc.text(equalSign)}),
+      printConstructorDeclarations(~privateFlag=td.pstruct_private, cds, cmtTbl),
+    })
+  }
+
+  fn constraints = printTypeDefinitionConstraints(td.pstruct_cstrs)
+  Doc.group(Doc.concat(list{attrs, prefix, structName, structParams, manifestAndKind, constraints}))
+}
+
+and printTypeDefinitionConstraints = cstrs =>
+  switch cstrs {
+  | list{} => Doc.nil
+  | cstrs =>
+    Doc.indent(
+      Doc.group(
+        Doc.concat(list{
+          Doc.line,
+          Doc.group(Doc.join(~sep=Doc.line, List.map(printTypeDefinitionConstraint, cstrs))),
+        }),
+      ),
+    )
+  }
+
+and printTypeDefinitionConstraint = (
+  (typ1, typ2, _loc): (Parsetree.core_struct, Parsetree.core_struct, Location.t),
+) =>
+  Doc.concat(list{
+    Doc.text("constraint "),
+    printTypExpr(typ1, CommentTable.empty),
+    Doc.text(" = "),
+    printTypExpr(typ2, CommentTable.empty),
+  })
+
+and printPrivateFlag = (flag: Aststructs.private_flag) =>
+  switch flag {
+  | Private => Doc.text("private ")
+  | Public => Doc.nil
+  }
+
+and printTypeParams = (structParams, cmtTbl) =>
+  switch structParams {
+  | list{} => Doc.nil
+  | structParams =>
+    Doc.group(
+      Doc.concat(list{
+        Doc.lessThan,
+        Doc.indent(
+          Doc.concat(list{
+            Doc.softLine,
+            Doc.join(~sep=Doc.concat(list{Doc.comma, Doc.line}), List.map(structParam => {
+                fn doc = printTypeParam(structParam, cmtTbl)
+                printComments(doc, cmtTbl, fst(structParam).Parsetree.ptyp_loc)
+              }, structParams)),
+          }),
+        ),
+        Doc.trailingComma,
+        Doc.softLine,
+        Doc.greaterThan,
+      }),
+    )
+  }
+
+and printTypeParam = (param: (Parsetree.core_struct, Aststructs.variance), cmtTbl) => {
+  fn (typ, variance) = param
+  fn printedVariance = switch variance {
+  | Covariant => Doc.text("+")
+  | Contravariant => Doc.text("-")
+  | Invariant => Doc.nil
+  }
+
+  Doc.concat(list{printedVariance, printTypExpr(typ, cmtTbl)})
+}
+
+and printRecordDeclaration = (lds: list<Parsetree.label_declaration>, cmtTbl) => {
+  fn forceBreak = switch (lds, List.rev(lds)) {
+  | (list{first, ..._}, list{last, ..._}) =>
+    first.pld_loc.loc_start.pos_lnum < last.pld_loc.loc_end.pos_lnum
+  | _ => false
+  }
+
+  Doc.breakableGroup(
+    ~forceBreak,
+    Doc.concat(list{
+      Doc.lbrace,
+      Doc.indent(
+        Doc.concat(list{
+          Doc.softLine,
+          Doc.join(~sep=Doc.concat(list{Doc.comma, Doc.line}), List.map(ld => {
+              fn doc = printLabelDeclaration(ld, cmtTbl)
+              printComments(doc, cmtTbl, ld.Parsetree.pld_loc)
+            }, lds)),
+        }),
+      ),
+      Doc.trailingComma,
+      Doc.softLine,
+      Doc.rbrace,
+    }),
+  )
+}
+
+and printConstructorDeclarations = (
+  ~privateFlag,
+  cds: list<Parsetree.constructor_declaration>,
+  cmtTbl,
+) => {
+  fn forceBreak = switch (cds, List.rev(cds)) {
+  | (list{first, ..._}, list{last, ..._}) =>
+    first.pcd_loc.loc_start.pos_lnum < last.pcd_loc.loc_end.pos_lnum
+  | _ => false
+  }
+
+  fn privateFlag = switch privateFlag {
+  | Aststructs.Private => Doc.concat(list{Doc.text("private"), Doc.line})
+  | Public => Doc.nil
+  }
+
+  fn rows = printListi(
+    ~getLoc=cd => cd.Parsetree.pcd_loc,
+    ~nodes=cds,
+    ~print=(cd, cmtTbl, i) => {
+      fn doc = printConstructorDeclaration2(i, cd, cmtTbl)
+      printComments(doc, cmtTbl, cd.Parsetree.pcd_loc)
+    },
+    ~forceBreak,
+    cmtTbl,
+  )
+
+  Doc.breakableGroup(~forceBreak, Doc.indent(Doc.concat(list{Doc.line, privateFlag, rows})))
+}
+
+and printConstructorDeclaration2 = (i, cd: Parsetree.constructor_declaration, cmtTbl) => {
+  fn attrs = printAttributes(cd.pcd_attributes, cmtTbl)
+  fn bar = if i > 0 || cd.pcd_attributes != list{} {
+    Doc.text("| ")
+  } else {
+    Doc.ifBreaks(Doc.text("| "), Doc.nil)
+  }
+
+  fn constrName = {
+    fn doc = Doc.text(cd.pcd_name.txt)
+    printComments(doc, cmtTbl, cd.pcd_name.loc)
+  }
+
+  fn constrArgs = printConstructorArguments(~indent=true, cd.pcd_args, cmtTbl)
+  fn gadt = switch cd.pcd_res {
+  | None => Doc.nil
+  | Some(typ) => Doc.indent(Doc.concat(list{Doc.text(": "), printTypExpr(typ, cmtTbl)}))
+  }
+
+  Doc.concat(list{
+    bar,
+    Doc.group(
+      Doc.concat(list{
+        attrs /* TODO: fix parsing of attributes, so when can print them above the bar? */,
+        constrName,
+        constrArgs,
+        gadt,
+      }),
+    ),
+  })
+}
+
+and printConstructorArguments = (~indent, cdArgs: Parsetree.constructor_arguments, cmtTbl) =>
+  switch cdArgs {
+  | Pcstr_tuple(list{}) => Doc.nil
+  | Pcstr_tuple(structs) =>
+    fn args = Doc.concat(list{
+      Doc.lparen,
+      Doc.indent(
+        Doc.concat(list{
+          Doc.softLine,
+          Doc.join(
+            ~sep=Doc.concat(list{Doc.comma, Doc.line}),
+            List.map(structxpr => printTypExpr(structxpr, cmtTbl), structs),
+          ),
+        }),
+      ),
+      Doc.trailingComma,
+      Doc.softLine,
+      Doc.rparen,
+    })
+    Doc.group(
+      if indent {
+        Doc.indent(args)
+      } else {
+        args
+      },
+    )
+  | Pcstr_record(lds) =>
+    fn args = Doc.concat(list{
+      Doc.lparen,
+      /* manually inline the printRecordDeclaration, gives better layout */
+      Doc.lbrace,
+      Doc.indent(
+        Doc.concat(list{
+          Doc.softLine,
+          Doc.join(~sep=Doc.concat(list{Doc.comma, Doc.line}), List.map(ld => {
+              fn doc = printLabelDeclaration(ld, cmtTbl)
+              printComments(doc, cmtTbl, ld.Parsetree.pld_loc)
+            }, lds)),
+        }),
+      ),
+      Doc.trailingComma,
+      Doc.softLine,
+      Doc.rbrace,
+      Doc.rparen,
+    })
+    if indent {
+      Doc.indent(args)
+    } else {
+      args
+    }
+  }
+
+and printLabelDeclaration = (ld: Parsetree.label_declaration, cmtTbl) => {
+  fn attrs = printAttributes(~loc=ld.pld_name.loc, ld.pld_attributes, cmtTbl)
+  fn mutableFlag = switch ld.pld_mutable {
+  | Mutable => Doc.text("mutable ")
+  | Immutable => Doc.nil
+  }
+
+  fn name = {
+    fn doc = printIdentLike(ld.pld_name.txt)
+    printComments(doc, cmtTbl, ld.pld_name.loc)
+  }
+
+  Doc.group(
+    Doc.concat(list{attrs, mutableFlag, name, Doc.text(": "), printTypExpr(ld.pld_struct, cmtTbl)}),
+  )
+}
+
+and printTypExpr = (typExpr: Parsetree.core_struct, cmtTbl) => {
+  fn renderedType = switch typExpr.ptyp_desc {
+  | Ptyp_any => Doc.text("_")
+  | Ptyp_var(var) => Doc.concat(list{Doc.text("'"), printIdentLike(~allowUident=true, var)})
+  | Ptyp_extension(extension) => printExtension(~atModuleLvl=false, extension, cmtTbl)
+  | Ptyp_alias(typ, alias) =>
+    fn typ = {
+      /* Technically struct t { (string, float) => unit as 'x, doesn't require
+       * parens around the arrow expression. This is very confusing though.
+       * Is the "as" part of "unit" or "(string, float) => unit". By printing
+       * parens we guide the user towards its meaning. */
+      fn needsParens = switch typ.ptyp_desc {
+      | Ptyp_arrow(_) => true
+      | _ => false
+      }
+
+      fn doc = printTypExpr(typ, cmtTbl)
+      if needsParens {
+        Doc.concat(list{Doc.lparen, doc, Doc.rparen})
+      } else {
+        doc
+      }
+    }
+
+    Doc.concat(list{typ, Doc.text(" as "), Doc.concat(list{Doc.text("'"), printIdentLike(alias)})})
+
+  /* object printings */
+  | Ptyp_object(fields, openFlag) => printObject(~inline=false, fields, openFlag, cmtTbl)
+  | Ptyp_constr(longidentLoc, list{{ptyp_desc: Ptyp_object(fields, openFlag)}}) =>
+    /* for foo<{"a": b}>, when the object is long and needs a line break, we
+     want the <{ and }> to stay hugged together */
+    fn constrName = printLidentPath(longidentLoc, cmtTbl)
+    Doc.concat(list{
+      constrName,
+      Doc.lessThan,
+      printObject(~inline=true, fields, openFlag, cmtTbl),
+      Doc.greaterThan,
+    })
+
+  | Ptyp_constr(longidentLoc, list{{ptyp_desc: Parsetree.Ptyp_tuple(tuple)}}) =>
+    fn constrName = printLidentPath(longidentLoc, cmtTbl)
+    Doc.group(
+      Doc.concat(list{
+        constrName,
+        Doc.lessThan,
+        printTupleType(~inline=true, tuple, cmtTbl),
+        Doc.greaterThan,
+      }),
+    )
+  | Ptyp_constr(longidentLoc, constrArgs) =>
+    fn constrName = printLidentPath(longidentLoc, cmtTbl)
+    switch constrArgs {
+    | list{} => constrName
+    | _args =>
+      Doc.group(
+        Doc.concat(list{
+          constrName,
+          Doc.lessThan,
+          Doc.indent(
+            Doc.concat(list{
+              Doc.softLine,
+              Doc.join(
+                ~sep=Doc.concat(list{Doc.comma, Doc.line}),
+                List.map(structxpr => printTypExpr(structxpr, cmtTbl), constrArgs),
+              ),
+            }),
+          ),
+          Doc.trailingComma,
+          Doc.softLine,
+          Doc.greaterThan,
+        }),
+      )
+    }
+  | Ptyp_arrow(_) =>
+    fn (attrsBefore, args, returnType) = ParsetreeViewer.arrowType(typExpr)
+    fn returnTypeNeedsParens = switch returnType.ptyp_desc {
+    | Ptyp_alias(_) => true
+    | _ => false
+    }
+
+    fn returnDoc = {
+      fn doc = printTypExpr(returnType, cmtTbl)
+      if returnTypeNeedsParens {
+        Doc.concat(list{Doc.lparen, doc, Doc.rparen})
+      } else {
+        doc
+      }
+    }
+
+    fn (isUncurried, attrs) = ParsetreeViewer.processUncurriedAttribute(attrsBefore)
+
+    switch args {
+    | list{} => Doc.nil
+    | list{(list{}, Nolabel, n)} if !isUncurried =>
+      fn hasAttrsBefore = !(attrs == list{})
+      fn attrs = if hasAttrsBefore {
+        printAttributes(~inline=true, attrsBefore, cmtTbl)
+      } else {
+        Doc.nil
+      }
+
+      fn typDoc = {
+        fn doc = printTypExpr(n, cmtTbl)
+        switch n.ptyp_desc {
+        | Ptyp_arrow(_) | Ptyp_tuple(_) | Ptyp_alias(_) => addParens(doc)
+        | _ => doc
+        }
+      }
+
+      Doc.group(
+        Doc.concat(list{
+          Doc.group(attrs),
+          Doc.group(
+            if hasAttrsBefore {
+              Doc.concat(list{
+                Doc.lparen,
+                Doc.indent(Doc.concat(list{Doc.softLine, typDoc, Doc.text(" => "), returnDoc})),
+                Doc.softLine,
+                Doc.rparen,
+              })
+            } else {
+              Doc.concat(list{typDoc, Doc.text(" => "), returnDoc})
+            },
+          ),
+        }),
+      )
+    | args =>
+      fn attrs = printAttributes(~inline=true, attrs, cmtTbl)
+      fn renderedArgs = Doc.concat(list{
+        attrs,
+        Doc.text("("),
+        Doc.indent(
+          Doc.concat(list{
+            Doc.softLine,
+            if isUncurried {
+              Doc.concat(list{Doc.dot, Doc.space})
+            } else {
+              Doc.nil
+            },
+            Doc.join(
+              ~sep=Doc.concat(list{Doc.comma, Doc.line}),
+              List.map(tp => printTypeParameter(tp, cmtTbl), args),
+            ),
+          }),
+        ),
+        Doc.trailingComma,
+        Doc.softLine,
+        Doc.text(")"),
+      })
+      Doc.group(Doc.concat(list{renderedArgs, Doc.text(" => "), returnDoc}))
+    }
+  | Ptyp_tuple(structs) => printTupleType(~inline=false, structs, cmtTbl)
+  | Ptyp_poly(list{}, typ) => printTypExpr(typ, cmtTbl)
+  | Ptyp_poly(stringLocs, typ) =>
+    Doc.concat(list{Doc.join(~sep=Doc.space, List.map(({Location.txt: txt, loc}) => {
+          fn doc = Doc.concat(list{Doc.text("'"), Doc.text(txt)})
+          printComments(doc, cmtTbl, loc)
+        }, stringLocs)), Doc.dot, Doc.space, printTypExpr(typ, cmtTbl)})
+  | Ptyp_package(packageType) =>
+    printPackageType(~printModuleKeywordAndParens=true, packageType, cmtTbl)
+  | Ptyp_class(_) => Doc.text("classes are not supported in structs")
+  | Ptyp_variant(rowFields, closedFlag, labelsOpt) =>
+    fn forceBreak =
+      typExpr.ptyp_loc.Location.loc_start.pos_lnum < typExpr.ptyp_loc.loc_end.pos_lnum
+    fn printRowField = x =>
+      switch x {
+      | Parsetree.Rtag({txt}, attrs, true, list{}) =>
+        Doc.group(
+          Doc.concat(list{
+            printAttributes(attrs, cmtTbl),
+            Doc.concat(list{Doc.text("#"), printPolyVarIdent(txt)}),
+          }),
+        )
+      | Rtag({txt}, attrs, truth, structs) =>
+        fn doType = t =>
+          switch t.Parsetree.ptyp_desc {
+          | Ptyp_tuple(_) => printTypExpr(t, cmtTbl)
+          | _ => Doc.concat(list{Doc.lparen, printTypExpr(t, cmtTbl), Doc.rparen})
+          }
+
+        fn printedTypes = List.map(doType, structs)
+        fn cases = Doc.join(~sep=Doc.concat(list{Doc.line, Doc.text("& ")}), printedTypes)
+        fn cases = if truth {
+          Doc.concat(list{Doc.line, Doc.text("& "), cases})
+        } else {
+          cases
+        }
+        Doc.group(
+          Doc.concat(list{
+            printAttributes(attrs, cmtTbl),
+            Doc.concat(list{Doc.text("#"), printPolyVarIdent(txt)}),
+            cases,
+          }),
+        )
+      | Rinherit(coreType) => printTypExpr(coreType, cmtTbl)
+      }
+
+    fn docs = List.map(printRowField, rowFields)
+    fn cases = Doc.join(~sep=Doc.concat(list{Doc.line, Doc.text("| ")}), docs)
+    fn cases = if docs == list{} {
+      cases
+    } else {
+      Doc.concat(list{Doc.ifBreaks(Doc.text("| "), Doc.nil), cases})
+    }
+
+    fn openingSymbol = if closedFlag == Open {
+      Doc.concat(list{Doc.greaterThan, Doc.line})
+    } else if labelsOpt == None {
+      Doc.softLine
+    } else {
+      Doc.concat(list{Doc.lessThan, Doc.line})
+    }
+    fn labels = switch labelsOpt {
+    | None
+    | Some(list{}) => Doc.nil
+    | Some(labels) =>
+      Doc.concat(
+        List.map(
+          label => Doc.concat(list{Doc.line, Doc.text("#"), printPolyVarIdent(label)}),
+          labels,
+        ),
+      )
+    }
+
+    fn closingSymbol = switch labelsOpt {
+    | None | Some(list{}) => Doc.nil
+    | _ => Doc.text(" >")
+    }
+
+    Doc.breakableGroup(
+      ~forceBreak,
+      Doc.concat(list{
+        Doc.lbracket,
+        Doc.indent(Doc.concat(list{openingSymbol, cases, closingSymbol, labels})),
+        Doc.softLine,
+        Doc.rbracket,
+      }),
+    )
+  }
+
+  fn shouldPrintItsOwnAttributes = switch typExpr.ptyp_desc {
+  | Ptyp_arrow(_) /* es6 arrow structs print their own attributes */ => true
+  | _ => false
+  }
+
+  fn doc = switch typExpr.ptyp_attributes {
+  | list{_, ..._} as attrs if !shouldPrintItsOwnAttributes =>
+    Doc.group(Doc.concat(list{printAttributes(attrs, cmtTbl), renderedType}))
+  | _ => renderedType
+  }
+
+  printComments(doc, cmtTbl, typExpr.ptyp_loc)
+}
+
+and printObject = (~inline, fields, openFlag, cmtTbl) => {
+  fn doc = switch fields {
+  | list{} =>
+    Doc.concat(list{
+      Doc.lbrace,
+      switch openFlag {
+      | Aststructs.Closed => Doc.dot
+      | Open => Doc.dotdot
+      },
+      Doc.rbrace,
+    })
+  | fields =>
+    Doc.concat(list{
+      Doc.lbrace,
+      switch openFlag {
+      | Aststructs.Closed => Doc.nil
+      | Open =>
+        switch fields {
+        /* handle `struct t { {.. ...objType, "x": int}`
+         * .. and ... should have a space in between */
+        | list{Oinherit(_), ..._} => Doc.text(".. ")
+        | _ => Doc.dotdot
+        }
+      },
+      Doc.indent(
+        Doc.concat(list{
+          Doc.softLine,
+          Doc.join(
+            ~sep=Doc.concat(list{Doc.comma, Doc.line}),
+            List.map(field => printObjectField(field, cmtTbl), fields),
+          ),
+        }),
+      ),
+      Doc.trailingComma,
+      Doc.softLine,
+      Doc.rbrace,
+    })
+  }
+
+  if inline {
+    doc
+  } else {
+    Doc.group(doc)
+  }
+}
+
+and printTupleType = (~inline, structs: list<Parsetree.core_struct>, cmtTbl) => {
+  fn tuple = Doc.concat(list{
+    Doc.lparen,
+    Doc.indent(
+      Doc.concat(list{
+        Doc.softLine,
+        Doc.join(
+          ~sep=Doc.concat(list{Doc.comma, Doc.line}),
+          List.map(structxpr => printTypExpr(structxpr, cmtTbl), structs),
+        ),
+      }),
+    ),
+    Doc.trailingComma,
+    Doc.softLine,
+    Doc.rparen,
+  })
+
+  if inline === false {
+    Doc.group(tuple)
+  } else {
+    tuple
+  }
+}
+
+and printObjectField = (field: Parsetree.object_field, cmtTbl) =>
+  switch field {
+  | Otag(labelLoc, attrs, typ) =>
+    fn lbl = {
+      fn doc = Doc.text("\"" ++ (labelLoc.txt ++ "\""))
+      printComments(doc, cmtTbl, labelLoc.loc)
+    }
+
+    fn doc = Doc.concat(list{
+      printAttributes(~loc=labelLoc.loc, attrs, cmtTbl),
+      lbl,
+      Doc.text(": "),
+      printTypExpr(typ, cmtTbl),
+    })
+    fn cmtLoc = {...labelLoc.loc, loc_end: typ.ptyp_loc.loc_end}
+    printComments(doc, cmtTbl, cmtLoc)
+  | Oinherit(structxpr) => Doc.concat(list{Doc.dotdotdot, printTypExpr(structxpr, cmtTbl)})
+  }
+
+/* es6 arrow struct arg
+ * struct t { (~foo: string, ~bar: float=?, unit) => unit
+ * i.e. ~foo: string, ~bar: float */
+and printTypeParameter = ((attrs, lbl, typ), cmtTbl) => {
+  fn (isUncurried, attrs) = ParsetreeViewer.processUncurriedAttribute(attrs)
+  fn uncurried = if isUncurried {
+    Doc.concat(list{Doc.dot, Doc.space})
+  } else {
+    Doc.nil
+  }
+  fn attrs = printAttributes(attrs, cmtTbl)
+  fn label = switch lbl {
+  | Aststructs.Nolabel => Doc.nil
+  | Labelled(lbl) => Doc.concat(list{Doc.text("~"), printIdentLike(lbl), Doc.text(": ")})
+  | Optional(lbl) => Doc.concat(list{Doc.text("~"), printIdentLike(lbl), Doc.text(": ")})
+  }
+
+  fn optionalIndicator = switch lbl {
+  | Aststructs.Nolabel
+  | Labelled(_) => Doc.nil
+  | Optional(_lbl) => Doc.text("=?")
+  }
+
+  fn (loc, typ) = switch typ.ptyp_attributes {
+  | list{({Location.txt: "ns.namedArgLoc", loc}, _), ...attrs} => (
+      {...loc, loc_end: typ.ptyp_loc.loc_end},
+      {...typ, ptyp_attributes: attrs},
+    )
+  | _ => (typ.ptyp_loc, typ)
+  }
+
+  fn doc = Doc.group(
+    Doc.concat(list{uncurried, attrs, label, printTypExpr(typ, cmtTbl), optionalIndicator}),
+  )
+  printComments(doc, cmtTbl, loc)
+}
+
+and printValueBinding = (~recFlag, vb, cmtTbl, i) => {
+  fn attrs = printAttributes(~loc=vb.pvb_pat.ppat_loc, vb.pvb_attributes, cmtTbl)
+  fn header = if i === 0 {
+    Doc.concat(list{Doc.text("fn "), recFlag})
+  } else {
+    Doc.text("and ")
+  }
+
+  switch vb {
+  | {
+      pvb_pat: {ppat_desc: Ppat_constraint(pattern, {ptyp_desc: Ptyp_poly(_)} as patTyp)},
+      pvb_expr: {pexp_desc: Pexp_newstruct(_)} as expr,
+    } =>
+    fn (_attrs, parameters, returnExpr) = ParsetreeViewer.funExpr(expr)
+    fn abstractType = switch parameters {
+    | list{NewTypes({locs: vars})} =>
+      Doc.concat(list{
+        Doc.text("struct "),
+        Doc.join(~sep=Doc.space, List.map(var => Doc.text(var.Aststructs.txt), vars)),
+        Doc.dot,
+      })
+    | _ => Doc.nil
+    }
+
+    switch returnExpr.pexp_desc {
+    | Pexp_constraint(expr, typ) =>
+      Doc.group(
+        Doc.concat(list{
+          attrs,
+          header,
+          printPattern(pattern, cmtTbl),
+          Doc.text(":"),
+          Doc.indent(
+            Doc.concat(list{
+              Doc.line,
+              abstractType,
+              Doc.space,
+              printTypExpr(typ, cmtTbl),
+              Doc.text(" ="),
+              Doc.concat(list{Doc.line, printExpressionWithComments(expr, cmtTbl)}),
+            }),
+          ),
+        }),
+      )
+    | _ =>
+      /* Example:
+       * fn cancel_and_collect_callbacks:
+       *   'a 'u 'c. (list<packed_callbacks>, promise<'a, 'u, 'c>) => list<packed_callbacks> =         *  (struct x, callbacks_accumulator, p: promise<_, _, c>)
+       */
+      Doc.group(
+        Doc.concat(list{
+          attrs,
+          header,
+          printPattern(pattern, cmtTbl),
+          Doc.text(":"),
+          Doc.indent(
+            Doc.concat(list{
+              Doc.line,
+              abstractType,
+              Doc.space,
+              printTypExpr(patTyp, cmtTbl),
+              Doc.text(" ="),
+              Doc.concat(list{Doc.line, printExpressionWithComments(expr, cmtTbl)}),
+            }),
+          ),
+        }),
+      )
+    }
+  | _ =>
+    fn (optBraces, expr) = ParsetreeViewer.processBracesAttr(vb.pvb_expr)
+    fn printedExpr = {
+      fn doc = printExpressionWithComments(vb.pvb_expr, cmtTbl)
+      switch Parens.expr(vb.pvb_expr) {
+      | Parens.Parenthesized => addParens(doc)
+      | Braced(braces) => printBraces(doc, expr, braces)
+      | Nothing => doc
+      }
+    }
+
+    fn patternDoc = printPattern(vb.pvb_pat, cmtTbl)
+    /*
+     * we want to optimize the layout of one pipe:
+     *   fn tbl = data->Js.Array2.reduce((map, curr) => {
+     *     ...
+     *   })
+     * important is that we don't do this for multiple pipes:
+     *   fn decoratorTags =
+     *     items
+     *     ->Js.Array2.filter(items => {items.category === Decorators})
+     *     ->Belt.Array.map(...)
+     * Multiple pipes chained together lend themselves more towards the last layout.
+     */
+    if ParsetreeViewer.isSinglePipeExpr(vb.pvb_expr) {
+      Doc.customLayout(list{
+        Doc.group(
+          Doc.concat(list{attrs, header, patternDoc, Doc.text(" ="), Doc.space, printedExpr}),
+        ),
+        Doc.group(
+          Doc.concat(list{
+            attrs,
+            header,
+            patternDoc,
+            Doc.text(" ="),
+            Doc.indent(Doc.concat(list{Doc.line, printedExpr})),
+          }),
+        ),
+      })
+    } else {
+      fn shouldIndent = switch optBraces {
+      | Some(_) => false
+      | _ =>
+        ParsetreeViewer.isBinaryExpression(expr) ||
+        switch vb.pvb_expr {
+        | {
+            pexp_attributes: list{({Location.txt: "ns.ternary"}, _)},
+            pexp_desc: Pexp_ifthenelse(ifExpr, _, _),
+          } =>
+          ParsetreeViewer.isBinaryExpression(ifExpr) ||
+          ParsetreeViewer.hasAttributes(ifExpr.pexp_attributes)
+        | {pexp_desc: Pexp_newstruct(_)} => false
+        | e => ParsetreeViewer.hasAttributes(e.pexp_attributes) || ParsetreeViewer.isArrayAccess(e)
+        }
+      }
+
+      Doc.group(
+        Doc.concat(list{
+          attrs,
+          header,
+          patternDoc,
+          Doc.text(" ="),
+          if shouldIndent {
+            Doc.indent(Doc.concat(list{Doc.line, printedExpr}))
+          } else {
+            Doc.concat(list{Doc.space, printedExpr})
+          },
+        }),
+      )
+    }
+  }
+}
+
+and printPackageType = (
+  ~printModuleKeywordAndParens,
+  packageType: Parsetree.package_struct,
+  cmtTbl,
+) => {
+  fn doc = switch packageType {
+  | (longidentLoc, list{}) =>
+    Doc.group(Doc.concat(list{printLongidentLocation(longidentLoc, cmtTbl)}))
+  | (longidentLoc, packageConstraints) =>
+    Doc.group(
+      Doc.concat(list{
+        printLongidentLocation(longidentLoc, cmtTbl),
+        printPackageConstraints(packageConstraints, cmtTbl),
+        Doc.softLine,
+      }),
+    )
+  }
+
+  if printModuleKeywordAndParens {
+    Doc.concat(list{Doc.text("module("), doc, Doc.rparen})
+  } else {
+    doc
+  }
+}
+
+and printPackageConstraints = (packageConstraints, cmtTbl) =>
+  Doc.concat(list{
+    Doc.text(" with"),
+    Doc.indent(Doc.concat(list{Doc.line, Doc.join(~sep=Doc.line, List.mapi((i, pc) => {
+            fn (longident, structxpr) = pc
+            fn cmtLoc = {
+              ...longident.Aststructs.loc,
+              loc_end: structxpr.Parsetree.ptyp_loc.loc_end,
+            }
+            fn doc = printPackageConstraint(i, cmtTbl, pc)
+            printComments(doc, cmtTbl, cmtLoc)
+          }, packageConstraints))})),
+  })
+
+and printPackageConstraint = (i, cmtTbl, (longidentLoc, typ)) => {
+  fn prefix = if i === 0 {
+    Doc.text("struct ")
+  } else {
+    Doc.text("and struct ")
+  }
+  Doc.concat(list{
+    prefix,
+    printLongidentLocation(longidentLoc, cmtTbl),
+    Doc.text(" = "),
+    printTypExpr(typ, cmtTbl),
+  })
+}
+
+and printExtension = (~atModuleLvl, (stringLoc, payload), cmtTbl) => {
+  fn txt = convertBsExtension(stringLoc.Location.txt)
+  fn extName = {
+    fn doc = Doc.concat(list{
+      Doc.text("%"),
+      if atModuleLvl {
+        Doc.text("%")
+      } else {
+        Doc.nil
+      },
+      Doc.text(txt),
+    })
+    printComments(doc, cmtTbl, stringLoc.Location.loc)
+  }
+
+  Doc.group(Doc.concat(list{extName, printPayload(payload, cmtTbl)}))
+}
+
+and printPattern = (p: Parsetree.pattern, cmtTbl) => {
+  fn patternWithoutAttributes = switch p.ppat_desc {
+  | Ppat_any => Doc.text("_")
+  | Ppat_var(var) => printIdentLike(var.txt)
+  | Ppat_constant(c) =>
+    fn templateLiteral = ParsetreeViewer.hasTemplateLiteralAttr(p.ppat_attributes)
+    printConstant(~templateLiteral, c)
+  | Ppat_tuple(patterns) =>
+    Doc.group(
+      Doc.concat(list{
+        Doc.lparen,
+        Doc.indent(
+          Doc.concat(list{
+            Doc.softLine,
+            Doc.join(
+              ~sep=Doc.concat(list{Doc.text(","), Doc.line}),
+              List.map(pat => printPattern(pat, cmtTbl), patterns),
+            ),
+          }),
+        ),
+        Doc.trailingComma,
+        Doc.softLine,
+        Doc.rparen,
+      }),
+    )
+  | Ppat_array(list{}) =>
+    Doc.concat(list{Doc.lbracket, printCommentsInside(cmtTbl, p.ppat_loc), Doc.rbracket})
+  | Ppat_array(patterns) =>
+    Doc.group(
+      Doc.concat(list{
+        Doc.text("["),
+        Doc.indent(
+          Doc.concat(list{
+            Doc.softLine,
+            Doc.join(
+              ~sep=Doc.concat(list{Doc.text(","), Doc.line}),
+              List.map(pat => printPattern(pat, cmtTbl), patterns),
+            ),
+          }),
+        ),
+        Doc.trailingComma,
+        Doc.softLine,
+        Doc.text("]"),
+      }),
+    )
+  | Ppat_construct({txt: Longident.Lident("()")}, _) =>
+    Doc.concat(list{Doc.lparen, printCommentsInside(cmtTbl, p.ppat_loc), Doc.rparen})
+  | Ppat_construct({txt: Longident.Lident("[]")}, _) =>
+    Doc.concat(list{Doc.text("list{"), printCommentsInside(cmtTbl, p.ppat_loc), Doc.rbrace})
+  | Ppat_construct({txt: Longident.Lident("::")}, _) =>
+    fn (patterns, tail) = ParsetreeViewer.collectPatternsFromListConstruct(list{}, p)
+    fn shouldHug = switch (patterns, tail) {
+    | (list{pat}, {ppat_desc: Ppat_construct({txt: Longident.Lident("[]")}, _)})
+      if ParsetreeViewer.isHuggablePattern(pat) => true
+    | _ => false
+    }
+
+    fn children = Doc.concat(list{
+      if shouldHug {
+        Doc.nil
+      } else {
+        Doc.softLine
+      },
+      Doc.join(
+        ~sep=Doc.concat(list{Doc.text(","), Doc.line}),
+        List.map(pat => printPattern(pat, cmtTbl), patterns),
+      ),
+      switch tail.Parsetree.ppat_desc {
+      | Ppat_construct({txt: Longident.Lident("[]")}, _) => Doc.nil
+      | _ =>
+        fn doc = Doc.concat(list{Doc.text("..."), printPattern(tail, cmtTbl)})
+        fn tail = printComments(doc, cmtTbl, tail.ppat_loc)
+        Doc.concat(list{Doc.text(","), Doc.line, tail})
+      },
+    })
+    Doc.group(
+      Doc.concat(list{
+        Doc.text("list{"),
+        if shouldHug {
+          children
+        } else {
+          Doc.concat(list{Doc.indent(children), Doc.ifBreaks(Doc.text(","), Doc.nil), Doc.softLine})
+        },
+        Doc.rbrace,
+      }),
+    )
+  | Ppat_construct(constrName, constructorArgs) =>
+    fn constrName = printLongidentLocation(constrName, cmtTbl)
+    fn argsDoc = switch constructorArgs {
+    | None => Doc.nil
+    | Some({ppat_loc, ppat_desc: Ppat_construct({txt: Longident.Lident("()")}, _)}) =>
+      Doc.concat(list{Doc.lparen, printCommentsInside(cmtTbl, ppat_loc), Doc.rparen})
+    | Some({ppat_desc: Ppat_tuple(list{}), ppat_loc: loc}) =>
+      Doc.concat(list{Doc.lparen, Doc.softLine, printCommentsInside(cmtTbl, loc), Doc.rparen})
+    /* Some((1, 2) */
+    | Some({ppat_desc: Ppat_tuple(list{{ppat_desc: Ppat_tuple(_)} as arg})}) =>
+      Doc.concat(list{Doc.lparen, printPattern(arg, cmtTbl), Doc.rparen})
+    | Some({ppat_desc: Ppat_tuple(patterns)}) =>
+      Doc.concat(list{
+        Doc.lparen,
+        Doc.indent(
+          Doc.concat(list{
+            Doc.softLine,
+            Doc.join(
+              ~sep=Doc.concat(list{Doc.comma, Doc.line}),
+              List.map(pat => printPattern(pat, cmtTbl), patterns),
+            ),
+          }),
+        ),
+        Doc.trailingComma,
+        Doc.softLine,
+        Doc.rparen,
+      })
+    | Some(arg) =>
+      fn argDoc = printPattern(arg, cmtTbl)
+      fn shouldHug = ParsetreeViewer.isHuggablePattern(arg)
+      Doc.concat(list{
+        Doc.lparen,
+        if shouldHug {
+          argDoc
+        } else {
+          Doc.concat(list{
+            Doc.indent(Doc.concat(list{Doc.softLine, argDoc})),
+            Doc.trailingComma,
+            Doc.softLine,
+          })
+        },
+        Doc.rparen,
+      })
+    }
+
+    Doc.group(Doc.concat(list{constrName, argsDoc}))
+  | Ppat_variant(label, None) => Doc.concat(list{Doc.text("#"), printPolyVarIdent(label)})
+  | Ppat_variant(label, variantArgs) =>
+    fn variantName = Doc.concat(list{Doc.text("#"), printPolyVarIdent(label)})
+    fn argsDoc = switch variantArgs {
+    | None => Doc.nil
+    | Some({ppat_desc: Ppat_construct({txt: Longident.Lident("()")}, _)}) => Doc.text("()")
+    | Some({ppat_desc: Ppat_tuple(list{}), ppat_loc: loc}) =>
+      Doc.concat(list{Doc.lparen, Doc.softLine, printCommentsInside(cmtTbl, loc), Doc.rparen})
+    /* Some((1, 2) */
+    | Some({ppat_desc: Ppat_tuple(list{{ppat_desc: Ppat_tuple(_)} as arg})}) =>
+      Doc.concat(list{Doc.lparen, printPattern(arg, cmtTbl), Doc.rparen})
+    | Some({ppat_desc: Ppat_tuple(patterns)}) =>
+      Doc.concat(list{
+        Doc.lparen,
+        Doc.indent(
+          Doc.concat(list{
+            Doc.softLine,
+            Doc.join(
+              ~sep=Doc.concat(list{Doc.comma, Doc.line}),
+              List.map(pat => printPattern(pat, cmtTbl), patterns),
+            ),
+          }),
+        ),
+        Doc.trailingComma,
+        Doc.softLine,
+        Doc.rparen,
+      })
+    | Some(arg) =>
+      fn argDoc = printPattern(arg, cmtTbl)
+      fn shouldHug = ParsetreeViewer.isHuggablePattern(arg)
+      Doc.concat(list{
+        Doc.lparen,
+        if shouldHug {
+          argDoc
+        } else {
+          Doc.concat(list{
+            Doc.indent(Doc.concat(list{Doc.softLine, argDoc})),
+            Doc.trailingComma,
+            Doc.softLine,
+          })
+        },
+        Doc.rparen,
+      })
+    }
+
+    Doc.group(Doc.concat(list{variantName, argsDoc}))
+  | Ppat_struct(ident) => Doc.concat(list{Doc.text("#..."), printIdentPath(ident, cmtTbl)})
+  | Ppat_record(rows, openFlag) =>
+    Doc.group(
+      Doc.concat(list{
+        Doc.lbrace,
+        Doc.indent(
+          Doc.concat(list{
+            Doc.softLine,
+            Doc.join(
+              ~sep=Doc.concat(list{Doc.text(","), Doc.line}),
+              List.map(row => printPatternRecordRow(row, cmtTbl), rows),
+            ),
+            switch openFlag {
+            | Open => Doc.concat(list{Doc.text(","), Doc.line, Doc.text("_")})
+            | Closed => Doc.nil
+            },
+          }),
+        ),
+        Doc.ifBreaks(Doc.text(","), Doc.nil),
+        Doc.softLine,
+        Doc.rbrace,
+      }),
+    )
+
+  | Ppat_exception(p) =>
+    fn needsParens = switch p.ppat_desc {
+    | Ppat_or(_, _) | Ppat_alias(_, _) => true
+    | _ => false
+    }
+
+    fn pat = {
+      fn p = printPattern(p, cmtTbl)
+      if needsParens {
+        Doc.concat(list{Doc.text("("), p, Doc.text(")")})
+      } else {
+        p
+      }
+    }
+
+    Doc.group(Doc.concat(list{Doc.text("exception"), Doc.line, pat}))
+  | Ppat_or(_) =>
+    /* Blue | Red | Green -> [Blue; Red; Green] */
+    fn orChain = ParsetreeViewer.collectOrPatternChain(p)
+    fn docs = List.mapi((i, pat) => {
+      fn patternDoc = printPattern(pat, cmtTbl)
+      Doc.concat(list{
+        if i === 0 {
+          Doc.nil
+        } else {
+          Doc.concat(list{Doc.line, Doc.text("| ")})
+        },
+        switch pat.ppat_desc {
+        /* (Blue | Red) | (Green | Black) | White */
+        | Ppat_or(_) => addParens(patternDoc)
+        | _ => patternDoc
+        },
+      })
+    }, orChain)
+    fn isSpreadOverMultipleLines = switch (orChain, List.rev(orChain)) {
+    | (list{first, ..._}, list{last, ..._}) =>
+      first.ppat_loc.loc_start.pos_lnum < last.ppat_loc.loc_end.pos_lnum
+    | _ => false
+    }
+
+    Doc.breakableGroup(~forceBreak=isSpreadOverMultipleLines, Doc.concat(docs))
+  | Ppat_extension(ext) => printExtension(~atModuleLvl=false, ext, cmtTbl)
+  | Ppat_lazy(p) =>
+    fn needsParens = switch p.ppat_desc {
+    | Ppat_or(_, _) | Ppat_alias(_, _) => true
+    | _ => false
+    }
+
+    fn pat = {
+      fn p = printPattern(p, cmtTbl)
+      if needsParens {
+        Doc.concat(list{Doc.text("("), p, Doc.text(")")})
+      } else {
+        p
+      }
+    }
+
+    Doc.concat(list{Doc.text("lazy "), pat})
+  | Ppat_alias(p, aliasLoc) =>
+    fn needsParens = switch p.ppat_desc {
+    | Ppat_or(_, _) | Ppat_alias(_, _) => true
+    | _ => false
+    }
+
+    fn renderedPattern = {
+      fn p = printPattern(p, cmtTbl)
+      if needsParens {
+        Doc.concat(list{Doc.text("("), p, Doc.text(")")})
+      } else {
+        p
+      }
+    }
+
+    Doc.concat(list{renderedPattern, Doc.text(" as "), printStringLoc(aliasLoc, cmtTbl)})
+
+  /* Note: module(P : S) is represented as */
+  /* Ppat_constraint(Ppat_unpack, Ptyp_package) */
+  | Ppat_constraint(
+      {ppat_desc: Ppat_unpack(stringLoc)},
+      {ptyp_desc: Ptyp_package(packageType), ptyp_loc},
+    ) =>
+    Doc.concat(list{
+      Doc.text("module("),
+      printComments(Doc.text(stringLoc.txt), cmtTbl, stringLoc.loc),
+      Doc.text(": "),
+      printComments(
+        printPackageType(~printModuleKeywordAndParens=false, packageType, cmtTbl),
+        cmtTbl,
+        ptyp_loc,
+      ),
+      Doc.rparen,
+    })
+  | Ppat_constraint(pattern, typ) =>
+    Doc.concat(list{printPattern(pattern, cmtTbl), Doc.text(": "), printTypExpr(typ, cmtTbl)})
+
+  /* Note: module(P : S) is represented as */
+  /* Ppat_constraint(Ppat_unpack, Ptyp_package) */
+  | Ppat_unpack(stringLoc) =>
+    Doc.concat(list{
+      Doc.text("module("),
+      printComments(Doc.text(stringLoc.txt), cmtTbl, stringLoc.loc),
+      Doc.rparen,
+    })
+  | Ppat_interval(a, b) => Doc.concat(list{printConstant(a), Doc.text(" .. "), printConstant(b)})
+  | Ppat_open(_) => Doc.nil
+  }
+
+  fn doc = switch p.ppat_attributes {
+  | list{} => patternWithoutAttributes
+  | attrs => Doc.group(Doc.concat(list{printAttributes(attrs, cmtTbl), patternWithoutAttributes}))
+  }
+
+  printComments(doc, cmtTbl, p.ppat_loc)
+}
+
+and printPatternRecordRow = (row, cmtTbl) =>
+  switch row {
+  /* punned {x} */
+  | (
+      {Location.txt: Longident.Lident(ident)} as longident,
+      {Parsetree.ppat_desc: Ppat_var({txt, _})},
+    ) if ident == txt =>
+    printLidentPath(longident, cmtTbl)
+  | (longident, pattern) =>
+    fn locForComments = {
+      ...longident.loc,
+      loc_end: pattern.Parsetree.ppat_loc.loc_end,
+    }
+    fn rhsDoc = {
+      fn doc = printPattern(pattern, cmtTbl)
+      if Parens.patternRecordRowRhs(pattern) {
+        addParens(doc)
+      } else {
+        doc
+      }
+    }
+
+    fn doc = Doc.group(
+      Doc.concat(list{
+        printLidentPath(longident, cmtTbl),
+        Doc.text(":"),
+        if ParsetreeViewer.isHuggablePattern(pattern) {
+          Doc.concat(list{Doc.space, rhsDoc})
+        } else {
+          Doc.indent(Doc.concat(list{Doc.line, rhsDoc}))
+        },
+      }),
+    )
+    printComments(doc, cmtTbl, locForComments)
+  }
+
+and printExpressionWithComments = (expr, cmtTbl) => {
+  fn doc = printExpression(expr, cmtTbl)
+  printComments(doc, cmtTbl, expr.Parsetree.pexp_loc)
+}
+
+and printIfChain = (pexp_attributes, ifs, elseExpr, cmtTbl) => {
+  fn ifDocs = Doc.join(~sep=Doc.space, List.mapi((i, (ifExpr, thenExpr)) => {
+      fn ifTxt = if i > 0 {
+        Doc.text("else if ")
+      } else {
+        Doc.text("if ")
+      }
+      switch ifExpr {
+      | ParsetreeViewer.If(ifExpr) =>
+        fn condition = if ParsetreeViewer.isBlockExpr(ifExpr) {
+          printExpressionBlock(~braces=true, ifExpr, cmtTbl)
+        } else {
+          fn doc = printExpressionWithComments(ifExpr, cmtTbl)
+          switch Parens.expr(ifExpr) {
+          | Parens.Parenthesized => addParens(doc)
+          | Braced(braces) => printBraces(doc, ifExpr, braces)
+          | Nothing => Doc.ifBreaks(addParens(doc), doc)
+          }
+        }
+
+        Doc.concat(list{
+          ifTxt,
+          Doc.group(condition),
+          Doc.space,
+          {
+            fn thenExpr = switch ParsetreeViewer.processBracesAttr(thenExpr) {
+            /* This case only happens when coming from Reason, we strip braces */
+            | (Some(_), expr) => expr
+            | _ => thenExpr
+            }
+
+            printExpressionBlock(~braces=true, thenExpr, cmtTbl)
+          },
+        })
+      | IfLet(pattern, conditionExpr) =>
+        fn conditionDoc = {
+          fn doc = printExpressionWithComments(conditionExpr, cmtTbl)
+          switch Parens.expr(conditionExpr) {
+          | Parens.Parenthesized => addParens(doc)
+          | Braced(braces) => printBraces(doc, conditionExpr, braces)
+          | Nothing => doc
+          }
+        }
+
+        Doc.concat(list{
+          ifTxt,
+          Doc.text("fn "),
+          printPattern(pattern, cmtTbl),
+          Doc.text(" = "),
+          conditionDoc,
+          Doc.space,
+          printExpressionBlock(~braces=true, thenExpr, cmtTbl),
+        })
+      }
+    }, ifs))
+  fn elseDoc = switch elseExpr {
+  | None => Doc.nil
+  | Some(expr) =>
+    Doc.concat(list{Doc.text(" else "), printExpressionBlock(~braces=true, expr, cmtTbl)})
+  }
+
+  fn attrs = ParsetreeViewer.filterFragileMatchAttributes(pexp_attributes)
+  Doc.concat(list{printAttributes(attrs, cmtTbl), ifDocs, elseDoc})
+}
+
+and printExpression = (e: Parsetree.expression, cmtTbl) => {
+  fn printedExpression = switch e.pexp_desc {
+  | Parsetree.Pexp_constant(c) =>
+    printConstant(~templateLiteral=ParsetreeViewer.isTemplateLiteral(e), c)
+  | Pexp_construct(_) if ParsetreeViewer.hasJsxAttribute(e.pexp_attributes) =>
+    printJsxFragment(e, cmtTbl)
+  | Pexp_construct({txt: Longident.Lident("()")}, _) => Doc.text("()")
+  | Pexp_construct({txt: Longident.Lident("[]")}, _) =>
+    Doc.concat(list{Doc.text("list{"), printCommentsInside(cmtTbl, e.pexp_loc), Doc.rbrace})
+  | Pexp_construct({txt: Longident.Lident("::")}, _) =>
+    fn (expressions, spread) = ParsetreeViewer.collectListExpressions(e)
+    fn spreadDoc = switch spread {
+    | Some(expr) =>
+      Doc.concat(list{
+        Doc.text(","),
+        Doc.line,
+        Doc.dotdotdot,
+        {
+          fn doc = printExpressionWithComments(expr, cmtTbl)
+          switch Parens.expr(expr) {
+          | Parens.Parenthesized => addParens(doc)
+          | Braced(braces) => printBraces(doc, expr, braces)
+          | Nothing => doc
+          }
+        },
+      })
+    | None => Doc.nil
+    }
+
+    Doc.group(
+      Doc.concat(list{
+        Doc.text("list{"),
+        Doc.indent(
+          Doc.concat(list{
+            Doc.softLine,
+            Doc.join(~sep=Doc.concat(list{Doc.text(","), Doc.line}), List.map(expr => {
+                fn doc = printExpressionWithComments(expr, cmtTbl)
+                switch Parens.expr(expr) {
+                | Parens.Parenthesized => addParens(doc)
+                | Braced(braces) => printBraces(doc, expr, braces)
+                | Nothing => doc
+                }
+              }, expressions)),
+            spreadDoc,
+          }),
+        ),
+        Doc.trailingComma,
+        Doc.softLine,
+        Doc.rbrace,
+      }),
+    )
+  | Pexp_construct(longidentLoc, args) =>
+    fn constr = printLongidentLocation(longidentLoc, cmtTbl)
+    fn args = switch args {
+    | None => Doc.nil
+    | Some({pexp_desc: Pexp_construct({txt: Longident.Lident("()")}, _)}) => Doc.text("()")
+    /* Some((1, 2)) */
+    | Some({pexp_desc: Pexp_tuple(list{{pexp_desc: Pexp_tuple(_)} as arg})}) =>
+      Doc.concat(list{
+        Doc.lparen,
+        {
+          fn doc = printExpressionWithComments(arg, cmtTbl)
+          switch Parens.expr(arg) {
+          | Parens.Parenthesized => addParens(doc)
+          | Braced(braces) => printBraces(doc, arg, braces)
+          | Nothing => doc
+          }
+        },
+        Doc.rparen,
+      })
+    | Some({pexp_desc: Pexp_tuple(args)}) =>
+      Doc.concat(list{
+        Doc.lparen,
+        Doc.indent(
+          Doc.concat(list{
+            Doc.softLine,
+            Doc.join(~sep=Doc.concat(list{Doc.comma, Doc.line}), List.map(expr => {
+                fn doc = printExpressionWithComments(expr, cmtTbl)
+                switch Parens.expr(expr) {
+                | Parens.Parenthesized => addParens(doc)
+                | Braced(braces) => printBraces(doc, expr, braces)
+                | Nothing => doc
+                }
+              }, args)),
+          }),
+        ),
+        Doc.trailingComma,
+        Doc.softLine,
+        Doc.rparen,
+      })
+    | Some(arg) =>
+      fn argDoc = {
+        fn doc = printExpressionWithComments(arg, cmtTbl)
+        switch Parens.expr(arg) {
+        | Parens.Parenthesized => addParens(doc)
+        | Braced(braces) => printBraces(doc, arg, braces)
+        | Nothing => doc
+        }
+      }
+
+      fn shouldHug = ParsetreeViewer.isHuggableExpression(arg)
+      Doc.concat(list{
+        Doc.lparen,
+        if shouldHug {
+          argDoc
+        } else {
+          Doc.concat(list{
+            Doc.indent(Doc.concat(list{Doc.softLine, argDoc})),
+            Doc.trailingComma,
+            Doc.softLine,
+          })
+        },
+        Doc.rparen,
+      })
+    }
+
+    Doc.group(Doc.concat(list{constr, args}))
+  | Pexp_ident(path) => printLidentPath(path, cmtTbl)
+  | Pexp_tuple(exprs) =>
+    Doc.group(
+      Doc.concat(list{
+        Doc.lparen,
+        Doc.indent(
+          Doc.concat(list{
+            Doc.softLine,
+            Doc.join(~sep=Doc.concat(list{Doc.text(","), Doc.line}), List.map(expr => {
+                fn doc = printExpressionWithComments(expr, cmtTbl)
+                switch Parens.expr(expr) {
+                | Parens.Parenthesized => addParens(doc)
+                | Braced(braces) => printBraces(doc, expr, braces)
+                | Nothing => doc
+                }
+              }, exprs)),
+          }),
+        ),
+        Doc.ifBreaks(Doc.text(","), Doc.nil),
+        Doc.softLine,
+        Doc.rparen,
+      }),
+    )
+  | Pexp_array(list{}) =>
+    Doc.concat(list{Doc.lbracket, printCommentsInside(cmtTbl, e.pexp_loc), Doc.rbracket})
+  | Pexp_array(exprs) =>
+    Doc.group(
+      Doc.concat(list{
+        Doc.lbracket,
+        Doc.indent(
+          Doc.concat(list{
+            Doc.softLine,
+            Doc.join(~sep=Doc.concat(list{Doc.text(","), Doc.line}), List.map(expr => {
+                fn doc = printExpressionWithComments(expr, cmtTbl)
+                switch Parens.expr(expr) {
+                | Parens.Parenthesized => addParens(doc)
+                | Braced(braces) => printBraces(doc, expr, braces)
+                | Nothing => doc
+                }
+              }, exprs)),
+          }),
+        ),
+        Doc.trailingComma,
+        Doc.softLine,
+        Doc.rbracket,
+      }),
+    )
+  | Pexp_variant(label, args) =>
+    fn variantName = Doc.concat(list{Doc.text("#"), printPolyVarIdent(label)})
+    fn args = switch args {
+    | None => Doc.nil
+    | Some({pexp_desc: Pexp_construct({txt: Longident.Lident("()")}, _)}) => Doc.text("()")
+    /* #poly((1, 2) */
+    | Some({pexp_desc: Pexp_tuple(list{{pexp_desc: Pexp_tuple(_)} as arg})}) =>
+      Doc.concat(list{
+        Doc.lparen,
+        {
+          fn doc = printExpressionWithComments(arg, cmtTbl)
+          switch Parens.expr(arg) {
+          | Parens.Parenthesized => addParens(doc)
+          | Braced(braces) => printBraces(doc, arg, braces)
+          | Nothing => doc
+          }
+        },
+        Doc.rparen,
+      })
+    | Some({pexp_desc: Pexp_tuple(args)}) =>
+      Doc.concat(list{
+        Doc.lparen,
+        Doc.indent(
+          Doc.concat(list{
+            Doc.softLine,
+            Doc.join(~sep=Doc.concat(list{Doc.comma, Doc.line}), List.map(expr => {
+                fn doc = printExpressionWithComments(expr, cmtTbl)
+                switch Parens.expr(expr) {
+                | Parens.Parenthesized => addParens(doc)
+                | Braced(braces) => printBraces(doc, expr, braces)
+                | Nothing => doc
+                }
+              }, args)),
+          }),
+        ),
+        Doc.trailingComma,
+        Doc.softLine,
+        Doc.rparen,
+      })
+    | Some(arg) =>
+      fn argDoc = {
+        fn doc = printExpressionWithComments(arg, cmtTbl)
+        switch Parens.expr(arg) {
+        | Parens.Parenthesized => addParens(doc)
+        | Braced(braces) => printBraces(doc, arg, braces)
+        | Nothing => doc
+        }
+      }
+
+      fn shouldHug = ParsetreeViewer.isHuggableExpression(arg)
+      Doc.concat(list{
+        Doc.lparen,
+        if shouldHug {
+          argDoc
+        } else {
+          Doc.concat(list{
+            Doc.indent(Doc.concat(list{Doc.softLine, argDoc})),
+            Doc.trailingComma,
+            Doc.softLine,
+          })
+        },
+        Doc.rparen,
+      })
+    }
+
+    Doc.group(Doc.concat(list{variantName, args}))
+  | Pexp_record(rows, spreadExpr) =>
+    fn spread = switch spreadExpr {
+    | None => Doc.nil
+    | Some(expr) =>
+      Doc.concat(list{
+        Doc.dotdotdot,
+        {
+          fn doc = printExpressionWithComments(expr, cmtTbl)
+          switch Parens.expr(expr) {
+          | Parens.Parenthesized => addParens(doc)
+          | Braced(braces) => printBraces(doc, expr, braces)
+          | Nothing => doc
+          }
+        },
+        Doc.comma,
+        Doc.line,
+      })
+    }
+
+    /* If the record is written over multiple lines, break automatically
+     * `fn x = {a: 1, b: 3}` -> same line, break when line-width exceeded
+     * `fn x = {
+     *   a: 1,
+     *   b: 2,
+     *  }` -> record is written on multiple lines, break the group */
+    fn forceBreak = e.pexp_loc.loc_start.pos_lnum < e.pexp_loc.loc_end.pos_lnum
+
+    fn punningAllowed = switch (spreadExpr, rows) {
+    | (None, list{_}) => false /* disallow punning for single-element records */
+    | _ => true
+    }
+
+    Doc.breakableGroup(
+      ~forceBreak,
+      Doc.concat(list{
+        Doc.lbrace,
+        Doc.indent(
+          Doc.concat(list{
+            Doc.softLine,
+            spread,
+            Doc.join(
+              ~sep=Doc.concat(list{Doc.text(","), Doc.line}),
+              List.map(row => printRecordRow(row, cmtTbl, punningAllowed), rows),
+            ),
+          }),
+        ),
+        Doc.trailingComma,
+        Doc.softLine,
+        Doc.rbrace,
+      }),
+    )
+  | Pexp_extension(extension) =>
+    switch extension {
+    | (
+        {txt: "bs.obj" | "obj"},
+        PStr(list{{
+          pstr_loc: loc,
+          pstr_desc: Pstr_eval({pexp_desc: Pexp_record(rows, _)}, list{}),
+        }}),
+      ) =>
+      /* If the object is written over multiple lines, break automatically
+       * `fn x = {"a": 1, "b": 3}` -> same line, break when line-width exceeded
+       * `fn x = {
+       *   "a": 1,
+       *   "b": 2,
+       *  }` -> object is written on multiple lines, break the group */
+      fn forceBreak = loc.loc_start.pos_lnum < loc.loc_end.pos_lnum
+
+      Doc.breakableGroup(
+        ~forceBreak,
+        Doc.concat(list{
+          Doc.lbrace,
+          Doc.indent(
+            Doc.concat(list{
+              Doc.softLine,
+              Doc.join(
+                ~sep=Doc.concat(list{Doc.text(","), Doc.line}),
+                List.map(row => printBsObjectRow(row, cmtTbl), rows),
+              ),
+            }),
+          ),
+          Doc.trailingComma,
+          Doc.softLine,
+          Doc.rbrace,
+        }),
+      )
+    | extension => printExtension(~atModuleLvl=false, extension, cmtTbl)
+    }
+  | Pexp_apply(_) =>
+    if ParsetreeViewer.isUnaryExpression(e) {
+      printUnaryExpression(e, cmtTbl)
+    } else if ParsetreeViewer.isTemplateLiteral(e) {
+      printTemplateLiteral(e, cmtTbl)
+    } else if ParsetreeViewer.isBinaryExpression(e) {
+      printBinaryExpression(e, cmtTbl)
+    } else {
+      printPexpApply(e, cmtTbl)
+    }
+  | Pexp_unreachable => Doc.dot
+  | Pexp_field(expr, longidentLoc) =>
+    fn lhs = {
+      fn doc = printExpressionWithComments(expr, cmtTbl)
+      switch Parens.fieldExpr(expr) {
+      | Parens.Parenthesized => addParens(doc)
+      | Braced(braces) => printBraces(doc, expr, braces)
+      | Nothing => doc
+      }
+    }
+
+    Doc.concat(list{lhs, Doc.dot, printLidentPath(longidentLoc, cmtTbl)})
+  | Pexp_setfield(expr1, longidentLoc, expr2) =>
+    printSetFieldExpr(e.pexp_attributes, expr1, longidentLoc, expr2, e.pexp_loc, cmtTbl)
+  | Pexp_ifthenelse(_ifExpr, _thenExpr, _elseExpr) if ParsetreeViewer.isTernaryExpr(e) =>
+    fn (parts, alternate) = ParsetreeViewer.collectTernaryParts(e)
+    fn ternaryDoc = switch parts {
+    | list{(condition1, consequent1), ...rest} =>
+      Doc.group(
+        Doc.concat(list{
+          printTernaryOperand(condition1, cmtTbl),
+          Doc.indent(
+            Doc.concat(list{
+              Doc.line,
+              Doc.indent(
+                Doc.concat(list{Doc.text("? "), printTernaryOperand(consequent1, cmtTbl)}),
+              ),
+              Doc.concat(
+                List.map(
+                  ((condition, consequent)) =>
+                    Doc.concat(list{
+                      Doc.line,
+                      Doc.text(": "),
+                      printTernaryOperand(condition, cmtTbl),
+                      Doc.line,
+                      Doc.text("? "),
+                      printTernaryOperand(consequent, cmtTbl),
+                    }),
+                  rest,
+                ),
+              ),
+              Doc.line,
+              Doc.text(": "),
+              Doc.indent(printTernaryOperand(alternate, cmtTbl)),
+            }),
+          ),
+        }),
+      )
+    | _ => Doc.nil
+    }
+
+    fn attrs = ParsetreeViewer.filterTernaryAttributes(e.pexp_attributes)
+    fn needsParens = switch ParsetreeViewer.filterParsingAttrs(attrs) {
+    | list{} => false
+    | _ => true
+    }
+
+    Doc.concat(list{
+      printAttributes(attrs, cmtTbl),
+      if needsParens {
+        addParens(ternaryDoc)
+      } else {
+        ternaryDoc
+      },
+    })
+  | Pexp_ifthenelse(_ifExpr, _thenExpr, _elseExpr) =>
+    fn (ifs, elseExpr) = ParsetreeViewer.collectIfExpressions(e)
+    printIfChain(e.pexp_attributes, ifs, elseExpr, cmtTbl)
+  | Pexp_while(expr1, expr2) =>
+    fn condition = {
+      fn doc = printExpressionWithComments(expr1, cmtTbl)
+      switch Parens.expr(expr1) {
+      | Parens.Parenthesized => addParens(doc)
+      | Braced(braces) => printBraces(doc, expr1, braces)
+      | Nothing => doc
+      }
+    }
+
+    Doc.breakableGroup(
+      ~forceBreak=true,
+      Doc.concat(list{
+        Doc.text("while "),
+        if ParsetreeViewer.isBlockExpr(expr1) {
+          condition
+        } else {
+          Doc.group(Doc.ifBreaks(addParens(condition), condition))
+        },
+        Doc.space,
+        printExpressionBlock(~braces=true, expr2, cmtTbl),
+      }),
+    )
+  | Pexp_for(pattern, fromExpr, toExpr, directionFlag, body) =>
+    Doc.breakableGroup(
+      ~forceBreak=true,
+      Doc.concat(list{
+        Doc.text("for "),
+        printPattern(pattern, cmtTbl),
+        Doc.text(" in "),
+        {
+          fn doc = printExpressionWithComments(fromExpr, cmtTbl)
+          switch Parens.expr(fromExpr) {
+          | Parens.Parenthesized => addParens(doc)
+          | Braced(braces) => printBraces(doc, fromExpr, braces)
+          | Nothing => doc
+          }
+        },
+        printDirectionFlag(directionFlag),
+        {
+          fn doc = printExpressionWithComments(toExpr, cmtTbl)
+          switch Parens.expr(toExpr) {
+          | Parens.Parenthesized => addParens(doc)
+          | Braced(braces) => printBraces(doc, toExpr, braces)
+          | Nothing => doc
+          }
+        },
+        Doc.space,
+        printExpressionBlock(~braces=true, body, cmtTbl),
+      }),
+    )
+  | Pexp_constraint(
+      {pexp_desc: Pexp_pack(modExpr)},
+      {ptyp_desc: Ptyp_package(packageType), ptyp_loc},
+    ) =>
+    Doc.group(
+      Doc.concat(list{
+        Doc.text("module("),
+        Doc.indent(
+          Doc.concat(list{
+            Doc.softLine,
+            printModExpr(modExpr, cmtTbl),
+            Doc.text(": "),
+            printComments(
+              printPackageType(~printModuleKeywordAndParens=false, packageType, cmtTbl),
+              cmtTbl,
+              ptyp_loc,
+            ),
+          }),
+        ),
+        Doc.softLine,
+        Doc.rparen,
+      }),
+    )
+
+  | Pexp_constraint(expr, typ) =>
+    fn exprDoc = {
+      fn doc = printExpressionWithComments(expr, cmtTbl)
+      switch Parens.expr(expr) {
+      | Parens.Parenthesized => addParens(doc)
+      | Braced(braces) => printBraces(doc, expr, braces)
+      | Nothing => doc
+      }
+    }
+
+    Doc.concat(list{exprDoc, Doc.text(": "), printTypExpr(typ, cmtTbl)})
+  | Pexp_letmodule({txt: _modName}, _modExpr, _expr) =>
+    printExpressionBlock(~braces=true, e, cmtTbl)
+  | Pexp_letexception(_extensionConstructor, _expr) => printExpressionBlock(~braces=true, e, cmtTbl)
+  | Pexp_assert(expr) =>
+    fn rhs = {
+      fn doc = printExpressionWithComments(expr, cmtTbl)
+      switch Parens.lazyOrAssertExprRhs(expr) {
+      | Parens.Parenthesized => addParens(doc)
+      | Braced(braces) => printBraces(doc, expr, braces)
+      | Nothing => doc
+      }
+    }
+
+    Doc.concat(list{Doc.text("assert "), rhs})
+  | Pexp_lazy(expr) =>
+    fn rhs = {
+      fn doc = printExpressionWithComments(expr, cmtTbl)
+      switch Parens.lazyOrAssertExprRhs(expr) {
+      | Parens.Parenthesized => addParens(doc)
+      | Braced(braces) => printBraces(doc, expr, braces)
+      | Nothing => doc
+      }
+    }
+
+    Doc.group(Doc.concat(list{Doc.text("lazy "), rhs}))
+  | Pexp_open(_overrideFlag, _longidentLoc, _expr) => printExpressionBlock(~braces=true, e, cmtTbl)
+  | Pexp_pack(modExpr) =>
+    Doc.group(
+      Doc.concat(list{
+        Doc.text("module("),
+        Doc.indent(Doc.concat(list{Doc.softLine, printModExpr(modExpr, cmtTbl)})),
+        Doc.softLine,
+        Doc.rparen,
+      }),
+    )
+  | Pexp_sequence(_) => printExpressionBlock(~braces=true, e, cmtTbl)
+  | Pexp_let(_) => printExpressionBlock(~braces=true, e, cmtTbl)
+  | Pexp_fun(Nolabel, None, {ppat_desc: Ppat_var({txt: "__x"})}, {pexp_desc: Pexp_apply(_)}) =>
+    /* (__x) => f(a, __x, c) -----> f(a, _, c) */
+    printExpressionWithComments(ParsetreeViewer.rewriteUnderscoreApply(e), cmtTbl)
+  | Pexp_fun(_) | Pexp_newstruct(_) =>
+    fn (attrsOnArrow, parameters, returnExpr) = ParsetreeViewer.funExpr(e)
+    fn (uncurried, attrs) = ParsetreeViewer.processUncurriedAttribute(attrsOnArrow)
+
+    fn (returnExpr, typConstraint) = switch returnExpr.pexp_desc {
+    | Pexp_constraint(expr, typ) => (
+        {
+          ...expr,
+          pexp_attributes: List.concat(list{expr.pexp_attributes, returnExpr.pexp_attributes}),
+        },
+        Some(typ),
+      )
+    | _ => (returnExpr, None)
+    }
+
+    fn hasConstraint = switch typConstraint {
+    | Some(_) => true
+    | None => false
+    }
+    fn parametersDoc = printExprFunParameters(
+      ~inCallback=NoCallback,
+      ~uncurried,
+      ~hasConstraint,
+      parameters,
+      cmtTbl,
+    )
+
+    fn returnExprDoc = {
+      fn (optBraces, _) = ParsetreeViewer.processBracesAttr(returnExpr)
+      fn shouldInline = switch (returnExpr.pexp_desc, optBraces) {
+      | (_, Some(_)) => true
+      | (
+          Pexp_array(_)
+          | Pexp_tuple(_)
+          | Pexp_construct(_, Some(_))
+          | Pexp_record(_),
+          _,
+        ) => true
+      | _ => false
+      }
+
+      fn shouldIndent = switch returnExpr.pexp_desc {
+      | Pexp_sequence(_)
+      | Pexp_let(_)
+      | Pexp_letmodule(_)
+      | Pexp_letexception(_)
+      | Pexp_open(_) => false
+      | _ => true
+      }
+
+      fn returnDoc = {
+        fn doc = printExpressionWithComments(returnExpr, cmtTbl)
+        switch Parens.expr(returnExpr) {
+        | Parens.Parenthesized => addParens(doc)
+        | Braced(braces) => printBraces(doc, returnExpr, braces)
+        | Nothing => doc
+        }
+      }
+
+      if shouldInline {
+        Doc.concat(list{Doc.space, returnDoc})
+      } else {
+        Doc.group(
+          if shouldIndent {
+            Doc.indent(Doc.concat(list{Doc.line, returnDoc}))
+          } else {
+            Doc.concat(list{Doc.space, returnDoc})
+          },
+        )
+      }
+    }
+
+    fn typConstraintDoc = switch typConstraint {
+    | Some(typ) =>
+      fn typDoc = {
+        fn doc = printTypExpr(typ, cmtTbl)
+        if Parens.arrowReturnTypExpr(typ) {
+          addParens(doc)
+        } else {
+          doc
+        }
+      }
+
+      Doc.concat(list{Doc.text(": "), typDoc})
+    | _ => Doc.nil
+    }
+
+    fn attrs = printAttributes(attrs, cmtTbl)
+    Doc.group(
+      Doc.concat(list{attrs, parametersDoc, typConstraintDoc, Doc.text(" =>"), returnExprDoc}),
+    )
+  | Pexp_try(expr, cases) =>
+    fn exprDoc = {
+      fn doc = printExpressionWithComments(expr, cmtTbl)
+      switch Parens.expr(expr) {
+      | Parens.Parenthesized => addParens(doc)
+      | Braced(braces) => printBraces(doc, expr, braces)
+      | Nothing => doc
+      }
+    }
+
+    Doc.concat(list{Doc.text("try "), exprDoc, Doc.text(" catch "), printCases(cases, cmtTbl)})
+  | Pexp_match(_, list{_, _}) if ParsetreeViewer.isIfLetExpr(e) =>
+    fn (ifs, elseExpr) = ParsetreeViewer.collectIfExpressions(e)
+    printIfChain(e.pexp_attributes, ifs, elseExpr, cmtTbl)
+  | Pexp_match(expr, cases) =>
+    fn exprDoc = {
+      fn doc = printExpressionWithComments(expr, cmtTbl)
+      switch Parens.expr(expr) {
+      | Parens.Parenthesized => addParens(doc)
+      | Braced(braces) => printBraces(doc, expr, braces)
+      | Nothing => doc
+      }
+    }
+
+    Doc.concat(list{Doc.text("switch "), exprDoc, Doc.space, printCases(cases, cmtTbl)})
+  | Pexp_function(cases) => Doc.concat(list{Doc.text("x => switch x "), printCases(cases, cmtTbl)})
+  | Pexp_coerce(expr, typOpt, typ) =>
+    fn docExpr = printExpressionWithComments(expr, cmtTbl)
+    fn docTyp = printTypExpr(typ, cmtTbl)
+    fn ofType = switch typOpt {
+    | None => Doc.nil
+    | Some(typ1) => Doc.concat(list{Doc.text(": "), printTypExpr(typ1, cmtTbl)})
+    }
+
+    Doc.concat(list{Doc.lparen, docExpr, ofType, Doc.text(" :> "), docTyp, Doc.rparen})
+  | Pexp_send(parentExpr, label) =>
+    fn parentDoc = {
+      fn doc = printExpressionWithComments(parentExpr, cmtTbl)
+      switch Parens.unaryExprOperand(parentExpr) {
+      | Parens.Parenthesized => addParens(doc)
+      | Braced(braces) => printBraces(doc, parentExpr, braces)
+      | Nothing => doc
+      }
+    }
+
+    fn member = {
+      fn memberDoc = printComments(Doc.text(label.txt), cmtTbl, label.loc)
+      Doc.concat(list{Doc.text("\""), memberDoc, Doc.text("\"")})
+    }
+
+    Doc.group(Doc.concat(list{parentDoc, Doc.lbracket, member, Doc.rbracket}))
+  | Pexp_new(_) => Doc.text("Pexp_new not impemented in printer")
+  | Pexp_setinstvar(_) => Doc.text("Pexp_setinstvar not impemented in printer")
+  | Pexp_override(_) => Doc.text("Pexp_override not impemented in printer")
+  | Pexp_poly(_) => Doc.text("Pexp_poly not impemented in printer")
+  | Pexp_object(_) => Doc.text("Pexp_object not impemented in printer")
+  }
+
+  fn shouldPrintItsOwnAttributes = switch e.pexp_desc {
+  | Pexp_apply(_)
+  | Pexp_fun(_)
+  | Pexp_newstruct(_)
+  | Pexp_setfield(_)
+  | Pexp_ifthenelse(_) => true
+  | Pexp_match(_) if ParsetreeViewer.isIfLetExpr(e) => true
+  | Pexp_construct(_) if ParsetreeViewer.hasJsxAttribute(e.pexp_attributes) => true
+  | _ => false
+  }
+
+  switch e.pexp_attributes {
+  | list{} => printedExpression
+  | attrs if !shouldPrintItsOwnAttributes =>
+    Doc.group(Doc.concat(list{printAttributes(attrs, cmtTbl), printedExpression}))
+  | _ => printedExpression
+  }
+}
+
+and printPexpFun = (~inCallback, e, cmtTbl) => {
+  fn (attrsOnArrow, parameters, returnExpr) = ParsetreeViewer.funExpr(e)
+  fn (uncurried, attrs) = ParsetreeViewer.processUncurriedAttribute(attrsOnArrow)
+
+  fn (returnExpr, typConstraint) = switch returnExpr.pexp_desc {
+  | Pexp_constraint(expr, typ) => (
+      {
+        ...expr,
+        pexp_attributes: List.concat(list{expr.pexp_attributes, returnExpr.pexp_attributes}),
+      },
+      Some(typ),
+    )
+  | _ => (returnExpr, None)
+  }
+
+  fn parametersDoc = printExprFunParameters(
+    ~inCallback,
+    ~uncurried,
+    ~hasConstraint=switch typConstraint {
+    | Some(_) => true
+    | None => false
+    },
+    parameters,
+    cmtTbl,
+  )
+  fn returnShouldIndent = switch returnExpr.pexp_desc {
+  | Pexp_sequence(_)
+  | Pexp_let(_)
+  | Pexp_letmodule(_)
+  | Pexp_letexception(_)
+  | Pexp_open(_) => false
+  | _ => true
+  }
+
+  fn returnExprDoc = {
+    fn (optBraces, _) = ParsetreeViewer.processBracesAttr(returnExpr)
+    fn shouldInline = switch (returnExpr.pexp_desc, optBraces) {
+    | (_, Some(_)) => true
+    | (
+        Pexp_array(_)
+        | Pexp_tuple(_)
+        | Pexp_construct(_, Some(_))
+        | Pexp_record(_),
+        _,
+      ) => true
+    | _ => false
+    }
+
+    fn returnDoc = {
+      fn doc = printExpressionWithComments(returnExpr, cmtTbl)
+      switch Parens.expr(returnExpr) {
+      | Parens.Parenthesized => addParens(doc)
+      | Braced(braces) => printBraces(doc, returnExpr, braces)
+      | Nothing => doc
+      }
+    }
+
+    if shouldInline {
+      Doc.concat(list{Doc.space, returnDoc})
+    } else {
+      Doc.group(
+        if returnShouldIndent {
+          Doc.concat(list{
+            Doc.indent(Doc.concat(list{Doc.line, returnDoc})),
+            switch inCallback {
+            | FitsOnOneLine | ArgumentsFitOnOneLine => Doc.softLine
+            | _ => Doc.nil
+            },
+          })
+        } else {
+          Doc.concat(list{Doc.space, returnDoc})
+        },
+      )
+    }
+  }
+
+  fn typConstraintDoc = switch typConstraint {
+  | Some(typ) => Doc.concat(list{Doc.text(": "), printTypExpr(typ, cmtTbl)})
+  | _ => Doc.nil
+  }
+
+  Doc.concat(list{
+    printAttributes(attrs, cmtTbl),
+    parametersDoc,
+    typConstraintDoc,
+    Doc.text(" =>"),
+    returnExprDoc,
+  })
+}
+
+and printTernaryOperand = (expr, cmtTbl) => {
+  fn doc = printExpressionWithComments(expr, cmtTbl)
+  switch Parens.ternaryOperand(expr) {
+  | Parens.Parenthesized => addParens(doc)
+  | Braced(braces) => printBraces(doc, expr, braces)
+  | Nothing => doc
+  }
+}
+
+and printSetFieldExpr = (attrs, lhs, longidentLoc, rhs, loc, cmtTbl) => {
+  fn rhsDoc = {
+    fn doc = printExpressionWithComments(rhs, cmtTbl)
+    switch Parens.setFieldExprRhs(rhs) {
+    | Parens.Parenthesized => addParens(doc)
+    | Braced(braces) => printBraces(doc, rhs, braces)
+    | Nothing => doc
+    }
+  }
+
+  fn lhsDoc = {
+    fn doc = printExpressionWithComments(lhs, cmtTbl)
+    switch Parens.fieldExpr(lhs) {
+    | Parens.Parenthesized => addParens(doc)
+    | Braced(braces) => printBraces(doc, lhs, braces)
+    | Nothing => doc
+    }
+  }
+
+  fn shouldIndent = ParsetreeViewer.isBinaryExpression(rhs)
+  fn doc = Doc.group(
+    Doc.concat(list{
+      lhsDoc,
+      Doc.dot,
+      printLidentPath(longidentLoc, cmtTbl),
+      Doc.text(" ="),
+      if shouldIndent {
+        Doc.group(Doc.indent(Doc.concat(list{Doc.line, rhsDoc})))
+      } else {
+        Doc.concat(list{Doc.space, rhsDoc})
+      },
+    }),
+  )
+  fn doc = switch attrs {
+  | list{} => doc
+  | attrs => Doc.group(Doc.concat(list{printAttributes(attrs, cmtTbl), doc}))
+  }
+
+  printComments(doc, cmtTbl, loc)
+}
+
+and printTemplateLiteral = (expr, cmtTbl) => {
+  fn tag = ref("js")
+  fn rec walkExpr = expr => {
+    open Parsetree
+    switch expr.pexp_desc {
+    | Pexp_apply(
+        {pexp_desc: Pexp_ident({txt: Longident.Lident("^")})},
+        list{(Nolabel, arg1), (Nolabel, arg2)},
+      ) =>
+      fn lhs = walkExpr(arg1)
+      fn rhs = walkExpr(arg2)
+      Doc.concat(list{lhs, rhs})
+    | Pexp_constant(Pconst_string(txt, Some(prefix))) =>
+      tag := prefix
+      printStringContents(txt)
+    | _ =>
+      fn doc = printExpressionWithComments(expr, cmtTbl)
+      Doc.group(Doc.concat(list{Doc.text("${"), Doc.indent(doc), Doc.rbrace}))
+    }
+  }
+
+  fn content = walkExpr(expr)
+  Doc.concat(list{
+    if tag.contents == "js" {
+      Doc.nil
+    } else {
+      Doc.text(tag.contents)
+    },
+    Doc.text("`"),
+    content,
+    Doc.text("`"),
+  })
+}
+
+and printUnaryExpression = (expr, cmtTbl) => {
+  fn printUnaryOperator = op =>
+    Doc.text(
+      switch op {
+      | "~+" => "+"
+      | "~+." => "+."
+      | "~-" => "-"
+      | "~-." => "-."
+      | "not" => "!"
+      | _ => assert false
+      },
+    )
+  switch expr.pexp_desc {
+  | Pexp_apply(
+      {pexp_desc: Pexp_ident({txt: Longident.Lident(operator)})},
+      list{(Nolabel, operand)},
+    ) =>
+    fn printedOperand = {
+      fn doc = printExpressionWithComments(operand, cmtTbl)
+      switch Parens.unaryExprOperand(operand) {
+      | Parens.Parenthesized => addParens(doc)
+      | Braced(braces) => printBraces(doc, operand, braces)
+      | Nothing => doc
+      }
+    }
+
+    fn doc = Doc.concat(list{printUnaryOperator(operator), printedOperand})
+    printComments(doc, cmtTbl, expr.pexp_loc)
+  | _ => assert false
+  }
+}
+
+and printBinaryExpression = (expr: Parsetree.expression, cmtTbl) => {
+  fn printBinaryOperator = (~inlineRhs, operator) => {
+    fn operatorTxt = switch operator {
+    | "^" => "++"
+    | "=" => "=="
+    | "==" => "==="
+    | "<>" => "!="
+    | "!=" => "!=="
+    | txt => txt
+    }
+
+    fn spacingBeforeOperator = if operator == "|." {
+      Doc.softLine
+    } else if operator == "|>" {
+      Doc.line
+    } else {
+      Doc.space
+    }
+
+    fn spacingAfterOperator = if operator == "|." {
+      Doc.nil
+    } else if operator == "|>" {
+      Doc.space
+    } else if inlineRhs {
+      Doc.space
+    } else {
+      Doc.line
+    }
+
+    Doc.concat(list{spacingBeforeOperator, Doc.text(operatorTxt), spacingAfterOperator})
+  }
+
+  fn printOperand = (~isLhs, expr, parentOperator) => {
+    fn rec flatten = (~isLhs, expr, parentOperator) =>
+      if ParsetreeViewer.isBinaryExpression(expr) {
+        switch expr {
+        | {
+            pexp_desc: Pexp_apply(
+              {pexp_desc: Pexp_ident({txt: Longident.Lident(operator)})},
+              list{(_, left), (_, right)},
+            ),
+          } =>
+          if (
+            ParsetreeViewer.flattenableOperators(parentOperator, operator) &&
+            !ParsetreeViewer.hasAttributes(expr.pexp_attributes)
+          ) {
+            fn leftPrinted = flatten(~isLhs=true, left, operator)
+            fn rightPrinted = {
+              fn (_, rightAttrs) = ParsetreeViewer.partitionPrintableAttributes(
+                right.pexp_attributes,
+              )
+
+              fn doc = printExpressionWithComments({...right, pexp_attributes: rightAttrs}, cmtTbl)
+
+              fn doc = if Parens.flattenOperandRhs(parentOperator, right) {
+                Doc.concat(list{Doc.lparen, doc, Doc.rparen})
+              } else {
+                doc
+              }
+
+              fn printableAttrs = ParsetreeViewer.filterPrintableAttributes(right.pexp_attributes)
+
+              fn doc = Doc.concat(list{printAttributes(printableAttrs, cmtTbl), doc})
+              switch printableAttrs {
+              | list{} => doc
+              | _ => addParens(doc)
+              }
+            }
+
+            fn doc = Doc.concat(list{
+              leftPrinted,
+              printBinaryOperator(~inlineRhs=false, operator),
+              rightPrinted,
+            })
+            fn doc = if !isLhs && Parens.rhsBinaryExprOperand(operator, expr) {
+              Doc.concat(list{Doc.lparen, doc, Doc.rparen})
+            } else {
+              doc
+            }
+
+            printComments(doc, cmtTbl, expr.pexp_loc)
+          } else {
+            fn doc = printExpressionWithComments({...expr, pexp_attributes: list{}}, cmtTbl)
+            fn doc = if (
+              Parens.subBinaryExprOperand(parentOperator, operator) ||
+              (expr.pexp_attributes != list{} &&
+                (ParsetreeViewer.isBinaryExpression(expr) || ParsetreeViewer.isTernaryExpr(expr)))
+            ) {
+              Doc.concat(list{Doc.lparen, doc, Doc.rparen})
+            } else {
+              doc
+            }
+            Doc.concat(list{printAttributes(expr.pexp_attributes, cmtTbl), doc})
+          }
+        | _ => assert false
+        }
+      } else {
+        switch expr.pexp_desc {
+        | Pexp_apply(
+            {pexp_desc: Pexp_ident({txt: Longident.Lident("^"), loc})},
+            list{(Nolabel, _), (Nolabel, _)},
+          ) if loc.loc_ghost =>
+          fn doc = printTemplateLiteral(expr, cmtTbl)
+          printComments(doc, cmtTbl, expr.Parsetree.pexp_loc)
+        | Pexp_setfield(lhs, field, rhs) =>
+          fn doc = printSetFieldExpr(expr.pexp_attributes, lhs, field, rhs, expr.pexp_loc, cmtTbl)
+          if isLhs {
+            addParens(doc)
+          } else {
+            doc
+          }
+        | Pexp_apply(
+            {pexp_desc: Pexp_ident({txt: Longident.Lident("#=")})},
+            list{(Nolabel, lhs), (Nolabel, rhs)},
+          ) =>
+          fn rhsDoc = printExpressionWithComments(rhs, cmtTbl)
+          fn lhsDoc = printExpressionWithComments(lhs, cmtTbl)
+          /* TODO: unify indentation of "=" */
+          fn shouldIndent = ParsetreeViewer.isBinaryExpression(rhs)
+          fn doc = Doc.group(
+            Doc.concat(list{
+              lhsDoc,
+              Doc.text(" ="),
+              if shouldIndent {
+                Doc.group(Doc.indent(Doc.concat(list{Doc.line, rhsDoc})))
+              } else {
+                Doc.concat(list{Doc.space, rhsDoc})
+              },
+            }),
+          )
+          fn doc = switch expr.pexp_attributes {
+          | list{} => doc
+          | attrs => Doc.group(Doc.concat(list{printAttributes(attrs, cmtTbl), doc}))
+          }
+
+          if isLhs {
+            addParens(doc)
+          } else {
+            doc
+          }
+        | _ =>
+          fn doc = printExpressionWithComments(expr, cmtTbl)
+          switch Parens.binaryExprOperand(~isLhs, expr) {
+          | Parens.Parenthesized => addParens(doc)
+          | Braced(braces) => printBraces(doc, expr, braces)
+          | Nothing => doc
+          }
+        }
+      }
+
+    flatten(~isLhs, expr, parentOperator)
+  }
+
+  switch expr.pexp_desc {
+  | Pexp_apply(
+      {pexp_desc: Pexp_ident({txt: Longident.Lident(("|." | "|>") as op)})},
+      list{(Nolabel, lhs), (Nolabel, rhs)},
+    ) if !(ParsetreeViewer.isBinaryExpression(lhs) || ParsetreeViewer.isBinaryExpression(rhs)) =>
+    fn lhsHasCommentBelow = hasCommentBelow(cmtTbl, lhs.pexp_loc)
+    fn lhsDoc = printOperand(~isLhs=true, lhs, op)
+    fn rhsDoc = printOperand(~isLhs=false, rhs, op)
+    Doc.group(
+      Doc.concat(list{
+        lhsDoc,
+        switch (lhsHasCommentBelow, op) {
+        | (true, "|.") => Doc.concat(list{Doc.softLine, Doc.text("->")})
+        | (false, "|.") => Doc.text("->")
+        | (true, "|>") => Doc.concat(list{Doc.line, Doc.text("|> ")})
+        | (false, "|>") => Doc.text(" |> ")
+        | _ => Doc.nil
+        },
+        rhsDoc,
+      }),
+    )
+  | Pexp_apply(
+      {pexp_desc: Pexp_ident({txt: Longident.Lident(operator)})},
+      list{(Nolabel, lhs), (Nolabel, rhs)},
+    ) =>
+    fn right = {
+      fn operatorWithRhs = {
+        fn rhsDoc = printOperand(~isLhs=false, rhs, operator)
+        Doc.concat(list{
+          printBinaryOperator(~inlineRhs=ParsetreeViewer.shouldInlineRhsBinaryExpr(rhs), operator),
+          rhsDoc,
+        })
+      }
+      if ParsetreeViewer.shouldIndentBinaryExpr(expr) {
+        Doc.group(Doc.indent(operatorWithRhs))
+      } else {
+        operatorWithRhs
+      }
+    }
+
+    fn doc = Doc.group(Doc.concat(list{printOperand(~isLhs=true, lhs, operator), right}))
+    Doc.group(
+      Doc.concat(list{
+        printAttributes(expr.pexp_attributes, cmtTbl),
+        switch Parens.binaryExpr({
+          ...expr,
+          pexp_attributes: List.filter(attr =>
+            switch attr {
+            | ({Location.txt: "ns.braces"}, _) => false
+            | _ => true
+            }
+          , expr.pexp_attributes),
+        }) {
+        | Braced(bracesLoc) => printBraces(doc, expr, bracesLoc)
+        | Parenthesized => addParens(doc)
+        | Nothing => doc
+        },
+      }),
+    )
+  | _ => Doc.nil
+  }
+}
+
+/* callExpr(arg1, arg2) */
+and printPexpApply = (expr, cmtTbl) =>
+  switch expr.pexp_desc {
+  | Pexp_apply(
+      {pexp_desc: Pexp_ident({txt: Longident.Lident("##")})},
+      list{(Nolabel, parentExpr), (Nolabel, memberExpr)},
+    ) =>
+    fn parentDoc = {
+      fn doc = printExpressionWithComments(parentExpr, cmtTbl)
+      switch Parens.unaryExprOperand(parentExpr) {
+      | Parens.Parenthesized => addParens(doc)
+      | Braced(braces) => printBraces(doc, parentExpr, braces)
+      | Nothing => doc
+      }
+    }
+
+    fn member = {
+      fn memberDoc = switch memberExpr.pexp_desc {
+      | Pexp_ident(lident) => printComments(printLongident(lident.txt), cmtTbl, memberExpr.pexp_loc)
+      | _ => printExpressionWithComments(memberExpr, cmtTbl)
+      }
+
+      Doc.concat(list{Doc.text("\""), memberDoc, Doc.text("\"")})
+    }
+
+    Doc.group(
+      Doc.concat(list{
+        printAttributes(expr.pexp_attributes, cmtTbl),
+        parentDoc,
+        Doc.lbracket,
+        member,
+        Doc.rbracket,
+      }),
+    )
+  | Pexp_apply(
+      {pexp_desc: Pexp_ident({txt: Longident.Lident("#=")})},
+      list{(Nolabel, lhs), (Nolabel, rhs)},
+    ) =>
+    fn rhsDoc = {
+      fn doc = printExpressionWithComments(rhs, cmtTbl)
+      switch Parens.expr(rhs) {
+      | Parens.Parenthesized => addParens(doc)
+      | Braced(braces) => printBraces(doc, rhs, braces)
+      | Nothing => doc
+      }
+    }
+
+    /* TODO: unify indentation of "=" */
+    fn shouldIndent = !ParsetreeViewer.isBracedExpr(rhs) && ParsetreeViewer.isBinaryExpression(rhs)
+    fn doc = Doc.group(
+      Doc.concat(list{
+        printExpressionWithComments(lhs, cmtTbl),
+        Doc.text(" ="),
+        if shouldIndent {
+          Doc.group(Doc.indent(Doc.concat(list{Doc.line, rhsDoc})))
+        } else {
+          Doc.concat(list{Doc.space, rhsDoc})
+        },
+      }),
+    )
+    switch expr.pexp_attributes {
+    | list{} => doc
+    | attrs => Doc.group(Doc.concat(list{printAttributes(attrs, cmtTbl), doc}))
+    }
+  | Pexp_apply(
+      {pexp_desc: Pexp_ident({txt: Longident.Ldot(Lident("Array"), "get")})},
+      list{(Nolabel, parentExpr), (Nolabel, memberExpr)},
+    ) if !ParsetreeViewer.isRewrittenUnderscoreApplySugar(parentExpr) =>
+    /* Don't print the Array.get(_, 0) sugar a.k.a. (__x) => Array.get(__x, 0) as _[0] */
+    fn member = {
+      fn memberDoc = {
+        fn doc = printExpressionWithComments(memberExpr, cmtTbl)
+        switch Parens.expr(memberExpr) {
+        | Parens.Parenthesized => addParens(doc)
+        | Braced(braces) => printBraces(doc, memberExpr, braces)
+        | Nothing => doc
+        }
+      }
+
+      fn shouldInline = switch memberExpr.pexp_desc {
+      | Pexp_constant(_) | Pexp_ident(_) => true
+      | _ => false
+      }
+
+      if shouldInline {
+        memberDoc
+      } else {
+        Doc.concat(list{Doc.indent(Doc.concat(list{Doc.softLine, memberDoc})), Doc.softLine})
+      }
+    }
+
+    fn parentDoc = {
+      fn doc = printExpressionWithComments(parentExpr, cmtTbl)
+      switch Parens.unaryExprOperand(parentExpr) {
+      | Parens.Parenthesized => addParens(doc)
+      | Braced(braces) => printBraces(doc, parentExpr, braces)
+      | Nothing => doc
+      }
+    }
+
+    Doc.group(
+      Doc.concat(list{
+        printAttributes(expr.pexp_attributes, cmtTbl),
+        parentDoc,
+        Doc.lbracket,
+        member,
+        Doc.rbracket,
+      }),
+    )
+  | Pexp_apply(
+      {pexp_desc: Pexp_ident({txt: Longident.Ldot(Lident("Array"), "set")})},
+      list{(Nolabel, parentExpr), (Nolabel, memberExpr), (Nolabel, targetExpr)},
+    ) =>
+    fn member = {
+      fn memberDoc = {
+        fn doc = printExpressionWithComments(memberExpr, cmtTbl)
+        switch Parens.expr(memberExpr) {
+        | Parens.Parenthesized => addParens(doc)
+        | Braced(braces) => printBraces(doc, memberExpr, braces)
+        | Nothing => doc
+        }
+      }
+
+      fn shouldInline = switch memberExpr.pexp_desc {
+      | Pexp_constant(_) | Pexp_ident(_) => true
+      | _ => false
+      }
+
+      if shouldInline {
+        memberDoc
+      } else {
+        Doc.concat(list{Doc.indent(Doc.concat(list{Doc.softLine, memberDoc})), Doc.softLine})
+      }
+    }
+
+    fn shouldIndentTargetExpr = if ParsetreeViewer.isBracedExpr(targetExpr) {
+      false
+    } else {
+      ParsetreeViewer.isBinaryExpression(targetExpr) ||
+      switch targetExpr {
+      | {
+          pexp_attributes: list{({Location.txt: "ns.ternary"}, _)},
+          pexp_desc: Pexp_ifthenelse(ifExpr, _, _),
+        } =>
+        ParsetreeViewer.isBinaryExpression(ifExpr) ||
+        ParsetreeViewer.hasAttributes(ifExpr.pexp_attributes)
+      | {pexp_desc: Pexp_newstruct(_)} => false
+      | e => ParsetreeViewer.hasAttributes(e.pexp_attributes) || ParsetreeViewer.isArrayAccess(e)
+      }
+    }
+
+    fn targetExpr = {
+      fn doc = printExpressionWithComments(targetExpr, cmtTbl)
+      switch Parens.expr(targetExpr) {
+      | Parens.Parenthesized => addParens(doc)
+      | Braced(braces) => printBraces(doc, targetExpr, braces)
+      | Nothing => doc
+      }
+    }
+
+    fn parentDoc = {
+      fn doc = printExpressionWithComments(parentExpr, cmtTbl)
+      switch Parens.unaryExprOperand(parentExpr) {
+      | Parens.Parenthesized => addParens(doc)
+      | Braced(braces) => printBraces(doc, parentExpr, braces)
+      | Nothing => doc
+      }
+    }
+
+    Doc.group(
+      Doc.concat(list{
+        printAttributes(expr.pexp_attributes, cmtTbl),
+        parentDoc,
+        Doc.lbracket,
+        member,
+        Doc.rbracket,
+        Doc.text(" ="),
+        if shouldIndentTargetExpr {
+          Doc.indent(Doc.concat(list{Doc.line, targetExpr}))
+        } else {
+          Doc.concat(list{Doc.space, targetExpr})
+        },
+      }),
+    )
+  /* TODO: cleanup, are those branches even remotely performant? */
+  | Pexp_apply({pexp_desc: Pexp_ident(lident)}, args) if ParsetreeViewer.isJsxExpression(expr) =>
+    printJsxExpression(lident, args, cmtTbl)
+  | Pexp_apply(callExpr, args) =>
+    fn args = List.map(((lbl, arg)) => (lbl, ParsetreeViewer.rewriteUnderscoreApply(arg)), args)
+
+    fn (uncurried, attrs) = ParsetreeViewer.processUncurriedAttribute(expr.pexp_attributes)
+
+    fn callExprDoc = {
+      fn doc = printExpressionWithComments(callExpr, cmtTbl)
+      switch Parens.callExpr(callExpr) {
+      | Parens.Parenthesized => addParens(doc)
+      | Braced(braces) => printBraces(doc, callExpr, braces)
+      | Nothing => doc
+      }
+    }
+
+    if ParsetreeViewer.requiresSpecialCallbackPrintingFirstArg(args) {
+      fn argsDoc = printArgumentsWithCallbackInFirstPosition(~uncurried, args, cmtTbl)
+
+      Doc.concat(list{printAttributes(attrs, cmtTbl), callExprDoc, argsDoc})
+    } else if ParsetreeViewer.requiresSpecialCallbackPrintingLastArg(args) {
+      fn argsDoc = printArgumentsWithCallbackInLastPosition(~uncurried, args, cmtTbl)
+
+      /*
+       * Fixes the following layout (the `[` and `]` should break):
+       *   [fn(x => {
+       *     fn _ = x
+       *   }), fn(y => {
+       *     fn _ = y
+       *   }), fn(z => {
+       *     fn _ = z
+       *   })]
+       * See `Doc.willBreak documentation in interface file for more context.
+       * Context:
+       *  https://github.com/rescript-lang/syntax/issues/111
+       *  https://github.com/rescript-lang/syntax/issues/166
+       */
+      fn maybeBreakParent = if Doc.willBreak(argsDoc) {
+        Doc.breakParent
+      } else {
+        Doc.nil
+      }
+
+      Doc.concat(list{maybeBreakParent, printAttributes(attrs, cmtTbl), callExprDoc, argsDoc})
+    } else {
+      fn argsDoc = printArguments(~uncurried, args, cmtTbl)
+      Doc.concat(list{printAttributes(attrs, cmtTbl), callExprDoc, argsDoc})
+    }
+  | _ => assert false
+  }
+
+and printJsxExpression = (lident, args, cmtTbl) => {
+  fn name = printJsxName(lident)
+  fn (formattedProps, children) = printJsxProps(args, cmtTbl)
+  /* <div className="test" /> */
+  fn isSelfClosing = switch children {
+  | Some({Parsetree.pexp_desc: Pexp_construct({txt: Longident.Lident("[]")}, None)}) => true
+  | _ => false
+  }
+
+  Doc.group(
+    Doc.concat(list{
+      Doc.group(
+        Doc.concat(list{
+          printComments(Doc.concat(list{Doc.lessThan, name}), cmtTbl, lident.Aststructs.loc),
+          formattedProps,
+          if isSelfClosing {
+            Doc.concat(list{Doc.line, Doc.text("/>")})
+          } else {
+            Doc.nil
+          },
+        }),
+      ),
+      if isSelfClosing {
+        Doc.nil
+      } else {
+        Doc.concat(list{
+          Doc.greaterThan,
+          Doc.indent(
+            Doc.concat(list{
+              Doc.line,
+              switch children {
+              | Some(childrenExpression) => printJsxChildren(childrenExpression, cmtTbl)
+              | None => Doc.nil
+              },
+            }),
+          ),
+          Doc.line,
+          Doc.text("</"),
+          name,
+          Doc.greaterThan,
+        })
+      },
+    }),
+  )
+}
+
+and printJsxFragment = (expr, cmtTbl) => {
+  fn opening = Doc.text("<>")
+  fn closing = Doc.text("</>")
+  /* fn (children, _) = ParsetreeViewer.collectListExpressions expr in */
+  Doc.group(
+    Doc.concat(list{
+      opening,
+      switch expr.pexp_desc {
+      | Pexp_construct({txt: Longident.Lident("[]")}, None) => Doc.nil
+      | _ => Doc.indent(Doc.concat(list{Doc.line, printJsxChildren(expr, cmtTbl)}))
+      },
+      Doc.line,
+      closing,
+    }),
+  )
+}
+
+and printJsxChildren = (childrenExpr: Parsetree.expression, cmtTbl) =>
+  switch childrenExpr.pexp_desc {
+  | Pexp_construct({txt: Longident.Lident("::")}, _) =>
+    fn (children, _) = ParsetreeViewer.collectListExpressions(childrenExpr)
+    Doc.group(Doc.join(~sep=Doc.line, List.map((expr: Parsetree.expression) => {
+          fn leadingLineCommentPresent = hasLeadingLineComment(cmtTbl, expr.pexp_loc)
+          fn exprDoc = printExpressionWithComments(expr, cmtTbl)
+          switch Parens.jsxChildExpr(expr) {
+          | Parenthesized | Braced(_) =>
+            /* {(20: int)} make sure that we also protect the expression inside */
+            fn innerDoc = if Parens.bracedExpr(expr) {
+              addParens(exprDoc)
+            } else {
+              exprDoc
+            }
+            if leadingLineCommentPresent {
+              addBraces(innerDoc)
+            } else {
+              Doc.concat(list{Doc.lbrace, innerDoc, Doc.rbrace})
+            }
+          | Nothing => exprDoc
+          }
+        }, children)))
+  | _ =>
+    fn leadingLineCommentPresent = hasLeadingLineComment(cmtTbl, childrenExpr.pexp_loc)
+    fn exprDoc = printExpressionWithComments(childrenExpr, cmtTbl)
+    Doc.concat(list{
+      Doc.dotdotdot,
+      switch Parens.jsxChildExpr(childrenExpr) {
+      | Parenthesized | Braced(_) =>
+        fn innerDoc = if Parens.bracedExpr(childrenExpr) {
+          addParens(exprDoc)
+        } else {
+          exprDoc
+        }
+        if leadingLineCommentPresent {
+          addBraces(innerDoc)
+        } else {
+          Doc.concat(list{Doc.lbrace, innerDoc, Doc.rbrace})
+        }
+      | Nothing => exprDoc
+      },
+    })
+  }
+
+and printJsxProps = (args, cmtTbl): (Doc.t, option<Parsetree.expression>) => {
+  fn rec loop = (props, args) =>
+    switch args {
+    | list{} => (Doc.nil, None)
+    | list{
+        (Aststructs.Labelled("children"), children),
+        (
+          Aststructs.Nolabel,
+          {Parsetree.pexp_desc: Pexp_construct({txt: Longident.Lident("()")}, None)},
+        ),
+      } =>
+      fn formattedProps = Doc.indent(
+        switch props {
+        | list{} => Doc.nil
+        | props => Doc.concat(list{Doc.line, Doc.group(Doc.join(~sep=Doc.line, props |> List.rev))})
+        },
+      )
+      (formattedProps, Some(children))
+    | list{arg, ...args} =>
+      fn propDoc = printJsxProp(arg, cmtTbl)
+      loop(list{propDoc, ...props}, args)
+    }
+
+  loop(list{}, args)
+}
+
+and printJsxProp = (arg, cmtTbl) =>
+  switch arg {
+  | (
+      (Aststructs.Labelled(lblTxt) | Optional(lblTxt)) as lbl,
+      {
+        Parsetree.pexp_attributes: list{({Location.txt: "ns.namedArgLoc", loc: argLoc}, _)},
+        pexp_desc: Pexp_ident({txt: Longident.Lident(ident)}),
+      },
+    ) if lblTxt == ident /* jsx punning */ =>
+    switch lbl {
+    | Nolabel => Doc.nil
+    | Labelled(_lbl) => printComments(printIdentLike(ident), cmtTbl, argLoc)
+    | Optional(_lbl) =>
+      fn doc = Doc.concat(list{Doc.question, printIdentLike(ident)})
+      printComments(doc, cmtTbl, argLoc)
+    }
+  | (
+      (Aststructs.Labelled(lblTxt) | Optional(lblTxt)) as lbl,
+      {Parsetree.pexp_attributes: list{}, pexp_desc: Pexp_ident({txt: Longident.Lident(ident)})},
+    ) if lblTxt == ident /* jsx punning when printing from Reason */ =>
+    switch lbl {
+    | Nolabel => Doc.nil
+    | Labelled(_lbl) => printIdentLike(ident)
+    | Optional(_lbl) => Doc.concat(list{Doc.question, printIdentLike(ident)})
+    }
+  | (lbl, expr) =>
+    fn (argLoc, expr) = switch expr.pexp_attributes {
+    | list{({Location.txt: "ns.namedArgLoc", loc}, _), ...attrs} => (
+        loc,
+        {...expr, pexp_attributes: attrs},
+      )
+    | _ => (Location.none, expr)
+    }
+
+    fn lblDoc = switch lbl {
+    | Aststructs.Labelled(lbl) =>
+      fn lbl = printComments(printIdentLike(lbl), cmtTbl, argLoc)
+      Doc.concat(list{lbl, Doc.equal})
+    | Aststructs.Optional(lbl) =>
+      fn lbl = printComments(printIdentLike(lbl), cmtTbl, argLoc)
+      Doc.concat(list{lbl, Doc.equal, Doc.question})
+    | Nolabel => Doc.nil
+    }
+
+    fn exprDoc = {
+      fn leadingLineCommentPresent = hasLeadingLineComment(cmtTbl, expr.pexp_loc)
+      fn doc = printExpressionWithComments(expr, cmtTbl)
+      switch Parens.jsxPropExpr(expr) {
+      | Parenthesized | Braced(_) =>
+        /* {(20: int)} make sure that we also protect the expression inside */
+        fn innerDoc = if Parens.bracedExpr(expr) {
+          addParens(doc)
+        } else {
+          doc
+        }
+        if leadingLineCommentPresent {
+          addBraces(innerDoc)
+        } else {
+          Doc.concat(list{Doc.lbrace, innerDoc, Doc.rbrace})
+        }
+      | _ => doc
+      }
+    }
+
+    fn fullLoc = {...argLoc, loc_end: expr.pexp_loc.loc_end}
+    printComments(Doc.concat(list{lblDoc, exprDoc}), cmtTbl, fullLoc)
+  }
+
+/* div -> div.
+ * Navabar.createElement -> Navbar
+ * Staff.Users.createElement -> Staff.Users */
+and printJsxName = ({txt: lident}) => {
+  fn rec flatten = (acc, lident) =>
+    switch lident {
+    | Longident.Lident(txt) => list{txt, ...acc}
+    | Ldot(lident, txt) =>
+      fn acc = if txt == "createElement" {
+        acc
+      } else {
+        list{txt, ...acc}
+      }
+      flatten(acc, lident)
+    | _ => acc
+    }
+
+  switch lident {
+  | Longident.Lident(txt) => Doc.text(txt)
+  | _ as lident =>
+    fn segments = flatten(list{}, lident)
+    Doc.join(~sep=Doc.dot, List.map(Doc.text, segments))
+  }
+}
+
+and printArgumentsWithCallbackInFirstPosition = (~uncurried, args, cmtTbl) => {
+  /* Because the same subtree gets printed twice, we need to copy the cmtTbl.
+   * consumed comments need to be marked not-consumed and reprinted…
+   * Cheng's different comment algorithm will solve this. */
+  fn cmtTblCopy = CommentTable.copy(cmtTbl)
+  fn (callback, printedArgs) = switch args {
+  | list{(lbl, expr), ...args} =>
+    fn lblDoc = switch lbl {
+    | Aststructs.Nolabel => Doc.nil
+    | Aststructs.Labelled(txt) => Doc.concat(list{Doc.tilde, printIdentLike(txt), Doc.equal})
+    | Aststructs.Optional(txt) =>
+      Doc.concat(list{Doc.tilde, printIdentLike(txt), Doc.equal, Doc.question})
+    }
+
+    fn callback = Doc.concat(list{lblDoc, printPexpFun(~inCallback=FitsOnOneLine, expr, cmtTbl)})
+    fn callback = printComments(callback, cmtTbl, expr.pexp_loc)
+    fn printedArgs = Doc.join(
+      ~sep=Doc.concat(list{Doc.comma, Doc.line}),
+      List.map(arg => printArgument(arg, cmtTbl), args),
+    )
+
+    (callback, printedArgs)
+  | _ => assert false
+  }
+
+  /* Thing.map((arg1, arg2) => MyModuleBlah.toList(argument), foo) */
+  /* Thing.map((arg1, arg2) => {
+   *   MyModuleBlah.toList(argument)
+   * }, longArgumet, veryLooooongArgument)
+   */
+  fn fitsOnOneLine = Doc.concat(list{
+    if uncurried {
+      Doc.text("(")
+    } else {
+      Doc.lparen
+    },
+    callback,
+    Doc.comma,
+    Doc.line,
+    printedArgs,
+    Doc.rparen,
+  })
+
+  /* Thing.map(
+   *   (param1, parm2) => doStuff(param1, parm2),
+   *   arg1,
+   *   arg2,
+   *   arg3,
+   * )
+   */
+  fn breakAllArgs = printArguments(~uncurried, args, cmtTblCopy)
+
+  /* Sometimes one of the non-callback arguments will break.
+   * There might be a single line comment in there, or a multiline string etc.
+   * showDialog(
+   *   ~onConfirm={() => ()},
+   *   `
+   *   Do you really want to leave this workspace?
+   *   Some more text with detailed explanations...
+   *   `,
+   *   ~danger=true,
+   *   // comment   --> here a single line comment
+   *   ~confirmText="Yes, I am sure!",
+   *  )
+   * In this case, we always want the arguments broken over multiple lines,
+   * like a normal function call.
+   */
+  if Doc.willBreak(printedArgs) {
+    breakAllArgs
+  } else {
+    Doc.customLayout(list{fitsOnOneLine, breakAllArgs})
+  }
+}
+
+and printArgumentsWithCallbackInLastPosition = (~uncurried, args, cmtTbl) => {
+  /* Because the same subtree gets printed twice, we need to copy the cmtTbl.
+   * consumed comments need to be marked not-consumed and reprinted…
+   * Cheng's different comment algorithm will solve this. */
+  fn cmtTblCopy = CommentTable.copy(cmtTbl)
+  fn cmtTblCopy2 = CommentTable.copy(cmtTbl)
+  fn rec loop = (acc, args) =>
+    switch args {
+    | list{} => (Doc.nil, Doc.nil, Doc.nil)
+    | list{(lbl, expr)} =>
+      fn lblDoc = switch lbl {
+      | Aststructs.Nolabel => Doc.nil
+      | Aststructs.Labelled(txt) => Doc.concat(list{Doc.tilde, printIdentLike(txt), Doc.equal})
+      | Aststructs.Optional(txt) =>
+        Doc.concat(list{Doc.tilde, printIdentLike(txt), Doc.equal, Doc.question})
+      }
+
+      fn callbackFitsOnOneLine = {
+        fn pexpFunDoc = printPexpFun(~inCallback=FitsOnOneLine, expr, cmtTbl)
+        fn doc = Doc.concat(list{lblDoc, pexpFunDoc})
+        printComments(doc, cmtTbl, expr.pexp_loc)
+      }
+
+      fn callbackArgumentsFitsOnOneLine = {
+        fn pexpFunDoc = printPexpFun(~inCallback=ArgumentsFitOnOneLine, expr, cmtTblCopy)
+        fn doc = Doc.concat(list{lblDoc, pexpFunDoc})
+        printComments(doc, cmtTblCopy, expr.pexp_loc)
+      }
+
+      (Doc.concat(List.rev(acc)), callbackFitsOnOneLine, callbackArgumentsFitsOnOneLine)
+    | list{arg, ...args} =>
+      fn argDoc = printArgument(arg, cmtTbl)
+      loop(list{Doc.line, Doc.comma, argDoc, ...acc}, args)
+    }
+
+  fn (printedArgs, callback, callback2) = loop(list{}, args)
+
+  /* Thing.map(foo, (arg1, arg2) => MyModuleBlah.toList(argument)) */
+  fn fitsOnOneLine = Doc.concat(list{
+    if uncurried {
+      Doc.text("(")
+    } else {
+      Doc.lparen
+    },
+    printedArgs,
+    callback,
+    Doc.rparen,
+  })
+
+  /* Thing.map(longArgumet, veryLooooongArgument, (arg1, arg2) =>
+   *   MyModuleBlah.toList(argument)
+   * )
+   */
+  fn arugmentsFitOnOneLine = Doc.concat(list{
+    if uncurried {
+      Doc.text("(")
+    } else {
+      Doc.lparen
+    },
+    printedArgs,
+    Doc.breakableGroup(~forceBreak=true, callback2),
+    Doc.rparen,
+  })
+
+  /* Thing.map(
+   *   arg1,
+   *   arg2,
+   *   arg3,
+   *   (param1, parm2) => doStuff(param1, parm2)
+   * )
+   */
+  fn breakAllArgs = printArguments(~uncurried, args, cmtTblCopy2)
+
+  /* Sometimes one of the non-callback arguments will break.
+   * There might be a single line comment in there, or a multiline string etc.
+   * showDialog(
+   *   `
+   *   Do you really want to leave this workspace?
+   *   Some more text with detailed explanations...
+   *   `,
+   *   ~danger=true,
+   *   // comment   --> here a single line comment
+   *   ~confirmText="Yes, I am sure!",
+   *   ~onConfirm={() => ()},
+   *  )
+   * In this case, we always want the arguments broken over multiple lines,
+   * like a normal function call.
+   */
+  if Doc.willBreak(printedArgs) {
+    breakAllArgs
+  } else {
+    Doc.customLayout(list{fitsOnOneLine, arugmentsFitOnOneLine, breakAllArgs})
+  }
+}
+
+and printArguments = (~uncurried, args: list<(Aststructs.arg_label, Parsetree.expression)>, cmtTbl) =>
+  switch args {
+  | list{(Nolabel, {pexp_desc: Pexp_construct({txt: Longident.Lident("()")}, _), pexp_loc: loc})} =>
+    /* See "parseCallExpr", ghost unit expression is used the implement
+     * arity zero vs arity one syntax.
+     * Related: https://github.com/rescript-lang/syntax/issues/138 */
+    switch (uncurried, loc.loc_ghost) {
+    | (true, true) => Doc.text("()") /* arity zero */
+    | (true, false) => Doc.text("(())") /* arity one */
+    | _ => Doc.text("()")
+    }
+  | list{(Nolabel, arg)} if ParsetreeViewer.isHuggableExpression(arg) =>
+    fn argDoc = {
+      fn doc = printExpressionWithComments(arg, cmtTbl)
+      switch Parens.expr(arg) {
+      | Parens.Parenthesized => addParens(doc)
+      | Braced(braces) => printBraces(doc, arg, braces)
+      | Nothing => doc
+      }
+    }
+
+    Doc.concat(list{
+      if uncurried {
+        Doc.text("(")
+      } else {
+        Doc.lparen
+      },
+      argDoc,
+      Doc.rparen,
+    })
+  | args =>
+    Doc.group(
+      Doc.concat(list{
+        if uncurried {
+          Doc.text("(")
+        } else {
+          Doc.lparen
+        },
+        Doc.indent(
+          Doc.concat(list{
+            if uncurried {
+              Doc.line
+            } else {
+              Doc.softLine
+            },
+            Doc.join(
+              ~sep=Doc.concat(list{Doc.comma, Doc.line}),
+              List.map(arg => printArgument(arg, cmtTbl), args),
+            ),
+          }),
+        ),
+        Doc.trailingComma,
+        Doc.softLine,
+        Doc.rparen,
+      }),
+    )
+  }
+
+/*
+ * argument ::=
+ *   | _                            (* syntax sugar *)
+ *   | expr
+ *   | expr : struct
+ *   | ~ label-name
+ *   | ~ label-name
+ *   | ~ label-name ?
+ *   | ~ label-name =   expr
+ *   | ~ label-name =   _           (* syntax sugar *)
+ *   | ~ label-name =   expr : struct
+ *   | ~ label-name = ? expr
+ *   | ~ label-name = ? _           (* syntax sugar *)
+ *   | ~ label-name = ? expr : struct */
+and printArgument = ((argLbl, arg), cmtTbl) =>
+  switch (argLbl, arg) {
+  /* ~a (punned) */
+  | (
+      Aststructs.Labelled(lbl),
+      {
+        pexp_desc: Pexp_ident({txt: Longident.Lident(name)}),
+        pexp_attributes: list{} | list{({Location.txt: "ns.namedArgLoc"}, _)},
+      } as argExpr,
+    ) if lbl == name && !ParsetreeViewer.isBracedExpr(argExpr) =>
+    fn loc = switch arg.pexp_attributes {
+    | list{({Location.txt: "ns.namedArgLoc", loc}, _), ..._} => loc
+    | _ => arg.pexp_loc
+    }
+
+    fn doc = Doc.concat(list{Doc.tilde, printIdentLike(lbl)})
+    printComments(doc, cmtTbl, loc)
+
+  /* ~a: int (punned) */
+  | (
+      Aststructs.Labelled(lbl),
+      {
+        pexp_desc: Pexp_constraint(
+          {pexp_desc: Pexp_ident({txt: Longident.Lident(name)})} as argExpr,
+          typ,
+        ),
+        pexp_loc,
+        pexp_attributes: (list{} | list{({Location.txt: "ns.namedArgLoc"}, _)}) as attrs,
+      },
+    ) if lbl == name && !ParsetreeViewer.isBracedExpr(argExpr) =>
+    fn loc = switch attrs {
+    | list{({Location.txt: "ns.namedArgLoc", loc}, _), ..._} => {...loc, loc_end: pexp_loc.loc_end}
+    | _ => arg.pexp_loc
+    }
+
+    fn doc = Doc.concat(list{
+      Doc.tilde,
+      printIdentLike(lbl),
+      Doc.text(": "),
+      printTypExpr(typ, cmtTbl),
+    })
+    printComments(doc, cmtTbl, loc)
+  /* ~a? (optional lbl punned) */
+  | (
+      Aststructs.Optional(lbl),
+      {
+        pexp_desc: Pexp_ident({txt: Longident.Lident(name)}),
+        pexp_attributes: list{} | list{({Location.txt: "ns.namedArgLoc"}, _)},
+      },
+    ) if lbl == name =>
+    fn loc = switch arg.pexp_attributes {
+    | list{({Location.txt: "ns.namedArgLoc", loc}, _), ..._} => loc
+    | _ => arg.pexp_loc
+    }
+
+    fn doc = Doc.concat(list{Doc.tilde, printIdentLike(lbl), Doc.question})
+    printComments(doc, cmtTbl, loc)
+  | (_lbl, expr) =>
+    fn (argLoc, expr) = switch expr.pexp_attributes {
+    | list{({Location.txt: "ns.namedArgLoc", loc}, _), ...attrs} => (
+        loc,
+        {...expr, pexp_attributes: attrs},
+      )
+    | _ => (expr.pexp_loc, expr)
+    }
+
+    fn printedLbl = switch argLbl {
+    | Aststructs.Nolabel => Doc.nil
+    | Aststructs.Labelled(lbl) =>
+      fn doc = Doc.concat(list{Doc.tilde, printIdentLike(lbl), Doc.equal})
+      printComments(doc, cmtTbl, argLoc)
+    | Aststructs.Optional(lbl) =>
+      fn doc = Doc.concat(list{Doc.tilde, printIdentLike(lbl), Doc.equal, Doc.question})
+      printComments(doc, cmtTbl, argLoc)
+    }
+
+    fn printedExpr = {
+      fn doc = printExpressionWithComments(expr, cmtTbl)
+      switch Parens.expr(expr) {
+      | Parens.Parenthesized => addParens(doc)
+      | Braced(braces) => printBraces(doc, expr, braces)
+      | Nothing => doc
+      }
+    }
+
+    fn loc = {...argLoc, loc_end: expr.pexp_loc.loc_end}
+    fn doc = Doc.concat(list{printedLbl, printedExpr})
+    printComments(doc, cmtTbl, loc)
+  }
+
+and printCases = (cases: list<Parsetree.case>, cmtTbl) =>
+  Doc.breakableGroup(
+    ~forceBreak=true,
+    Doc.concat(list{
+      Doc.lbrace,
+      Doc.concat(list{
+        Doc.line,
+        printList(
+          ~getLoc=n => {...n.Parsetree.pc_lhs.ppat_loc, loc_end: n.pc_rhs.pexp_loc.loc_end},
+          ~print=printCase,
+          ~nodes=cases,
+          cmtTbl,
+        ),
+      }),
+      Doc.line,
+      Doc.rbrace,
+    }),
+  )
+
+and printCase = (case: Parsetree.case, cmtTbl) => {
+  fn rhs = switch case.pc_rhs.pexp_desc {
+  | Pexp_let(_)
+  | Pexp_letmodule(_)
+  | Pexp_letexception(_)
+  | Pexp_open(_)
+  | Pexp_sequence(_) =>
+    printExpressionBlock(~braces=ParsetreeViewer.isBracedExpr(case.pc_rhs), case.pc_rhs, cmtTbl)
+  | _ =>
+    fn doc = printExpressionWithComments(case.pc_rhs, cmtTbl)
+    switch Parens.expr(case.pc_rhs) {
+    | Parenthesized => addParens(doc)
+    | _ => doc
+    }
+  }
+
+  fn guard = switch case.pc_guard {
+  | None => Doc.nil
+  | Some(expr) =>
+    Doc.group(
+      Doc.concat(list{Doc.line, Doc.text("if "), printExpressionWithComments(expr, cmtTbl)}),
+    )
+  }
+
+  fn shouldInlineRhs = switch case.pc_rhs.pexp_desc {
+  | Pexp_construct({txt: Longident.Lident("()" | "true" | "false")}, _)
+  | Pexp_constant(_)
+  | Pexp_ident(_) => true
+  | _ if ParsetreeViewer.isHuggableRhs(case.pc_rhs) => true
+  | _ => false
+  }
+
+  fn shouldIndentPattern = switch case.pc_lhs.ppat_desc {
+  | Ppat_or(_) => false
+  | _ => true
+  }
+
+  fn patternDoc = {
+    fn doc = printPattern(case.pc_lhs, cmtTbl)
+    switch case.pc_lhs.ppat_desc {
+    | Ppat_constraint(_) => addParens(doc)
+    | _ => doc
+    }
+  }
+
+  fn content = Doc.concat(list{
+    if shouldIndentPattern {
+      Doc.indent(patternDoc)
+    } else {
+      patternDoc
+    },
+    Doc.indent(guard),
+    Doc.text(" =>"),
+    Doc.indent(
+      Doc.concat(list{
+        if shouldInlineRhs {
+          Doc.space
+        } else {
+          Doc.line
+        },
+        rhs,
+      }),
+    ),
+  })
+  Doc.group(Doc.concat(list{Doc.text("| "), content}))
+}
+
+and printExprFunParameters = (~inCallback, ~uncurried, ~hasConstraint, parameters, cmtTbl) =>
+  switch parameters {
+  /* fn f = _ => () */
+  | list{ParsetreeViewer.Parameter({
+      attrs: list{},
+      lbl: Aststructs.Nolabel,
+      defaultExpr: None,
+      pat: {Parsetree.ppat_desc: Ppat_any},
+    })} if !uncurried =>
+    if hasConstraint {
+      Doc.text("(_)")
+    } else {
+      Doc.text("_")
+    }
+  /* fn f = a => () */
+  | list{ParsetreeViewer.Parameter({
+      attrs: list{},
+      lbl: Aststructs.Nolabel,
+      defaultExpr: None,
+      pat: {Parsetree.ppat_desc: Ppat_var(stringLoc)},
+    })} if !uncurried =>
+    fn txtDoc = {
+      fn var = printIdentLike(stringLoc.txt)
+      if hasConstraint {
+        addParens(var)
+      } else {
+        var
+      }
+    }
+
+    printComments(txtDoc, cmtTbl, stringLoc.loc)
+  /* fn f = () => () */
+  | list{ParsetreeViewer.Parameter({
+      attrs: list{},
+      lbl: Aststructs.Nolabel,
+      defaultExpr: None,
+      pat: {ppat_desc: Ppat_construct({txt: Longident.Lident("()")}, None)},
+    })} if !uncurried =>
+    Doc.text("()")
+  /* fn f = (~greeting, ~from as hometown, ~x=?) => () */
+  | parameters =>
+    fn inCallback = switch inCallback {
+    | FitsOnOneLine => true
+    | _ => false
+    }
+
+    fn lparen = if uncurried {
+      Doc.text("(")
+    } else {
+      Doc.lparen
+    }
+    fn shouldHug = ParsetreeViewer.parametersShouldHug(parameters)
+    fn printedParamaters = Doc.concat(list{
+      if shouldHug || inCallback {
+        Doc.nil
+      } else {
+        Doc.softLine
+      },
+      Doc.join(
+        ~sep=Doc.concat(list{Doc.comma, Doc.line}),
+        List.map(p => printExpFunParameter(p, cmtTbl), parameters),
+      ),
+    })
+    Doc.group(
+      Doc.concat(list{
+        lparen,
+        if shouldHug || inCallback {
+          printedParamaters
+        } else {
+          Doc.concat(list{Doc.indent(printedParamaters), Doc.trailingComma, Doc.softLine})
+        },
+        Doc.rparen,
+      }),
+    )
+  }
+
+and printExpFunParameter = (parameter, cmtTbl) =>
+  switch parameter {
+  | ParsetreeViewer.NewTypes({attrs, locs: lbls}) =>
+    Doc.group(
+      Doc.concat(list{
+        printAttributes(attrs, cmtTbl),
+        Doc.text("struct "),
+        Doc.join(
+          ~sep=Doc.space,
+          List.map(
+            lbl => printComments(printIdentLike(lbl.Aststructs.txt), cmtTbl, lbl.Aststructs.loc),
+            lbls,
+          ),
+        ),
+      }),
+    )
+  | Parameter({attrs, lbl, defaultExpr, pat: pattern}) =>
+    fn (isUncurried, attrs) = ParsetreeViewer.processUncurriedAttribute(attrs)
+    fn uncurried = if isUncurried {
+      Doc.concat(list{Doc.dot, Doc.space})
+    } else {
+      Doc.nil
+    }
+    fn attrs = printAttributes(attrs, cmtTbl)
+    /* =defaultValue */
+    fn defaultExprDoc = switch defaultExpr {
+    | Some(expr) => Doc.concat(list{Doc.text("="), printExpressionWithComments(expr, cmtTbl)})
+    | None => Doc.nil
+    }
+
+    /* ~from as hometown
+     * ~from                   ->  punning */
+    fn labelWithPattern = switch (lbl, pattern) {
+    | (Aststructs.Nolabel, pattern) => printPattern(pattern, cmtTbl)
+    | (
+        Aststructs.Labelled(lbl) | Optional(lbl),
+        {
+          ppat_desc: Ppat_var(stringLoc),
+          ppat_attributes: list{} | list{({Location.txt: "ns.namedArgLoc"}, _)},
+        },
+      ) if lbl == stringLoc.txt =>
+      /* ~d */
+      Doc.concat(list{Doc.text("~"), printIdentLike(lbl)})
+    | (
+        Aststructs.Labelled(lbl) | Optional(lbl),
+        {
+          ppat_desc: Ppat_constraint({ppat_desc: Ppat_var({txt})}, typ),
+          ppat_attributes: list{} | list{({Location.txt: "ns.namedArgLoc"}, _)},
+        },
+      ) if lbl == txt =>
+      /* ~d: e */
+      Doc.concat(list{
+        Doc.text("~"),
+        printIdentLike(lbl),
+        Doc.text(": "),
+        printTypExpr(typ, cmtTbl),
+      })
+    | (Aststructs.Labelled(lbl) | Optional(lbl), pattern) =>
+      /* ~b as c */
+      Doc.concat(list{
+        Doc.text("~"),
+        printIdentLike(lbl),
+        Doc.text(" as "),
+        printPattern(pattern, cmtTbl),
+      })
+    }
+
+    fn optionalLabelSuffix = switch (lbl, defaultExpr) {
+    | (Aststructs.Optional(_), None) => Doc.text("=?")
+    | _ => Doc.nil
+    }
+
+    fn doc = Doc.group(
+      Doc.concat(list{uncurried, attrs, labelWithPattern, defaultExprDoc, optionalLabelSuffix}),
+    )
+    fn cmtLoc = switch defaultExpr {
+    | None =>
+      switch pattern.ppat_attributes {
+      | list{({Location.txt: "ns.namedArgLoc", loc}, _), ..._} => {
+          ...loc,
+          loc_end: pattern.ppat_loc.loc_end,
+        }
+      | _ => pattern.ppat_loc
+      }
+    | Some(expr) =>
+      fn startPos = switch pattern.ppat_attributes {
+      | list{({Location.txt: "ns.namedArgLoc", loc}, _), ..._} => loc.loc_start
+      | _ => pattern.ppat_loc.loc_start
+      }
+      {
+        ...pattern.ppat_loc,
+        loc_start: startPos,
+        loc_end: expr.pexp_loc.loc_end,
+      }
+    }
+
+    printComments(doc, cmtTbl, cmtLoc)
+  }
+
+and printExpressionBlock = (~braces, expr, cmtTbl) => {
+  fn rec collectRows = (acc, expr) =>
+    switch expr.Parsetree.pexp_desc {
+    | Parsetree.Pexp_letmodule(modName, modExpr, expr2) =>
+      fn name = {
+        fn doc = Doc.text(modName.txt)
+        printComments(doc, cmtTbl, modName.loc)
+      }
+
+      fn letModuleDoc = Doc.concat(list{
+        Doc.text("module "),
+        name,
+        Doc.text(" = "),
+        printModExpr(modExpr, cmtTbl),
+      })
+      fn loc = {...expr.pexp_loc, loc_end: modExpr.pmod_loc.loc_end}
+      collectRows(list{(loc, letModuleDoc), ...acc}, expr2)
+    | Pexp_letexception(extensionConstructor, expr2) =>
+      fn loc = {
+        fn loc = {...expr.pexp_loc, loc_end: extensionConstructor.pext_loc.loc_end}
+        switch getFirstLeadingComment(cmtTbl, loc) {
+        | None => loc
+        | Some(comment) =>
+          fn cmtLoc = Comment.loc(comment)
+          {...cmtLoc, loc_end: loc.loc_end}
+        }
+      }
+
+      fn letExceptionDoc = printExceptionDef(extensionConstructor, cmtTbl)
+      collectRows(list{(loc, letExceptionDoc), ...acc}, expr2)
+    | Pexp_open(overrideFlag, longidentLoc, expr2) =>
+      fn openDoc = Doc.concat(list{
+        Doc.text("open"),
+        printOverrideFlag(overrideFlag),
+        Doc.space,
+        printLongidentLocation(longidentLoc, cmtTbl),
+      })
+      fn loc = {...expr.pexp_loc, loc_end: longidentLoc.loc.loc_end}
+      collectRows(list{(loc, openDoc), ...acc}, expr2)
+    | Pexp_sequence(expr1, expr2) =>
+      fn exprDoc = {
+        fn doc = printExpression(expr1, cmtTbl)
+        switch Parens.expr(expr1) {
+        | Parens.Parenthesized => addParens(doc)
+        | Braced(braces) => printBraces(doc, expr1, braces)
+        | Nothing => doc
+        }
+      }
+
+      fn loc = expr1.pexp_loc
+      collectRows(list{(loc, exprDoc), ...acc}, expr2)
+    | Pexp_let(recFlag, valueBindings, expr2) =>
+      fn loc = {
+        fn loc = switch (valueBindings, List.rev(valueBindings)) {
+        | (list{vb, ..._}, list{lastVb, ..._}) => {...vb.pvb_loc, loc_end: lastVb.pvb_loc.loc_end}
+        | _ => Location.none
+        }
+
+        switch getFirstLeadingComment(cmtTbl, loc) {
+        | None => loc
+        | Some(comment) =>
+          fn cmtLoc = Comment.loc(comment)
+          {...cmtLoc, loc_end: loc.loc_end}
+        }
+      }
+
+      fn recFlag = switch recFlag {
+      | Aststructs.Nonrecursive => Doc.nil
+      | Aststructs.Recursive => Doc.text("rec ")
+      }
+
+      fn letDoc = printValueBindings(~recFlag, valueBindings, cmtTbl)
+      /* fn () = {
+       *   fn () = foo()
+       *   ()
+       * }
+       * We don't need to print the () on the last line of the block
+       */
+      switch expr2.pexp_desc {
+      | Pexp_construct({txt: Longident.Lident("()")}, _) => List.rev(list{(loc, letDoc), ...acc})
+      | _ => collectRows(list{(loc, letDoc), ...acc}, expr2)
+      }
+    | _ =>
+      fn exprDoc = {
+        fn doc = printExpression(expr, cmtTbl)
+        switch Parens.expr(expr) {
+        | Parens.Parenthesized => addParens(doc)
+        | Braced(braces) => printBraces(doc, expr, braces)
+        | Nothing => doc
+        }
+      }
+
+      List.rev(list{(expr.pexp_loc, exprDoc), ...acc})
+    }
+
+  fn rows = collectRows(list{}, expr)
+  fn block = printList(
+    ~getLoc=fst,
+    ~nodes=rows,
+    ~print=((_, doc), _) => doc,
+    ~forceBreak=true,
+    cmtTbl,
+  )
+
+  Doc.breakableGroup(
+    ~forceBreak=true,
+    if braces {
+      Doc.concat(list{
+        Doc.lbrace,
+        Doc.indent(Doc.concat(list{Doc.line, block})),
+        Doc.line,
+        Doc.rbrace,
+      })
+    } else {
+      block
+    },
+  )
+}
+
+/*
+ * // user structs:
+ * fn f = (a, b) => { a + b }
+ *
+ * // printer: everything is on one line
+ * fn f = (a, b) => { a + b }
+ *
+ * // user structs: over multiple lines
+ * fn f = (a, b) => {
+ *   a + b
+ * }
+ *
+ * // printer: over multiple lines
+ * fn f = (a, b) => {
+ *   a + b
+ * }
+ */
+and printBraces = (doc, expr, bracesLoc) => {
+  fn overMultipleLines = {
+    open Location
+    bracesLoc.loc_end.pos_lnum > bracesLoc.loc_start.pos_lnum
+  }
+
+  switch expr.Parsetree.pexp_desc {
+  | Pexp_letmodule(_)
+  | Pexp_letexception(_)
+  | Pexp_let(_)
+  | Pexp_open(_)
+  | Pexp_sequence(_) => /* already has braces */
+    doc
+  | _ =>
+    Doc.breakableGroup(
+      ~forceBreak=overMultipleLines,
+      Doc.concat(list{
+        Doc.lbrace,
+        Doc.indent(
+          Doc.concat(list{
+            Doc.softLine,
+            if Parens.bracedExpr(expr) {
+              addParens(doc)
+            } else {
+              doc
+            },
+          }),
+        ),
+        Doc.softLine,
+        Doc.rbrace,
+      }),
+    )
+  }
+}
+
+and printOverrideFlag = overrideFlag =>
+  switch overrideFlag {
+  | Aststructs.Override => Doc.text("!")
+  | Fresh => Doc.nil
+  }
+
+and printDirectionFlag = flag =>
+  switch flag {
+  | Aststructs.Downto => Doc.text(" downto ")
+  | Aststructs.Upto => Doc.text(" to ")
+  }
+
+and printRecordRow = ((lbl, expr), cmtTbl, punningAllowed) => {
+  fn cmtLoc = {...lbl.loc, loc_end: expr.pexp_loc.loc_end}
+  fn doc = Doc.group(
+    switch expr.pexp_desc {
+    | Pexp_ident({txt: Lident(key), loc: keyLoc})
+      if punningAllowed &&
+      (Longident.last(lbl.txt) == key &&
+      lbl.loc.loc_start.pos_cnum === keyLoc.loc_start.pos_cnum) =>
+      /* print punned field */
+      printLidentPath(lbl, cmtTbl)
+    | _ =>
+      Doc.concat(list{
+        printLidentPath(lbl, cmtTbl),
+        Doc.text(": "),
+        {
+          fn doc = printExpressionWithComments(expr, cmtTbl)
+          switch Parens.expr(expr) {
+          | Parens.Parenthesized => addParens(doc)
+          | Braced(braces) => printBraces(doc, expr, braces)
+          | Nothing => doc
+          }
+        },
+      })
+    },
+  )
+  printComments(doc, cmtTbl, cmtLoc)
+}
+
+and printBsObjectRow = ((lbl, expr), cmtTbl) => {
+  fn cmtLoc = {...lbl.loc, loc_end: expr.pexp_loc.loc_end}
+  fn lblDoc = {
+    fn doc = Doc.concat(list{Doc.text("\""), printLongident(lbl.txt), Doc.text("\"")})
+    printComments(doc, cmtTbl, lbl.loc)
+  }
+
+  fn doc = Doc.concat(list{
+    lblDoc,
+    Doc.text(": "),
+    {
+      fn doc = printExpressionWithComments(expr, cmtTbl)
+      switch Parens.expr(expr) {
+      | Parens.Parenthesized => addParens(doc)
+      | Braced(braces) => printBraces(doc, expr, braces)
+      | Nothing => doc
+      }
+    },
+  })
+  printComments(doc, cmtTbl, cmtLoc)
+}
+
+/* The optional loc indicates whether we need to print the attributes in
+ * relation to some location. In practise this means the following:
+ *  `@attr struct t { string` -> on the same line, print on the same line
+ *  `@attr
+ *   struct t { string` -> attr is on prev line, print the attributes
+ *   with a line break between, we respect the users' original layout */
+and printAttributes = (~loc=?, ~inline=false, attrs: Parsetree.attributes, cmtTbl) =>
+  switch ParsetreeViewer.filterParsingAttrs(attrs) {
+  | list{} => Doc.nil
+  | attrs =>
+    fn lineBreak = switch loc {
+    | None => Doc.line
+    | Some(loc) =>
+      switch List.rev(attrs) {
+      | list{({loc: firstLoc}, _), ..._}
+        if loc.loc_start.pos_lnum > firstLoc.loc_end.pos_lnum => Doc.hardLine
+      | _ => Doc.line
+      }
+    }
+
+    Doc.concat(list{
+      Doc.group(Doc.join(~sep=Doc.line, List.map(attr => printAttribute(attr, cmtTbl), attrs))),
+      if inline {
+        Doc.space
+      } else {
+        lineBreak
+      },
+    })
+  }
+
+and printPayload = (payload: Parsetree.payload, cmtTbl) =>
+  switch payload {
+  | PStr(list{}) => Doc.nil
+  | PStr(list{{pstr_desc: Pstr_eval(expr, attrs)}}) =>
+    fn exprDoc = printExpressionWithComments(expr, cmtTbl)
+    fn needsParens = switch attrs {
+    | list{} => false
+    | _ => true
+    }
+    fn shouldHug = ParsetreeViewer.isHuggableExpression(expr)
+    if shouldHug {
+      Doc.concat(list{
+        Doc.lparen,
+        printAttributes(attrs, cmtTbl),
+        if needsParens {
+          addParens(exprDoc)
+        } else {
+          exprDoc
+        },
+        Doc.rparen,
+      })
+    } else {
+      Doc.concat(list{
+        Doc.lparen,
+        Doc.indent(
+          Doc.concat(list{
+            Doc.softLine,
+            printAttributes(attrs, cmtTbl),
+            if needsParens {
+              addParens(exprDoc)
+            } else {
+              exprDoc
+            },
+          }),
+        ),
+        Doc.softLine,
+        Doc.rparen,
+      })
+    }
+  | PStr(list{{pstr_desc: Pstr_value(_recFlag, _bindings)} as si}) =>
+    addParens(printStructureItem(si, cmtTbl))
+  | PStr(structure) => addParens(printStructure(structure, cmtTbl))
+  | PTyp(typ) =>
+    Doc.concat(list{
+      Doc.lparen,
+      Doc.text(":"),
+      Doc.indent(Doc.concat(list{Doc.line, printTypExpr(typ, cmtTbl)})),
+      Doc.softLine,
+      Doc.rparen,
+    })
+  | PPat(pat, optExpr) =>
+    fn whenDoc = switch optExpr {
+    | Some(expr) =>
+      Doc.concat(list{Doc.line, Doc.text("if "), printExpressionWithComments(expr, cmtTbl)})
+    | None => Doc.nil
+    }
+
+    Doc.concat(list{
+      Doc.lparen,
+      Doc.indent(
+        Doc.concat(list{Doc.softLine, Doc.text("? "), printPattern(pat, cmtTbl), whenDoc}),
+      ),
+      Doc.softLine,
+      Doc.rparen,
+    })
+  | PSig(signature) =>
+    Doc.concat(list{
+      Doc.lparen,
+      Doc.text(":"),
+      Doc.indent(Doc.concat(list{Doc.line, printSignature(signature, cmtTbl)})),
+      Doc.softLine,
+      Doc.rparen,
+    })
+  }
+
+and printAttribute = ((id, payload): Parsetree.attribute, cmtTbl) =>
+  Doc.group(
+    Doc.concat(list{
+      Doc.text("@"),
+      Doc.text(convertBsExternalAttribute(id.txt)),
+      printPayload(payload, cmtTbl),
+    }),
+  )
+
+and printModExpr = (modExpr, cmtTbl) => {
+  fn doc = switch modExpr.pmod_desc {
+  | Pmod_ident(longidentLoc) => printLongidentLocation(longidentLoc, cmtTbl)
+  | Pmod_structure(list{}) =>
+    fn shouldBreak = modExpr.pmod_loc.loc_start.pos_lnum < modExpr.pmod_loc.loc_end.pos_lnum
+
+    Doc.breakableGroup(
+      ~forceBreak=shouldBreak,
+      Doc.concat(list{
+        Doc.lbrace,
+        Doc.indent(Doc.concat(list{Doc.softLine, printCommentsInside(cmtTbl, modExpr.pmod_loc)})),
+        Doc.softLine,
+        Doc.rbrace,
+      }),
+    )
+  | Pmod_structure(structure) =>
+    Doc.breakableGroup(
+      ~forceBreak=true,
+      Doc.concat(list{
+        Doc.lbrace,
+        Doc.indent(Doc.concat(list{Doc.softLine, printStructure(structure, cmtTbl)})),
+        Doc.softLine,
+        Doc.rbrace,
+      }),
+    )
+  | Pmod_unpack(expr) =>
+    fn shouldHug = switch expr.pexp_desc {
+    | Pexp_let(_) => true
+    | Pexp_constraint({pexp_desc: Pexp_let(_)}, {ptyp_desc: Ptyp_package(_packageType)}) => true
+    | _ => false
+    }
+
+    fn (expr, moduleConstraint) = switch expr.pexp_desc {
+    | Pexp_constraint(expr, {ptyp_desc: Ptyp_package(packageType), ptyp_loc}) =>
+      fn packageDoc = {
+        fn doc = printPackageType(~printModuleKeywordAndParens=false, packageType, cmtTbl)
+        printComments(doc, cmtTbl, ptyp_loc)
+      }
+
+      fn structDoc = Doc.group(
+        Doc.concat(list{Doc.text(":"), Doc.indent(Doc.concat(list{Doc.line, packageDoc}))}),
+      )
+      (expr, structDoc)
+    | _ => (expr, Doc.nil)
+    }
+
+    fn unpackDoc = Doc.group(
+      Doc.concat(list{printExpressionWithComments(expr, cmtTbl), moduleConstraint}),
+    )
+    Doc.group(
+      Doc.concat(list{
+        Doc.text("unpack("),
+        if shouldHug {
+          unpackDoc
+        } else {
+          Doc.concat(list{Doc.indent(Doc.concat(list{Doc.softLine, unpackDoc})), Doc.softLine})
+        },
+        Doc.rparen,
+      }),
+    )
+  | Pmod_extension(extension) => printExtension(~atModuleLvl=false, extension, cmtTbl)
+  | Pmod_apply(_) =>
+    fn (args, callExpr) = ParsetreeViewer.modExprApply(modExpr)
+    fn isUnitSugar = switch args {
+    | list{{pmod_desc: Pmod_structure(list{})}} => true
+    | _ => false
+    }
+
+    fn shouldHug = switch args {
+    | list{{pmod_desc: Pmod_structure(_)}} => true
+    | _ => false
+    }
+
+    Doc.group(
+      Doc.concat(list{
+        printModExpr(callExpr, cmtTbl),
+        if isUnitSugar {
+          printModApplyArg(@doesNotRaise List.hd(args), cmtTbl)
+        } else {
+          Doc.concat(list{
+            Doc.lparen,
+            if shouldHug {
+              printModApplyArg(@doesNotRaise List.hd(args), cmtTbl)
+            } else {
+              Doc.indent(
+                Doc.concat(list{
+                  Doc.softLine,
+                  Doc.join(
+                    ~sep=Doc.concat(list{Doc.comma, Doc.line}),
+                    List.map(modArg => printModApplyArg(modArg, cmtTbl), args),
+                  ),
+                }),
+              )
+            },
+            if !shouldHug {
+              Doc.concat(list{Doc.trailingComma, Doc.softLine})
+            } else {
+              Doc.nil
+            },
+            Doc.rparen,
+          })
+        },
+      }),
+    )
+  | Pmod_constraint(modExpr, modType) =>
+    Doc.concat(list{printModExpr(modExpr, cmtTbl), Doc.text(": "), printModType(modType, cmtTbl)})
+  | Pmod_functor(_) => printModFunctor(modExpr, cmtTbl)
+  }
+
+  printComments(doc, cmtTbl, modExpr.pmod_loc)
+}
+
+and printModFunctor = (modExpr, cmtTbl) => {
+  fn (parameters, returnModExpr) = ParsetreeViewer.modExprFunctor(modExpr)
+  /* fn shouldInline = match returnModExpr.pmod_desc with */
+  /* | Pmod_structure _ | Pmod_ident _ -> true */
+  /* | Pmod_constraint ({pmod_desc = Pmod_structure _}, _) -> true */
+  /* | _ -> false */
+  /* in */
+  fn (returnConstraint, returnModExpr) = switch returnModExpr.pmod_desc {
+  | Pmod_constraint(modExpr, modType) =>
+    fn constraintDoc = {
+      fn doc = printModType(modType, cmtTbl)
+      if Parens.modExprFunctorConstraint(modType) {
+        addParens(doc)
+      } else {
+        doc
+      }
+    }
+
+    fn modConstraint = Doc.concat(list{Doc.text(": "), constraintDoc})
+    (modConstraint, printModExpr(modExpr, cmtTbl))
+  | _ => (Doc.nil, printModExpr(returnModExpr, cmtTbl))
+  }
+
+  fn parametersDoc = switch parameters {
+  | list{(attrs, {txt: "*"}, None)} =>
+    Doc.group(Doc.concat(list{printAttributes(attrs, cmtTbl), Doc.text("()")}))
+  | list{(list{}, {txt: lbl}, None)} => Doc.text(lbl)
+  | parameters =>
+    Doc.group(
+      Doc.concat(list{
+        Doc.lparen,
+        Doc.indent(
+          Doc.concat(list{
+            Doc.softLine,
+            Doc.join(
+              ~sep=Doc.concat(list{Doc.comma, Doc.line}),
+              List.map(param => printModFunctorParam(param, cmtTbl), parameters),
+            ),
+          }),
+        ),
+        Doc.trailingComma,
+        Doc.softLine,
+        Doc.rparen,
+      }),
+    )
+  }
+
+  Doc.group(Doc.concat(list{parametersDoc, returnConstraint, Doc.text(" => "), returnModExpr}))
+}
+
+and printModFunctorParam = ((attrs, lbl, optModType), cmtTbl) => {
+  fn cmtLoc = switch optModType {
+  | None => lbl.Aststructs.loc
+  | Some(modType) => {
+      ...lbl.loc,
+      loc_end: modType.Parsetree.pmty_loc.loc_end,
+    }
+  }
+
+  fn attrs = printAttributes(attrs, cmtTbl)
+  fn lblDoc = {
+    fn doc = if lbl.txt == "*" {
+      Doc.text("()")
+    } else {
+      Doc.text(lbl.txt)
+    }
+    printComments(doc, cmtTbl, lbl.loc)
+  }
+
+  fn doc = Doc.group(
+    Doc.concat(list{
+      attrs,
+      lblDoc,
+      switch optModType {
+      | None => Doc.nil
+      | Some(modType) => Doc.concat(list{Doc.text(": "), printModType(modType, cmtTbl)})
+      },
+    }),
+  )
+  printComments(doc, cmtTbl, cmtLoc)
+}
+
+and printModApplyArg = (modExpr, cmtTbl) =>
+  switch modExpr.pmod_desc {
+  | Pmod_structure(list{}) => Doc.text("()")
+  | _ => printModExpr(modExpr, cmtTbl)
+  }
+
+and printExceptionDef = (constr: Parsetree.extension_constructor, cmtTbl) => {
+  fn kind = switch constr.pext_kind {
+  | Pext_rebind(longident) =>
+    Doc.indent(
+      Doc.concat(list{Doc.text(" ="), Doc.line, printLongidentLocation(longident, cmtTbl)}),
+    )
+  | Pext_decl(Pcstr_tuple(list{}), None) => Doc.nil
+  | Pext_decl(args, gadt) =>
+    fn gadtDoc = switch gadt {
+    | Some(typ) => Doc.concat(list{Doc.text(": "), printTypExpr(typ, cmtTbl)})
+    | None => Doc.nil
+    }
+
+    Doc.concat(list{printConstructorArguments(~indent=false, args, cmtTbl), gadtDoc})
+  }
+
+  fn name = printComments(Doc.text(constr.pext_name.txt), cmtTbl, constr.pext_name.loc)
+
+  fn doc = Doc.group(
+    Doc.concat(list{
+      printAttributes(constr.pext_attributes, cmtTbl),
+      Doc.text("exception "),
+      name,
+      kind,
+    }),
+  )
+  printComments(doc, cmtTbl, constr.pext_loc)
+}
+
+and printExtensionConstructor = (constr: Parsetree.extension_constructor, cmtTbl, i) => {
+  fn attrs = printAttributes(constr.pext_attributes, cmtTbl)
+  fn bar = if i > 0 {
+    Doc.text("| ")
+  } else {
+    Doc.ifBreaks(Doc.text("| "), Doc.nil)
+  }
+
+  fn kind = switch constr.pext_kind {
+  | Pext_rebind(longident) =>
+    Doc.indent(
+      Doc.concat(list{Doc.text(" ="), Doc.line, printLongidentLocation(longident, cmtTbl)}),
+    )
+  | Pext_decl(Pcstr_tuple(list{}), None) => Doc.nil
+  | Pext_decl(args, gadt) =>
+    fn gadtDoc = switch gadt {
+    | Some(typ) => Doc.concat(list{Doc.text(": "), printTypExpr(typ, cmtTbl)})
+    | None => Doc.nil
+    }
+
+    Doc.concat(list{printConstructorArguments(~indent=false, args, cmtTbl), gadtDoc})
+  }
+
+  fn name = printComments(Doc.text(constr.pext_name.txt), cmtTbl, constr.pext_name.loc)
+
+  Doc.concat(list{bar, Doc.group(Doc.concat(list{attrs, name, kind}))})
+}
+
+fn printImplementation = (~width, s: Parsetree.structure, ~comments) => {
+  fn cmtTbl = CommentTable.make()
+  CommentTable.walkStructure(s, cmtTbl, comments)
+  /* CommentTable.log cmtTbl; */
+  fn doc = printStructure(s, cmtTbl)
+  /* Doc.debug doc; */
+  Doc.toString(~width, doc) ++ "\n"
+}
+
+fn printInterface = (~width, s: Parsetree.signature, ~comments) => {
+  fn cmtTbl = CommentTable.make()
+  CommentTable.walkSignature(s, cmtTbl, comments)
+  Doc.toString(~width, printSignature(s, cmtTbl)) ++ "\n"
+}
+
+

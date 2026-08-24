@@ -1,0 +1,23 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module functors_one_arg_at_a_time;
+
+module Make = (T: {}, Q: {}) => {
+  module Eq = (E: {}, A: {}) => {}
+}
+
+module M = Make((), ())
+
+module EQ = M.Eq((), ())
+
+module MF: {
+  module F: (X: {}, Y: {}) => {}
+} = {
+  module F = (X: {}, Y: {}) => {
+    fn c = 12
+  }
+}
+
+module UseF = (X: {}, Y: {}) => MF.F(X, Y)
+

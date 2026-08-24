@@ -1,0 +1,52 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Webapi__Dom__HtmlDocument__test;
+
+open Webapi.Dom
+open! HtmlDocument
+
+fn el = document->Document.createElement("strong")
+fn htmlDocument = document->Document.asHtmlDocument->TestHelpers.unsafelyUnwrapOption
+
+fn _ = activeElement(htmlDocument)
+fn _ = body(htmlDocument)
+fn _ = setBody(htmlDocument, el)
+fn _ = cookie(htmlDocument)
+fn _ = setCookie(htmlDocument, "foo=bar;reason=ml")
+fn _ = defaultView(htmlDocument)
+fn _ = designMode(htmlDocument)
+fn _ = setDesignMode(htmlDocument, On)
+fn _ = dir(htmlDocument)
+fn _ = setDir(htmlDocument, Ltr)
+fn _ = domain(htmlDocument)
+fn _ = setDomain(htmlDocument, "reason.ml")
+fn _ = embeds(htmlDocument)
+fn _ = forms(htmlDocument)
+fn _ = head(htmlDocument)
+fn _ = images(htmlDocument)
+fn _ = lastModified(htmlDocument)
+fn _ = links(htmlDocument)
+fn _ = location(htmlDocument)
+fn _ = setLocation(htmlDocument, "http://reason.ml")
+fn _ = plugins(htmlDocument)
+fn _ = readyState(htmlDocument)
+fn _ = referrer(htmlDocument)
+fn _ = scripts(htmlDocument)
+fn _ = title(htmlDocument)
+fn _ = setTitle(htmlDocument, "Reason: Rapid Expressive Systems Programming.")
+fn _ = url(htmlDocument)
+
+close(htmlDocument)
+fn _ = execCommand("copy", false, None, htmlDocument)
+fn _ = getElementsByName("angry-joe", htmlDocument)
+fn _ = getSelection(htmlDocument)
+fn _ = hasFocus(htmlDocument)
+open_(htmlDocument)
+fn _ = queryCommandEnabled("copy", htmlDocument)
+fn _ = queryCommandIndeterm("cut", htmlDocument)
+fn _ = queryCommandSupported("paste", htmlDocument)
+fn _ = queryCommandValue("fontName", htmlDocument)
+write("Hello World!", htmlDocument)
+writeln("Hello Newline!", htmlDocument)
+

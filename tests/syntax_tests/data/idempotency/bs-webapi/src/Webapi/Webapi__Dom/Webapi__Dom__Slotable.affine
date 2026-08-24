@@ -1,0 +1,14 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Webapi__Dom__Slotable;
+
+/* Mixin */
+module Impl = (
+  T: {
+    struct t
+  },
+) => {
+  @get @return(nullable) external assignedSlot: T.t => option<Dom.htmlSlotElement> = ""
+}
+

@@ -1,0 +1,30 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module signature;
+
+module struct Printable { {
+  struct t
+  fn print: (Format.formatter, t) => unit
+}
+
+module struct Comparable { {
+  struct t
+  fn compare: (t, t) => int
+}
+
+module struct Foo { {}
+
+module struct Foo { {/* rainy clouds */}
+
+module struct Foo { {
+  /* rainy clouds */
+}
+
+module struct Foo { { // trailing
+}
+
+module struct Foo { {
+  // Sunny clouds
+}
+

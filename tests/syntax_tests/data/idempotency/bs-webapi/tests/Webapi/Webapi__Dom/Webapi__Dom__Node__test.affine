@@ -1,0 +1,51 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Webapi__Dom__Node__test;
+
+open Webapi.Dom
+open Node
+
+fn node = document->Document.createElement("strong")->Element.rootNode
+fn node2 = document->Document.createElement("small")->Element.rootNode
+fn node3 = document->Document.createElement("small")->Element.rootNode
+
+fn _ = childNodes(node)
+fn _ = firstChild(node)
+fn _ = lastChild(node)
+fn _ = nextSibling(node)
+fn _ = nodeName(node)
+fn _ = nodeType(node)
+fn _ = nodeValue(node)
+fn _ = setNodeValue(node, Js.Null.return("foo"))
+/* Not supported yet
+fn _ = setNodeValue(node, "foo");
+fn _ = clearNodeValue(node);
+*/
+fn _ = ownerDocument(node)
+fn _ = parentNode(node)
+fn _ = parentElement(node)
+fn _ = previousSibling(node)
+fn _ = rootNode(node)
+fn _ = textContent(node)
+fn _ = setTextContent(node, "foo")
+
+fn _ = appendChild(node2, node)
+fn _ = cloneNode(node)
+fn _ = cloneNodeDeep(node)
+fn _ = compareDocumentPosition(node2, node)
+fn _ = contains(node2, node)
+fn _ = getRootNode(node)
+fn _ = getRootNodeComposed(node)
+fn _ = hasChildNodes(node)
+fn _ = insertBefore(node2, node3, node)
+/* **fn _ = insertBefore(node2, None, node); */
+fn _ = isDefaultNamespace("http://...", node)
+fn _ = isEqualNode(node2, node)
+fn _ = isSameNode(node2, node)
+fn _ = lookupPrefix(node)
+fn _ = lookupNamespaceURI("https://...", node)
+fn _ = lookupDefaultNamespaceURI(node)
+fn _ = normalize(node)
+fn _ = removeChild(node2, node)
+

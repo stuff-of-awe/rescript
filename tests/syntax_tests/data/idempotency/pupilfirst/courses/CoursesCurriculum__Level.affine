@@ -1,0 +1,68 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module CoursesCurriculum__Level;
+
+struct t { {
+  id: string,
+  name: string,
+  number: int,
+  unlockOn: option<string>,
+}
+
+fn decode = json => {
+  open Json.Decode
+  {
+    id: json->field("id", string),
+    name: json->field("name", string),
+    number: json->field("number", int),
+    unlockOn: json->field("unlockOn", nullable(string))->Js.Null.toOption,
+  }
+}
+
+fn id = t => t.id
+fn name = t => t.name
+fn number = t => t.number
+fn unlockOn = t => t.unlockOn
+
+fn isUnlocked = t =>
+  switch t.unlockOn {
+  | Some(date) => date->DateFns.parseString->DateFns.isPast
+  | None => true
+  }
+
+fn isLocked = t => !(t->isUnlocked)
+
+fn sort = levels => levels->List.sort((x, y) => x.number - y.number)
+
+fn first = levels =>
+  switch levels->sort {
+  | list{} =>
+    Rollbar.error("Failed to find the first level from a course's levels.")
+    throw(Not_found)
+  | list{firstLevel, ..._rest} => firstLevel
+  }
+
+fn unlockDateString = t =>
+  switch t.unlockOn {
+  | None =>
+    Rollbar.error("unlockDateString was called for a CoursesCurriculum__Level without unlockOn")
+    ""
+  | Some(unlockOn) => unlockOn->DateFns.parseString->DateFns.format("MMM D")
+  }
+
+fn findByLevelNumber = (levels, levelNumber) =>
+  levels->List.find_opt(l => l.number == levelNumber)
+
+fn next = (levels, t) => t.number + 1->findByLevelNumber(levels)
+
+fn previous = (levels, t) => {
+  fn previousLevelNumber = t.number - 1
+
+  if previousLevelNumber == 0 {
+    None
+  } else {
+    previousLevelNumber->findByLevelNumber(levels)
+  }
+}
+

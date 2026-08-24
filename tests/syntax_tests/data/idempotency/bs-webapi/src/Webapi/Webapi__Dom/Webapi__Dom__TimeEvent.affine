@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Webapi__Dom__TimeEvent;
+
+struct t { Dom.timeEvent
+
+include Webapi__Dom__Event.Impl({
+  struct t { t
+})
+
+@new external make: string => t = "TimeEvent"
+@new external makeWithOptions: (string, {..}) => t = "TimeEvent"
+
+@get external detail: t => int = ""
+@get external view: t => Dom.window = "" /* technically returns a `WindowProxy` */
+

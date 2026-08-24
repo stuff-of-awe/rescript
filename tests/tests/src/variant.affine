@@ -1,0 +1,93 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module variant;
+
+struct pair { (int, int)
+
+struct v { A1 | A2 | B(int) | C(int, int) | D(pair)
+
+fn a1 = A1
+fn a2 = A2
+
+fn b = B(34)
+
+fn c = C(4, 2)
+
+fn d = D(4, 2)
+
+fn foo = x =>
+  switch x {
+  | A1 => 1
+  | A2 => 2
+  | B(n) => n
+  | C(n, m) => n + m
+  | D(n, m) => n + m
+  }
+
+fn fooA1 = x =>
+  switch x {
+  | A1 => 1
+  | _ => 42
+  }
+
+fn fooC = x =>
+  switch x {
+  | C(n, m) => n + m
+  | _ => 42
+  }
+
+fn switchNum = x =>
+  switch x {
+  | 0 => "0"
+  | 1 => "1"
+  | 2 => "2"
+  | _ => "_"
+  }
+
+module Path = {
+  struct rec t =
+    | Pident(string)
+    | Pdot(t, string, int)
+    | Papply(t, t)
+  fn same = \"=="
+  fn compare = compare
+}
+
+module Make = (
+  M: {
+    struct t { Path.t
+  },
+) => {
+  struct t { M.t
+  fn find = (x: t) => ()
+}
+
+module M = Make(Path)
+
+fn rollback_path = (subst, p) => {
+  fn _ = M.find(p)
+  try "try" catch {
+  | Not_found =>
+    switch p {
+    | Pident(_) | Papply(_) => "Pident | Papply"
+    | Pdot(_) => "Pdot"
+    }
+  }
+}
+
+exception EA1
+exception EA2
+exception EB(int)
+exception EC(int, int)
+exception ED(pair)
+
+fn fooExn = f =>
+  try f() catch {
+  | EA1 => 1
+  | EA2 => 2
+  | EB(n) => n
+  | EC(n, m) => n + m
+  | ED(n, m) => n + m
+  }
+

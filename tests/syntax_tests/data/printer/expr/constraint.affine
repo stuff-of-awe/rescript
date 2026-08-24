@@ -1,0 +1,15 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module constraint;
+
+fn x = (Numbers.ten: int)
+
+fn x = @attr (10: int)
+fn x = (@attr 10: int)
+
+fn x = (street["number"]: int)
+fn x = (streets[0]: int)
+
+fn x = (true ? 1 : 0: int)
+

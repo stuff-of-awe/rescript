@@ -1,0 +1,15 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Webapi__File;
+
+struct t
+
+@get external _struct: t => string = "struct"
+
+@get external name: t => string = "name"
+
+@get external size: t => float = "size"
+
+@get external preview: t => string = ""
+

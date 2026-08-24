@@ -1,0 +1,15 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module moduleTypeExtension;
+
+module struct A { %modTypeExtension
+
+module struct B { %mod.struct.extension
+
+module  struct C { %mod.struct.extension.with.args("argument")
+
+module struct D { %mod.struct.extension.with.args(x => f(x))
+
+
+

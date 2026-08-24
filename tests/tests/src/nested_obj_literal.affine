@@ -1,0 +1,16 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module nested_obj_literal;
+
+fn structural_obj = {"x": {"y": {"z": 3}}}
+/* compiler inferred struct :
+ val structural_obj : < x : < y : < z : int >  >  > [@obj] */
+
+struct x<'a> = {x: 'a}
+struct y<'a> = {y: 'a}
+struct z<'a> = {z: 'a}
+fn f_record = {x: {y: {z: 3}}}
+/* compiler inferred struct :
+ val f_record : int z y x */
+

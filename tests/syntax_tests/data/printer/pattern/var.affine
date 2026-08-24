@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module var;
+
+fn foo = 1 
+
+fn superLongIdentifierLongSoooooooooooooLooooooooooooooooooooooooooooooooooooooong = 1
+
+fn list = 3
+

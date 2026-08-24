@@ -1,0 +1,9 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module hash_utils;
+
+external seeded_hash_param: (int, int, int, 'a) => int = "%hash"
+
+fn hash = x => seeded_hash_param(10, 100, 0, x)
+

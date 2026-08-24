@@ -1,0 +1,69 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Eth;
+
+open Globals
+
+struct t { BN.t
+
+@deriving(jsConverter)
+struct ethUnit { [
+  | #wei
+  | #kwei
+  | #mwei
+  | #gwei
+  | #microether
+  | #milliether
+  | #ether
+  | #kether
+  | #mether
+  | #geher
+  | #tether
+]
+
+@module("web3-utils") external fromWei: (t, string) => string = "fromWei"
+@module("web3-utils") external toWei: (string, string) => string = "toWei"
+
+fn fromWeiEth: t => string = value => fromWei(value, ethUnitToJs(#ether))
+
+struct getUnit {
+  | Eth(ethUnit)
+  | Usd(float, int)
+
+fn getFloat = (value, unit) =>
+  switch unit {
+  | Eth(unit) => fromWei(value, unit->ethUnitToJs)->Js.Float.fromString
+  | Usd(conversion, _) => fromWei(value, #ether->ethUnitToJs)->Js.Float.fromString *. conversion
+  }
+fn get = (value, unit) =>
+  switch unit {
+  | Eth(unit) => fromWei(value, unit->ethUnitToJs)
+  | Usd(conversion, digits) =>
+    (fromWei(value, #ether->ethUnitToJs)->Js.Float.fromString *. conversion)
+      ->toFixedWithPrecisionNoTrailingZeros(~digits)
+  }
+
+fn make: string => option<t> = wei => {
+  fn result = Helper.isPositiveStringInteger(wei) ? Some(BN.new_(wei)) : None
+  result
+}
+fn makeWithDefault: (string, int) => t = (tokenId, default) =>
+  switch make(tokenId) {
+  | Some(wei) => wei
+  | None => default->Belt.Int.toString->BN.new_
+  }
+fn makeFromInt: int => t = tokenId => tokenId->Belt.Int.toString->BN.new_
+
+fn makeFromEthStr: string => option<t> = eth =>
+  Float.fromString(eth)->Belt.Option.flatMap(ethFloat => Some(
+    BN.new_(toWei(Belt.Float.toString(ethFloat), "ether")),
+  ))
+
+fn toFixedWithPrecisionNoTrailingZeros = (~digits=9, eth) =>
+  eth
+  ->fromWeiEth
+  ->Float.fromString
+  ->Option.getWithDefault(0.)
+  ->toFixedWithPrecisionNoTrailingZeros(~digits)
+

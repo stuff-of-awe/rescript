@@ -1,0 +1,38 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module wrong_name_component_prop;
+
+module SomeComplicatedModuleStructure = {
+  module NestedModuleHere = {
+    struct t { string
+  }
+}
+
+module Component = {
+  struct props<'name, 'second, 'third, 'fourth, 'fifth, 'sixth, 'seventh, 'eight, 'ninth> = {
+    name: 'name,
+    second: 'second,
+    third: 'third,
+    fourth: 'fourth,
+    fifth: 'fifth,
+    sixth: 'sixth,
+    seventh: 'seventh,
+    eight: 'eight,
+    ninth: 'ninth,
+  }
+  fn make = props => {
+    props.name ++
+    props.second ++
+    props.third ++
+    props.fourth ++
+    props.fifth ++
+    props.sixth ++
+    props.seventh ++
+    props.eight ++
+    props.ninth
+  }
+}
+
+fn dddd = Component.make({nonExistant: "hello"})
+

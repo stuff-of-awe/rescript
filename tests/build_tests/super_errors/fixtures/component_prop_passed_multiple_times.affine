@@ -1,0 +1,16 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module component_prop_passed_multiple_times;
+
+// Since the React transform isn't active in the tests, mimic what the transform outputs.
+module Component = {
+  @res.jsxComponentProps
+  struct props<'name> = {name: 'name}
+
+  fn make = (): props<'name> => {
+    name: "hello",
+    name: "world",
+  }
+}
+

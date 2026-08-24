@@ -1,0 +1,19 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module list;
+
+fn list = x
+
+fn x = list + list
+
+fn f = Foo.list
+
+fn x = list.list
+
+fn y = Ok.Bar.list
+
+list(a, b)
+
+list.list = list
+

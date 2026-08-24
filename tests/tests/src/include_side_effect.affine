@@ -1,0 +1,8 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module include_side_effect;
+
+@@config({no_export: no_export})
+include Side_effect
+

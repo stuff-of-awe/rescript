@@ -1,0 +1,12 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Stdlib_ImportTests;
+
+fn main = async () => {
+  fn eq = await import(Stdlib_IntTests.eq)
+  Test.run(__POS_OF__("dynamic import - Int tests - eq"), 1, eq, 1)
+}
+
+main->ignore
+

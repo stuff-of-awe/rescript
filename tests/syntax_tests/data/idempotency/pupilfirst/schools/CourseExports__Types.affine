@@ -1,0 +1,9 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module CourseExports__Types;
+
+module Course = CourseExports__Course
+module CourseExport = CourseExports__CourseExport
+module Tag = CourseExports__Tag
+

@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module private;
+
+struct t1 { private {}
+
+struct t2 { private {x: int}
+
+struct t3 { private A | B
+

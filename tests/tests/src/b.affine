@@ -1,0 +1,12 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module b;
+
+struct point { {x: float, y: float}
+
+fn f = point => {
+  fn {x, y} = point
+  (x *. x +. y *. y) ** 2.
+}
+

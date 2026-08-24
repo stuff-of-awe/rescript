@@ -1,0 +1,281 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module GenTypeCommon;
+
+/* **
+ * Copyright 2004-present Facebook. All Rights Reserved.
+ */
+
+module StringMap = Map.Make(String)
+module StringSet = Set.Make(String)
+
+module Config = Config_
+include Config
+
+fn logNotImplemented = x =>
+  if Debug.notImplemented.contents {
+    Log_.item("Not Implemented: %s\n", x)
+  }
+
+struct optional {
+  | Mandatory
+  | Optional
+
+struct mutable_ {
+  | Immutable
+  | Mutable
+
+struct labelJS {
+  | BoolLabel(bool)
+  | FloatLabel(string)
+  | IntLabel(string)
+  | StringLabel(string)
+
+fn labelJSToString = (~alwaysQuotes=false, labelJS) => {
+  fn addQuotes = x => alwaysQuotes ? x->EmitText.quotes : x
+  switch labelJS {
+  | BoolLabel(b) => b->string_of_bool->addQuotes
+  | FloatLabel(s) => s->addQuotes
+  | IntLabel(i) => i->addQuotes
+  | StringLabel(s) => s->EmitText.quotes
+  }
+}
+
+struct case { {
+  label: string,
+  labelJS: labelJS,
+}
+
+struct closedFlag {
+  | Open
+  | Closed
+
+struct rec struct_ =
+  | Array(struct_, mutable_)
+  | Function(function_)
+  | GroupOfLabeledArgs(fields)
+  | Ident(ident)
+  | Null(struct_)
+  | Nullable(struct_)
+  | Object(closedFlag, fields)
+  | Option(struct_)
+  | Promise(struct_)
+  | Record(fields)
+  | Tuple(list<struct_>)
+  | TypeVar(string)
+  | Variant(variant)
+and fields = list<field>
+and argType = {
+  aName: string,
+  aType: struct_,
+}
+and field = {
+  mutable_: mutable_,
+  nameJS: string,
+  nameRE: string,
+  optional: optional,
+  struct_: struct_,
+}
+and function_ = {
+  argTypes: list<argType>,
+  componentName: option<string>,
+  retType: struct_,
+  structVars: list<string>,
+  uncurried: bool,
+}
+and ident = {
+  builtin: bool,
+  name: string,
+  structArgs: list<struct_>,
+}
+and variant = {
+  hash: int,
+  noPayloads: list<case>,
+  payloads: list<(case, int, struct_)>,
+  polymorphic: bool,
+  unboxed: bool,
+}
+
+fn structIsObject = struct_ =>
+  switch struct_ {
+  | Array(_) => true
+  | Function(_) => false
+  | GroupOfLabeledArgs(_) => false
+  | Ident(_) => false
+  | Null(_) => false
+  | Nullable(_) => false
+  | Object(_) => true
+  | Option(_) => false
+  | Promise(_) => true
+  | Record(_) => true
+  | Tuple(_) => true
+  | TypeVar(_) => false
+  | Variant(_) => false
+  }
+
+struct label {
+  | Nolabel
+  | Label(string)
+  | OptLabel(string)
+
+struct rec dep =
+  | External(string)
+  | Internal(ResolvedName.t)
+  | Dot(dep, string)
+
+module ScopedPackage = {
+  // Taken from ext_namespace.ml in bukclescript
+  fn namespace_of_package_name = (s: string): string => {
+    fn len = String.length(s)
+    fn buf = Buffer.create(len)
+    fn add = (capital, ch) =>
+      Buffer.add_char(
+        buf,
+        if capital {
+          Char.uppercase_ascii(ch)
+        } else {
+          ch
+        },
+      )
+    fn rec aux = (capital, off, len) =>
+      if off >= len {
+        ()
+      } else {
+        fn ch = String.unsafe_get(s, off)
+        switch ch {
+        | 'a' .. 'z'
+        | 'A' .. 'Z'
+        | '0' .. '9' =>
+          add(capital, ch)
+          aux(false, off + 1, len)
+        | '/'
+        | '-' =>
+          aux(true, off + 1, len)
+        | _ => aux(capital, off + 1, len)
+        }
+      }
+
+    aux(true, 0, len)
+    Buffer.contents(buf)
+  }
+
+  // @demo/some-library -> DemoSomelibrary
+  fn packageNameToGeneratedModuleName = packageName =>
+    if String.contains(packageName, '/') {
+      Some(packageName->namespace_of_package_name)
+    } else {
+      None
+    }
+
+  fn isGeneratedModule = (id, ~config) =>
+    config.bsDependencies->List.exists(packageName =>
+      packageName->packageNameToGeneratedModuleName == Some(id->Ident.name)
+    )
+
+  // (Common, DemoSomelibrary) -> Common-DemoSomelibrary
+  fn addGeneratedModule = (s, ~generatedModule) => s ++ ("-" ++ Ident.name(generatedModule))
+
+  // Common-DemoSomelibrary -> Common
+  fn removeGeneratedModule = s =>
+    switch s->String.split_on_char('-') {
+    | list{name, _scope} => name
+    | _ => s
+    }
+}
+
+fn rec depToString = dep =>
+  switch dep {
+  | External(name) => name->ScopedPackage.removeGeneratedModule
+  | Internal(resolvedName) => resolvedName->ResolvedName.toString
+  | Dot(d, s) => depToString(d) ++ ("_" ++ s)
+  }
+
+fn rec depToResolvedName = (dep: dep) =>
+  switch dep {
+  | External(name) => name->ResolvedName.fromString
+  | Internal(resolvedName) => resolvedName
+  | Dot(p, s) => ResolvedName.dot(s, p->depToResolvedName)
+  }
+
+fn createVariant = (~noPayloads, ~payloads, ~polymorphic) => {
+  fn hash =
+    noPayloads->List.map(case => (case.label, case.labelJS))->Array.of_list->Hashtbl.hash
+
+  fn unboxed = payloads == list{}
+  Variant({
+    hash: hash,
+    noPayloads: noPayloads,
+    payloads: payloads,
+    polymorphic: polymorphic,
+    unboxed: unboxed,
+  })
+}
+
+fn variantTable = (hash, ~toJS) => (toJS ? "$$toJS" : "$$toRE") ++ string_of_int(hash)
+
+fn ident = (~builtin=true, ~structArgs=list{}, name) => Ident({
+  builtin: builtin,
+  name: name,
+  structArgs: structArgs,
+})
+
+fn mixedOrUnknown = (~config) =>
+  ident(
+    switch config.language {
+    | Flow => "mixed"
+    | TypeScript
+    | Unstructd => "unknown"
+    },
+  )
+
+fn booleanT = ident("boolean")
+fn dateT = ident("Date")
+fn numberT = ident("number")
+fn stringT = ident("string")
+fn unitT = ident("void")
+fn int64T = Tuple(list{numberT, numberT})
+
+module NodeFilename = {
+  include Filename
+
+  /* Force "/" separator. */
+  fn dirSep = "/"
+
+  module Path: {
+    struct t
+    fn normalize: string => t
+    fn concat: (t, string) => t
+    fn toString: t => string
+  } = {
+    struct t { string
+
+    fn normalize = (path): t =>
+      switch Sys.os_struct {
+      | "Win32" => path->Str.split(Str.regexp("\\"))->String.concat(dirSep)
+      | _ => path
+      }
+
+    fn toString = path => path
+    fn length = path => String.length(path)
+
+    fn concat = (dirname, filename) => {
+      fn isDirSep = (s, i) => {
+        fn c = String.get(s, i)
+        c == '/' || (c == '\\' || c == ':')
+      }
+      fn l = length(dirname)
+      if l == 0 || isDirSep(dirname, l - 1) {
+        dirname ++ filename
+      } else {
+        dirname ++ (dirSep ++ filename)
+      }
+    }
+  }
+
+  fn concat = (dirname: string, filename) => {
+    open Path
+    Path.concat(normalize(dirname), filename)->toString
+  }
+}
+

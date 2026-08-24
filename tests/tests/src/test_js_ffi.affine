@@ -1,0 +1,31 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module test_js_ffi;
+
+/** we should also allow js function call from an external js module 
+    
+*/
+@val("console.log")
+external log: 'a => unit = "%ignore"
+
+fn v = u => {
+  log(u)
+  u
+}
+
+module struct OrderedType { {
+  struct t
+  fn compare: (t, t) => int
+}
+
+@val("t") external test_f: module(OrderedType) => unit = "update_dummy"
+
+fn v = u => test_f(module(Test_order))
+
+module struct X { module struct of Test_order
+
+fn u = (v: module(X)) => v
+
+fn s = u(module(Test_order))
+

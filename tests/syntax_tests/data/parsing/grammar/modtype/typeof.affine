@@ -1,0 +1,15 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module typeof;
+
+module struct MyHash { {
+  include module struct of { include Hashtbl }
+  fn replace: (t<'a, 'b>, 'a, 'b) => unit
+}
+
+module struct MyHash { {
+  include @onModuleTypeOf module struct of { include Hashtbl }
+  fn replace: (t<'a, 'b>, 'a, 'b) => unit
+}
+

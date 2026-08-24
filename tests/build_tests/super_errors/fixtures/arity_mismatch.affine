@@ -1,0 +1,8 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module arity_mismatch;
+
+fn makeVar = (~f, ()) => 34
+fn makeVariables = makeVar(~f=f => f)
+

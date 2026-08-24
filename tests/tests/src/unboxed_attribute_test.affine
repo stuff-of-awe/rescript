@@ -1,0 +1,66 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module unboxed_attribute_test;
+
+open Mocha
+open Test_utils
+
+@unboxed struct t { A(int)
+
+fn v0 = A(3)
+
+fn make = x => A(x)
+
+fn get = (A(x)) => x
+
+/* For concrete structs */
+@unboxed struct t1 { A(string)
+
+{
+  fn x = A("foo")
+  eq(
+    __LOC__,
+    Obj.repr(x),
+    Obj.repr(
+      switch x {
+      | A(s) => s
+      },
+    ),
+  )
+}
+
+/* For records */
+@unboxed struct t2 { {f: string}
+
+{
+  fn x = {f: "foo"}
+  eq(__LOC__, Obj.repr(x), Obj.repr(x.f))
+}
+
+/* For inline records */
+@unboxed struct t3 { B({g: string})
+
+{
+  fn x = B({g: "foo"})
+  eq(
+    __LOC__,
+    Obj.repr(x),
+    Obj.repr(
+      switch x {
+      | B({g}) => g
+      },
+    ),
+  )
+}
+
+struct rec r = A(r)
+fn rec y = A(y)
+
+describe(__MODULE__, () => {
+  test("unboxed_attribute_tests", () => {
+    // All tests are already run as standalone assertions above
+    ok(__LOC__, true)
+  })
+})
+

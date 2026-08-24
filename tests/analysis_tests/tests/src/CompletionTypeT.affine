@@ -1,0 +1,15 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module CompletionTypeT;
+
+fn date = Some(Date.make())
+
+struct withDate { {date: Date.t}
+
+// fn x = switch date { | }
+//                        ^com
+
+// fn x: withDate = {date: }
+//                         ^com
+

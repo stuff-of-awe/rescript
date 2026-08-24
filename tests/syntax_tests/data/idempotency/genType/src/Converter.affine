@@ -1,0 +1,742 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Converter;
+
+open GenTypeCommon
+
+struct rec t =
+  | ArrayC(t)
+  | CircularC(string, t)
+  | FunctionC(functionC)
+  | IdentC
+  | NullableC(t)
+  | ObjectC(fieldsC)
+  | OptionC(t)
+  | PromiseC(t)
+  | RecordC(fieldsC)
+  | TupleC(list<t>)
+  | VariantC(variantC)
+and groupedArgConverter =
+  | ArgConverter(t)
+  | GroupConverter(list<(string, optional, t)>)
+and fieldC = {
+  lblJS: string,
+  lblRE: string,
+  c: t,
+}
+and fieldsC = list<fieldC>
+and functionC = {
+  argConverters: list<groupedArgConverter>,
+  componentName: option<string>,
+  isHook: bool,
+  retConverter: t,
+  structVars: list<string>,
+  uncurried: bool,
+}
+and variantC = {
+  hash: int,
+  noPayloads: list<case>,
+  withPayload: list<(case, int, t)>,
+  polymorphic: bool,
+  unboxed: bool,
+}
+
+fn rec toString = converter =>
+  switch converter {
+  | ArrayC(c) => "array(" ++ (toString(c) ++ ")")
+
+  | CircularC(s, c) => "circular(" ++ (s ++ (" " ++ (toString(c) ++ ")")))
+
+  | FunctionC({argConverters, retConverter, uncurried}) =>
+    "fn" ++
+    ((uncurried ? "Uncurried" : "") ++
+    ("(" ++
+    ((argConverters
+    ->List.map(groupedArgConverter =>
+      switch groupedArgConverter {
+      | ArgConverter(conv) => "(" ++ ("_" ++ (":" ++ (toString(conv) ++ ")")))
+      | GroupConverter(groupConverters) =>
+        "{|" ++
+        ((groupConverters
+        ->List.map(((s, optional, argConverter)) =>
+          s ++ ((optional == Optional ? "?" : "") ++ (":" ++ toString(argConverter)))
+        )
+        ->String.concat(", ")) ++
+        "|}")
+      }
+    )
+    ->String.concat(", ")) ++
+    (" -> " ++ (toString(retConverter) ++ ")")))))
+
+  | IdentC => "id"
+
+  | NullableC(c) => "nullable(" ++ (toString(c) ++ ")")
+
+  | ObjectC(fieldsC)
+  | RecordC(fieldsC) =>
+    fn dot = switch converter {
+    | ObjectC(_) => ". "
+    | _ => ""
+    }
+    "{" ++
+    (dot ++
+    ((fieldsC
+    ->List.map(({lblJS, lblRE, c}) =>
+      (lblJS == lblRE ? lblJS : "(" ++ (lblJS ++ ("/" ++ (lblRE ++ ")")))) ++
+      (":" ++
+      (c->toString))
+    )
+    ->String.concat(", ")) ++ "}"))
+
+  | OptionC(c) => "option(" ++ (toString(c) ++ ")")
+  | PromiseC(c) => "promise(" ++ (toString(c) ++ ")")
+  | TupleC(innerTypesC) =>
+    "[" ++ ((innerTypesC->List.map(toString)->String.concat(", ")) ++ "]")
+
+  | VariantC({noPayloads, withPayload}) =>
+    "variant(" ++
+    ((\"@"(
+      noPayloads->List.map(case => case.labelJS->labelJSToString),
+      withPayload->List.map(((case, numArgs, c)) =>
+        (case.labelJS->labelJSToString) ++
+          (":" ++
+          (string_of_int(numArgs) ++ (":" ++ (c->toString))))
+      ),
+    )->String.concat(", ")) ++
+    ")")
+  }
+
+fn structGetConverterNormalized = (~config, ~inline, ~lookupId, ~structNameIsInterface, struct0) => {
+  fn circular = ref("")
+  fn expandOneLevel = struct_ =>
+    switch struct_ {
+    | Ident({builtin: false, name}) =>
+      switch name->lookupId {
+      | (t: CodeItem.exportTypeItem) => t.struct_
+      | exception Not_found => struct_
+      }
+    | _ => struct_
+    }
+  fn rec visit = (~visited: StringSet.t, struct_) => {
+    fn normalized_ = struct_
+    switch struct_ {
+    | Array(t, mutable_) =>
+      fn (tConverter, tNormalized) = t->visit(~visited)
+      (ArrayC(tConverter), Array(tNormalized, mutable_))
+
+    | Function({argTypes, componentName, retType, structVars, uncurried} as function_) =>
+      fn argConverted = argTypes->List.map(argTypeToGroupedArgConverter(~visited))
+      fn argConverters = argConverted->List.map(fst)
+      fn (retConverter, retNormalized) = retType->visit(~visited)
+      fn isHook = switch argTypes {
+      | list{{aType: Object(_)}} => retType->EmitType.isTypeReactElement(~config)
+      | _ => false
+      }
+      (
+        FunctionC({
+          argConverters: argConverters,
+          componentName: componentName,
+          isHook: isHook,
+          retConverter: retConverter,
+          structVars: structVars,
+          uncurried: uncurried,
+        }),
+        Function({
+          ...function_,
+          argTypes: argConverted->List.map(snd),
+          retType: retNormalized,
+        }),
+      )
+
+    | GroupOfLabeledArgs(_) => /* This case should only fire from withing a function */
+      (IdentC, normalized_)
+
+    | Ident({builtin: true}) => (IdentC, normalized_)
+
+    | Ident({builtin: false, name, structArgs}) =>
+      if visited->StringSet.mem(name) {
+        circular := name
+        (IdentC, normalized_)
+      } else {
+        fn visited = visited->StringSet.add(name)
+        switch name->lookupId {
+        | {annotation: GenTypeOpaque} => (IdentC, normalized_)
+        | {annotation: NoGenType} => (IdentC, normalized_)
+        | {structVars, struct_} =>
+          fn pairs = try List.combine(structVars, structArgs) catch {
+          | Invalid_argument(_) => list{}
+          }
+
+          fn f = structVar =>
+            switch pairs->List.find(((structVar1, _)) => structVar == structVar1) {
+            | (_, structArgument) => Some(structArgument)
+            | exception Not_found => None
+            }
+          fn (converter, inlined) = struct_->TypeVars.substitute(~f)->visit(~visited)
+          (converter, inline ? inlined : normalized_)
+        | exception Not_found =>
+          if inline {
+            fn structArgs = structArgs->List.map(t => t->visit(~visited)->snd)
+            (IdentC, Ident({builtin: false, name: name, structArgs: structArgs}))
+          } else {
+            (IdentC, normalized_)
+          }
+        }
+      }
+
+    | Null(t) =>
+      fn (tConverter, tNormalized) = t->visit(~visited)
+      (NullableC(tConverter), Null(tNormalized))
+
+    | Nullable(t) =>
+      fn (tConverter, tNormalized) = t->visit(~visited)
+      (NullableC(tConverter), Nullable(tNormalized))
+
+    /* | Object(closedFlag, fields) => */
+    /* fn fieldsConverted = */
+    /* fields */
+    /*->List.map(({struct_} as field) => */
+    /* (field, struct_->visit(~visited)) */
+    /* ); */
+    /* ( */
+    /* ObjectC( */
+    /* fieldsConverted */
+    /*->List.map((({nameJS, nameRE, optional}, (converter, _))) => */
+    /* { */
+    /* lblJS: nameJS, */
+    /* lblRE: nameRE, */
+    /* c: optional == Mandatory ? converter : OptionC(converter), */
+    /* } */
+    /* ), */
+    /* ), */
+    /* Object( */
+    /* closedFlag, */
+    /* fieldsConverted */
+    /*->List.map(((field, (_, tNormalized))) => */
+    /* {...field, struct_: tNormalized} */
+    /* ), */
+    /* ), */
+    /* ); */
+
+    | Option(t) =>
+      fn (tConverter, tNormalized) = t->visit(~visited)
+      (OptionC(tConverter), Option(tNormalized))
+
+    | Promise(t) =>
+      fn (tConverter, tNormalized) = t->visit(~visited)
+      (PromiseC(tConverter), Promise(tNormalized))
+
+    | Record(fields) =>
+      fn fieldsConverted =
+        fields->List.map(({struct_} as field) => (field, struct_->visit(~visited)))
+    /* ( */
+    /* RecordC( */
+    /* fieldsConverted */
+    /*->List.map((({nameJS, nameRE, optional}, (converter, _))) => */
+    /* { */
+    /* lblJS: nameJS, */
+    /* lblRE: nameRE, */
+    /* c: optional == Mandatory ? converter : OptionC(converter), */
+    /* } */
+    /* ), */
+    /* ), */
+    /* Record( */
+    /* fieldsConverted */
+    /*->List.map(((field, (_, tNormalized))) => */
+    /* {...field, struct_: tNormalized} */
+    /* ), */
+    /* ), */
+    /* ); */
+
+    | Tuple(innerTypes) =>
+      fn (innerConversions, normalizedList) = innerTypes->List.map(visit(~visited))->List.split
+      (TupleC(innerConversions), Tuple(normalizedList))
+
+    | TypeVar(_) => (IdentC, normalized_)
+
+    | Variant(variant) =>
+      fn (withPayload, normalized, unboxed) = switch variant.payloads->List.map(((
+        case,
+        numArgs,
+        t,
+      )) => (case, numArgs, t->visit(~visited))) {
+      | list{} => (list{}, normalized_, variant.unboxed)
+      | list{(case, numArgs, (converter, tNormalized))} =>
+        fn unboxed = tNormalized->expandOneLevel->structIsObject
+        fn normalized = Variant({
+          ...variant,
+          payloads: list{(case, numArgs, tNormalized)},
+          unboxed: unboxed ? true : variant.unboxed,
+        })
+        (list{(case, numArgs, converter)}, normalized, unboxed)
+      | list{_, _, ..._} as withPayloadConverted =>
+        fn withPayloadNormalized =
+          withPayloadConverted->List.map(((case, numArgs, (_, tNormalized))) => (
+            case,
+            numArgs,
+            tNormalized,
+          ))
+        fn normalized = Variant({...variant, payloads: withPayloadNormalized})
+        (
+          withPayloadConverted->List.map(((case, numArgs, (converter, _))) => (
+            case,
+            numArgs,
+            converter,
+          )),
+          normalized,
+          variant.unboxed,
+        )
+      }
+      fn converter = VariantC({
+        hash: variant.hash,
+        noPayloads: variant.noPayloads,
+        withPayload: withPayload,
+        polymorphic: variant.polymorphic,
+        unboxed: unboxed,
+      })
+      (converter, normalized)
+    }
+  }
+  and argTypeToGroupedArgConverter = (~visited, {aName, aType}) =>
+    switch aType {
+    | GroupOfLabeledArgs(fields) =>
+      fn fieldsConverted =
+        fields->List.map(({struct_} as field) => (field, struct_->visit(~visited)))
+      fn tNormalized = GroupOfLabeledArgs(
+        fieldsConverted->List.map(((field, (_, t))) => {...field, struct_: t}),
+      )
+      fn converter = GroupConverter(
+        fieldsConverted->List.map((({nameJS, optional}, (converter, _))) => (
+          nameJS,
+          optional,
+          converter,
+        )),
+      )
+      (converter, {aName: aName, aType: tNormalized})
+    | _ =>
+      fn (converter, tNormalized) = aType->visit(~visited)
+      fn converter = ArgConverter(converter)
+      (converter, {aName: aName, aType: tNormalized})
+    }
+
+  fn (converter, normalized) = struct0->visit(~visited=StringSet.empty)
+  fn finalConverter = circular.contents != "" ? CircularC(circular.contents, converter) : converter
+  if Debug.converter.contents {
+    Log_.item(
+      "Converter struct0:%s converter:%s\n",
+      struct0->EmitType.structToString(~config, ~structNameIsInterface),
+      finalConverter->toString,
+    )
+  }
+  (finalConverter, normalized)
+}
+
+fn structGetConverter = (~config, ~lookupId, ~structNameIsInterface, struct_) =>
+  struct_
+  ->structGetConverterNormalized(~config, ~inline=false, ~lookupId, ~structNameIsInterface)
+  ->fst
+
+fn structGetNormalized = (~config, ~inline, ~lookupId, ~structNameIsInterface, struct_) =>
+  struct_->structGetConverterNormalized(~config, ~inline, ~lookupId, ~structNameIsInterface)->snd
+
+fn rec converterIsIdentity = (~toJS, converter) =>
+  switch converter {
+  | ArrayC(c) => c->converterIsIdentity(~toJS)
+
+  | CircularC(_, c) => c->converterIsIdentity(~toJS)
+
+  | FunctionC({argConverters, retConverter, uncurried}) =>
+    retConverter->converterIsIdentity(~toJS) &&
+      ((!toJS || (uncurried || argConverters->List.length <= 1)) &&
+      argConverters->List.for_all(groupedArgConverter =>
+        switch groupedArgConverter {
+        | ArgConverter(argConverter) => argConverter->converterIsIdentity(~toJS=!toJS)
+        | GroupConverter(_) => false
+        }
+      ))
+
+  | IdentC => true
+
+  | NullableC(c) => c->converterIsIdentity(~toJS)
+
+  | ObjectC(fieldsC) =>
+    fieldsC->List.for_all(({lblJS, lblRE, c}) =>
+      lblJS == lblRE &&
+        switch c {
+        | OptionC(c1) => c1->converterIsIdentity(~toJS)
+        | _ => c->converterIsIdentity(~toJS)
+        }
+    )
+
+  | OptionC(c) =>
+    if toJS {
+      c->converterIsIdentity(~toJS)
+    } else {
+      false
+    }
+
+  | PromiseC(c) => c->converterIsIdentity(~toJS)
+
+  | RecordC(_) => false
+
+  | TupleC(innerTypesC) => innerTypesC->List.for_all(converterIsIdentity(~toJS))
+
+  | VariantC(_) => false
+  }
+
+fn rec apply = (~config, ~converter, ~indent, ~nameGen, ~toJS, ~variantTables, value) =>
+  switch converter {
+  | _ if converter->converterIsIdentity(~toJS) => value
+
+  | ArrayC(c) =>
+    fn x = "ArrayItem"->EmitText.name(~nameGen)
+    value ++
+    (".map(function _element(" ++
+    ((x->EmitType.ofTypeAny(~config)) ++
+      (") { return " ++
+      ((x->apply(~config, ~converter=c, ~indent, ~nameGen, ~toJS, ~variantTables)) ++ "})"))))
+
+  | CircularC(s, c) =>
+    value
+    ->EmitText.addComment(
+      ~comment="WARNING: circular struct " ++ (s ++ ". Only shallow converter applied."),
+    )
+    ->apply(~config, ~converter=c, ~indent, ~nameGen, ~toJS, ~variantTables)
+
+  | FunctionC({argConverters, componentName, isHook, retConverter, structVars, uncurried}) =>
+    fn resultName = EmitText.resultName(~nameGen)
+    fn indent1 = indent->Indent.more
+    fn indent2 = indent1->Indent.more
+
+    fn mkReturn = x =>
+      "const " ++
+      (resultName ++
+      (" = " ++
+      (x ++
+      (";" ++
+      (Indent.break(~indent=indent1) ++
+      ("return " ++
+      (resultName->apply(
+        ~config,
+        ~converter=retConverter,
+        ~indent=indent2,
+        ~nameGen,
+        ~toJS,
+        ~variantTables,
+      ))))))))
+
+    fn convertArg = (i, groupedArgConverter) =>
+      switch groupedArgConverter {
+      | ArgConverter(argConverter) =>
+        fn varName = i + 1->EmitText.argi(~nameGen)
+        fn notToJS = !toJS
+        (
+          list{varName},
+          list{
+            varName->apply(
+              ~config,
+              ~converter=argConverter,
+              ~indent=indent2,
+              ~nameGen,
+              ~toJS=notToJS,
+              ~variantTables,
+            ),
+          },
+        )
+      | GroupConverter(groupConverters) =>
+        fn notToJS = !toJS
+        if toJS {
+          fn varName = i + 1->EmitText.argi(~nameGen)
+          (
+            list{varName},
+            groupConverters->List.map(((label, optional, argConverter)) =>
+              varName
+              ->EmitText.fieldAccess(~label)
+              ->apply(
+                ~config,
+                ~converter=optional == Optional && !(argConverter->converterIsIdentity(~toJS))
+                  ? OptionC(argConverter)
+                  : argConverter,
+                ~indent=indent2,
+                ~nameGen,
+                ~toJS=notToJS,
+                ~variantTables,
+              )
+            ),
+          )
+        } else {
+          fn varNames =
+            groupConverters->List.map(((s, _optional, _argConverter)) =>
+              s->EmitText.arg(~nameGen)
+            )
+
+          fn varNamesArr = varNames->Array.of_list
+          fn fieldValues =
+            groupConverters
+            ->List.mapi((i, (s, _optional, argConverter)) =>
+              s ++
+              (":" ++
+              (varNamesArr[i]->apply(
+                ~config,
+                ~converter=argConverter,
+                ~indent=indent2,
+                ~nameGen,
+                ~toJS=notToJS,
+                ~variantTables,
+              )))
+            )
+            ->String.concat(", ")
+          (varNames, list{"{" ++ (fieldValues ++ "}")})
+        }
+      }
+
+    fn mkBody = bodyArgs => {
+      fn useCurry = !uncurried && (toJS && List.length(bodyArgs) > 1)
+      config.emitImportCurry = config.emitImportCurry || useCurry
+      fn functionName = isHook ? "React.createElement" : value
+      if isHook {
+        config.emitImportReact = true
+      }
+      fn (declareProps, args) = switch bodyArgs {
+      | list{props} if isHook =>
+        fn propsName = "$props"->EmitText.name(~nameGen)
+        (
+          Indent.break(~indent=indent1) ++ ("const " ++ (propsName ++ (" = " ++ (props ++ ";")))),
+          list{value, propsName},
+        )
+
+      | _ => ("", bodyArgs)
+      }
+
+      declareProps ++
+      (Indent.break(~indent=indent1) ++
+      (functionName->EmitText.funCall(~args, ~useCurry)->mkReturn))
+    }
+
+    fn convertedArgs = argConverters->List.mapi(convertArg)
+    fn args = convertedArgs->List.map(fst)->List.concat
+    fn funParams = args->List.map(v => v->EmitType.ofTypeAny(~config))
+    fn bodyArgs = convertedArgs->List.map(snd)->List.concat
+    EmitText.funDef(
+      ~bodyArgs,
+      ~functionName=componentName,
+      ~funParams,
+      ~indent,
+      ~mkBody,
+      ~structVars=switch config.language {
+      | Flow
+      | TypeScript => structVars
+      | Unstructd => list{}
+      },
+    )
+
+  | IdentC => value
+
+  | NullableC(c) =>
+    EmitText.parens(list{
+      value ++
+      (" == null ? " ++
+      (value ++
+      (" : " ++
+      (value->apply(~config, ~converter=c, ~indent, ~nameGen, ~toJS, ~variantTables))))),
+    })
+
+  | ObjectC(fieldsC) =>
+    fn simplifyFieldConverted = fieldConverter =>
+      switch fieldConverter {
+      | OptionC(converter1) if converter1->converterIsIdentity(~toJS) => IdentC
+      | _ => fieldConverter
+      }
+    fn fieldValues =
+      fieldsC
+      ->List.map(({lblJS, lblRE, c: fieldConverter}) =>
+        (toJS ? lblJS : lblRE) ++
+        (":" ++
+        (value
+        ->EmitText.fieldAccess(~label=toJS ? lblRE : lblJS)
+        ->apply(
+          ~config,
+          ~converter=fieldConverter->simplifyFieldConverted,
+          ~indent,
+          ~nameGen,
+          ~toJS,
+          ~variantTables,
+        )))
+      )
+      ->String.concat(", ")
+    "{" ++ (fieldValues ++ "}")
+
+  | OptionC(c) =>
+    if toJS {
+      EmitText.parens(list{
+        value ++
+        (" == null ? " ++
+        (value ++
+        (" : " ++
+        (value->apply(~config, ~converter=c, ~indent, ~nameGen, ~toJS, ~variantTables))))),
+      })
+    } else {
+      EmitText.parens(list{
+        value ++
+        (" == null ? undefined : " ++
+        (value->apply(~config, ~converter=c, ~indent, ~nameGen, ~toJS, ~variantTables))),
+      })
+    }
+
+  | PromiseC(c) =>
+    fn x = "$promise"->EmitText.name(~nameGen)
+    value ++
+    (".then(function _element(" ++
+    ((x->EmitType.ofTypeAny(~config)) ++
+      (") { return " ++
+      ((x->apply(~config, ~converter=c, ~indent, ~nameGen, ~toJS, ~variantTables)) ++ "})"))))
+
+  | RecordC(fieldsC) =>
+    fn simplifyFieldConverted = fieldConverter =>
+      switch fieldConverter {
+      | OptionC(converter1) if converter1->converterIsIdentity(~toJS) => IdentC
+      | _ => fieldConverter
+      }
+    if toJS {
+      fn fieldValues =
+        fieldsC
+        ->List.mapi((index, {lblJS, c: fieldConverter}) =>
+          lblJS ++
+          (":" ++
+          (value
+          ->EmitText.arrayAccess(~index)
+          ->apply(
+            ~config,
+            ~converter=fieldConverter->simplifyFieldConverted,
+            ~indent,
+            ~nameGen,
+            ~toJS,
+            ~variantTables,
+          )))
+        )
+        ->String.concat(", ")
+      fieldsC == list{} && config.language == Flow
+        ? "Object.freeze({})"
+        : "{" ++ (fieldValues ++ "}")
+    } else {
+      fn fieldValues =
+        fieldsC
+        ->List.map(({lblJS, c: fieldConverter}) =>
+          value
+          ->EmitText.fieldAccess(~label=lblJS)
+          ->apply(
+            ~config,
+            ~converter=fieldConverter->simplifyFieldConverted,
+            ~indent,
+            ~nameGen,
+            ~toJS,
+            ~variantTables,
+          )
+        )
+        ->String.concat(", ")
+      "[" ++ (fieldValues ++ "]")
+    }
+  | TupleC(innerTypesC) =>
+    "[" ++
+    ((innerTypesC
+    ->List.mapi((index, c) =>
+      value
+      ->EmitText.arrayAccess(~index)
+      ->apply(~config, ~converter=c, ~indent, ~nameGen, ~toJS, ~variantTables)
+    )
+    ->String.concat(", ")) ++
+    "]")
+
+  | VariantC({noPayloads: list{case}, withPayload: list{}, polymorphic}) =>
+    toJS ? case.labelJS->labelJSToString : case.label->Runtime.emitVariantLabel(~polymorphic)
+
+  | VariantC(variantC) =>
+    if variantC.noPayloads != list{} {
+      Hashtbl.replace(variantTables, (variantC.hash, toJS), variantC)
+    }
+    fn convertToString =
+      !toJS &&
+      variantC.noPayloads->List.exists(({labelJS}) =>
+        labelJS == BoolLabel(true) || labelJS == BoolLabel(false)
+      )
+        ? ".toString()"
+        : ""
+    fn table = variantC.hash->variantTable(~toJS)
+    fn accessTable = v => table ++ EmitText.array(list{v ++ convertToString})
+    switch variantC.withPayload {
+    | list{} => value->accessTable
+
+    | list{(case, numArgs, objConverter)} if variantC.unboxed =>
+      fn casesWithPayload = (~indent) =>
+        if toJS {
+          value
+          ->Runtime.emitVariantGetPayload(~numArgs, ~polymorphic=variantC.polymorphic)
+          ->apply(~config, ~converter=objConverter, ~indent, ~nameGen, ~toJS, ~variantTables)
+        } else {
+          value
+          ->apply(~config, ~converter=objConverter, ~indent, ~nameGen, ~toJS, ~variantTables)
+          ->Runtime.emitVariantWithPayload(
+            ~config,
+            ~label=case.label,
+            ~numArgs,
+            ~polymorphic=variantC.polymorphic,
+          )
+        }
+      variantC.noPayloads == list{}
+        ? casesWithPayload(~indent)
+        : EmitText.ifThenElse(
+            ~indent,
+            (~indent as _) => value->EmitText.structOfObject,
+            casesWithPayload,
+            (~indent as _) => value->accessTable,
+          )
+
+    | list{_, ..._} =>
+      fn convertCaseWithPayload = (~indent, ~numArgs, ~objConverter, case) =>
+        value
+        ->(toJS
+          ? Runtime.emitVariantGetPayload(~numArgs, ~polymorphic=variantC.polymorphic)
+          : Runtime.emitJSVariantGetPayload)
+        ->apply(~config, ~converter=objConverter, ~indent, ~nameGen, ~toJS, ~variantTables)
+        ->(
+          toJS
+            ? Runtime.emitJSVariantWithPayload(~label=case.labelJS->labelJSToString)
+            : Runtime.emitVariantWithPayload(
+                ~config,
+                ~label=case.label,
+                ~numArgs,
+                ~polymorphic=variantC.polymorphic,
+              )
+        )
+      fn switchCases = (~indent) =>
+        variantC.withPayload->List.map(((case, numArgs, objConverter)) => (
+          toJS
+            ? case.label->Runtime.emitVariantLabel(~polymorphic=variantC.polymorphic)
+            : case.labelJS->labelJSToString,
+          case->convertCaseWithPayload(~indent, ~numArgs, ~objConverter),
+        ))
+      fn casesWithPayload = (~indent) =>
+        value
+        ->{
+          open Runtime
+          toJS ? emitVariantGetLabel(~polymorphic=variantC.polymorphic) : emitJSVariantGetLabel
+        }
+        ->EmitText.\"switch"(~indent, ~cases=switchCases(~indent))
+      variantC.noPayloads == list{}
+        ? casesWithPayload(~indent)
+        : EmitText.ifThenElse(
+            ~indent,
+            (~indent as _) => value->EmitText.structOfObject,
+            casesWithPayload,
+            (~indent as _) => value->accessTable,
+          )
+    }
+  }
+
+fn toJS = (~config, ~converter, ~indent, ~nameGen, ~variantTables, value) =>
+  value->apply(~config, ~converter, ~indent, ~nameGen, ~variantTables, ~toJS=true)
+
+fn toReason = (~config, ~converter, ~indent, ~nameGen, ~variantTables, value) =>
+  value->apply(~config, ~converter, ~indent, ~nameGen, ~toJS=false, ~variantTables)
+

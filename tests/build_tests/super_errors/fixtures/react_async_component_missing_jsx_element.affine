@@ -1,0 +1,10 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module react_async_component_missing_jsx_element;
+
+@@jsxConfig({version: 4, module_: "Jsx"})
+
+@react.component
+fn make = async () => 1
+

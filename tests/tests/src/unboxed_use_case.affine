@@ -1,0 +1,61 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module unboxed_use_case;
+
+@unboxed struct r { {f: 'a. 'a => 'a}
+
+fn map_pair = (r, (p1, p2)) => (r.f(p1), r.f(p2))
+
+fn u = {f: x => x}
+
+fn sample = map_pair(u, (3, true))
+
+struct para<_> = C
+@unboxed struct rec t = H(para<_>): t
+
+@unboxed struct rec any = Any('a): any
+
+fn hi = [Any(3), Any(2), Any("x")]
+
+fn dump = (any: any) =>
+  switch any {
+  | Any(v) => Console.log(v)
+  }
+
+fn () = {
+  dump(Any(3))
+  dump(Any("x"))
+}
+
+/* https://inbox.ocaml.org/caml-list/CAAxsn=HhhmAAYfSCLzWgMW0Q-duTZNQBLQYDx8yETwWTjm16tw@mail.gmail.com/t/#u */
+struct rec t3<'a, 'b> = [
+  | #A(t3_aux<int, string>)
+  | #B
+]
+@unboxed and t3_aux<'a, 'b> = {field: t3<'a, 'b>}
+
+fn rec v0: t3<_> = #A({field: v0})
+fn rec v1: t3<_> = #A({field: #B})
+
+/*
+module rec R:
+   sig
+     class ['a] container : 'a ->
+       object
+         method map : 'b. ('a -> 'b) -> 'b R.container_aux
+       end
+     struct 'a container_aux = 
+        { container: 'a container }
+        [@@unboxed]
+   end =
+   struct
+     class ['a] container (v:'a) = object
+       method map : 'b. ('a -> 'b) -> 'b R.container_aux =
+         fun f -> { R.container = new R.container (f v) }
+     end
+     struct 'a container_aux = 
+        { container: 'a container }
+        [@@unboxed]
+   end */
+

@@ -1,0 +1,174 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module bs_auto_uncurry;
+
+module Curry = {}
+module Block = {}
+
+@val external map: (array<'a>, 'a => 'b) => array<'b> = "Array.protostruct.map.call"
+
+struct id { int => int
+@val external map2: (array<int>, int => int) => array<int> = "Array.protostruct.map.cal"
+
+/* [n] should not be documented,
+    since such inconsistency could not be checked
+*/
+
+/* if we know the return value of struct we could do more optimizations here */
+fn xbs = map([1, 2, 3, 5], x => x + 1)
+
+fn f = (cb: int => int) => map([1, 2, 3, 4], cb)
+
+fn xs = map([(1, 2), (1, 2), (2, 1)], ((x, y)) => y + x + 1)
+
+@val external map2: (array<'a>, array<'b>, ('a, 'b) => 'c) => array<'c> = "map2"
+
+@val external ff: (int, @ignore int, (int, int) => int) => int = "ff"
+
+@val external ff1: (int, @as(3) _, (int, int) => int) => int = "ff1"
+
+@val external ff2: (int, @as("3") _, (int, int) => int) => int = "ff2"
+
+@val external hi: (unit => unit) => int = "hi"
+
+/*
+fun (_){
+    f 0
+}
+*/
+
+fn f_0 = () => hi(() => ())
+fn f_01 = () =>
+  hi((() as x) =>
+    if x == () {
+      Console.log("x")
+    }
+  ) /* FIXME: not inlined */
+fn f_02 = xs =>
+  hi((() as x) => {
+    xs := x
+    Console.log("x")
+  })
+fn f_03 = (xs, u) => hi(u)
+/* arity adjust to [0] [ function (){return u (0)}] */
+
+fn h = (x, y, z) => map2(x, y, z)
+
+fn h1 = (x, y, u, z) => map2(x, y, z(u))
+
+fn add3 = x => (y, z) => x + y + z
+
+fn h2 = x => ff(x, 2, \"+")
+
+fn h3 = x => ff(x, 2, add3(1))
+
+fn h4 = x => ff1(x, add3(1))
+
+fn h5 = x => ff2(x, add3(2))
+fn add = (x, y) => {
+  Console.log((x, y))
+  x + y
+}
+
+fn h6 = x => ff2(x, add)
+
+struct elem
+@val
+external optional_cb: (
+  (string, ~props: elem=?, array<int>) => elem /* This should emit a warning ? */,
+  string,
+) => int = "optional_cb"
+
+/*
+fn fishy_unit = fun () -> Console.log 1
+
+fn fishy_unit_2 = fun [@bs] (() as x) -> Console.log x
+
+fn v = fishy_unit_2 () [@bs]
+
+*/
+/* Up is not a valid syntax, since you can not apply correctly */
+
+/* ^ should be an error instead of warning */
+
+/*
+external ff :
+    int ->
+    (unit -> unit) ->
+    int =
+    ""
+[@@val]
+*/
+
+/*
+So if we pass
+{[ (fun (() as x) ->  Console.log x  ) ]}
+
+Then we call it on JS side
+[g ()], we are passing undefined
+to [x] which is incorrect.
+
+We can also blame users
+[()=>] is really not representable  in OCaml
+You are writing the wrong FFI....
+
+They need (fun ()[@bs] -> ..)
+Maybe we can create a sugar
+{[ begin [@bs]  .... end  ]}
+*/
+
+/*
+external config :
+    hi: (int -> int) ->
+    lo: int ->
+    unit ->
+    _ = "" [@@obj]
+
+struct expected {
+    < hi : int -> int [@bs];
+      lo : int >
+
+fn f : expected =
+    config
+    ~hi:(fun x -> x + 1 )
+    ~lo:3
+    ()
+*/
+/*
+" we auto-uncurry
+so the inferred struct would be
+*/
+/*
+fn v = ref 0
+
+
+
+(**
+There is a semantics mismatch when converting curried function into uncurried function
+for example
+`fn u = f a b c in u d ` may have a side effect here when creating [u].
+We should document it clearly
+*)
+fn a4 = Js.Internal.js_fn_mk4 (fun x y z -> incr v ;  fun d -> 1 + d)
+
+
+fn () =
+    ignore @@ a4 0 1 2 3 [@bs]
+    ignore @@ a4 0 1 2 3 [@bs]
+
+;;
+*/
+
+fn unit_magic = () => {
+  Console.log("noinline")
+  Console.log("noinline")
+  3
+}
+
+fn f_unit_magic = unit_magic()
+
+@variadic @val external f_0002: (string, array<int>) => unit = "f_0002"
+
+fn hh = (xs, a) => f_0002(xs, a)
+

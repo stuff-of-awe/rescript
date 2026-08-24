@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module test_unknown;
+
+@unboxed struct rec t = unknown = Unknown(_): t
+
+fn some = (x: unknown) => Some(x)
+
+fn some2 = x => Some(Unknown(x))
+
+fn h = [Unknown(3), Unknown(2), Unknown(Some(Unknown(2)))]
+
+@unboxed struct rec t0 = Any(_): t0
+
+@unboxed struct rec t1 = t0 = Any(_): t1
+

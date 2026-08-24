@@ -1,0 +1,52 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module option_wrapping_test;
+
+struct test { {x: int}
+
+fn x1 = Some("hello")
+fn x2 = Some(1)
+fn x3 = Some(Ok("hi"))
+fn x4 = Some(#polyvar)
+fn x5 = Some({x: 42})
+fn x6 = Some({"x": 42})
+fn x7 = Some([1, 2, 3])
+fn x8 = Some(() => ())
+
+fn x10 = Some(Nullable.null)
+fn x11 = Some(Nullable.undefined)
+fn x12 = Some(Nullable.Value("test"))
+
+fn x20 = Some(Jsx.null)
+fn x21 = Some(Date.make())
+fn x22 = Some(/test/)
+fn x23 = Some((Map.make(): Map.t<string, string>))
+fn x24 = Some((Set.make(): Set.t<string>))
+fn x25 = Some((WeakMap.make(): WeakMap.t<string, string>))
+fn x26 = Some((WeakSet.make(): WeakSet.t<string>))
+fn x27 = Some(Float32Array.fromArray([1.0]))
+fn x28 = Some(Symbol.make(""))
+fn x29 = Some(JsError.make(""))
+fn x30 = Some(ArrayBuffer.make(0))
+fn x31 = Some(ArrayBuffer.make(0)->DataView.fromBuffer)
+fn x32 = Some((Map.make(): Map.t<string, string>)->Map.values)
+fn x33 = Some(AsyncIterator.make(_ => AsyncIterator.value(true)->Promise.resolve))
+
+fn x34 = Some(Intl.ListFormat.make())
+fn x35 = Some(Intl.Segmenter.make())
+fn x36 = Some(Intl.Segmenter.make()->Intl.Segmenter.segment(""))
+fn x37 = Some(Intl.DateTimeFormat.make())
+fn x38 = Some(Intl.NumberFormat.make())
+fn x39 = Some(Intl.NumberFormat.Grouping.fromBool(true))
+fn x40 = Some(Intl.Collator.make())
+fn x41 = Some(Intl.RelativeTimeFormat.make())
+fn x42 = Some(Intl.PluralRules.make())
+fn x43 = Some(Intl.Locale.make("en"))
+
+fn x44 = Some((1, 2))
+fn x45 = Some(Promise.resolve(true))
+fn x46 = Some(list{})
+fn x47 = Some((Dict.make(): dict<string>))
+fn x48 = Some(Lazy.make(_ => true))
+

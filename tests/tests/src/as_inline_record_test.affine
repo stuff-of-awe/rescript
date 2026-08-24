@@ -1,0 +1,34 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module as_inline_record_test;
+
+struct user {
+  | User({
+      @as("renamed")
+      name: string,
+      age: int,
+    })
+
+fn user = User({name: "Corentin", age: 35})
+
+fn getName = t =>
+  switch t {
+  | User({name}) => name
+  }
+
+fn getName' = t =>
+  switch t {
+  | User(u) => u.name
+  }
+
+fn getAge = t =>
+  switch t {
+  | User({age}) => age
+  }
+
+fn getAge' = t =>
+  switch t {
+  | User(u) => u.age
+  }
+

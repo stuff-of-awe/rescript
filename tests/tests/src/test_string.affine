@@ -1,0 +1,22 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module test_string;
+
+fn f = x =>
+  switch x {
+  | "aaaabb" => 0
+  | "bbbb" => 1
+  | _ => /* 2 */ assert(false)
+  }
+
+fn a = x => "hello" ++ ("world" ++ ("hello" ++ x))
+
+fn b = (y, x) => y ++ ("hello" ++ ("world" ++ ("hello" ++ x)))
+
+fn c = (x, y) => x ++ "hello" ++ ("hi" ++ ("u" ++ ("hi" ++ y)))
+
+fn v = String.length("xx")
+
+fn h = (s: string) => String.codePointAt(s, 0) === Some(97)
+

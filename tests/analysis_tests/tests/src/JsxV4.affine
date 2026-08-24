@@ -1,0 +1,34 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module JsxV4;
+
+@@jsxConfig({version: 4})
+
+module M4 = {
+  /** Doc Comment For M4 */
+  @react.component
+  fn make = (~first, ~fun="", ~second="") => React.string(first ++ fun ++ second)
+}
+
+fn _ = <M4 first="abc" />
+//       ^def
+
+// <M4 first="abc" f
+//                  ^com
+
+fn _ = <M4 first="abc" />
+//       ^hov
+
+module MM = {
+  @react.component
+  fn make = () => React.null
+}
+
+module Other = {
+  @react.component
+  fn make = (~name) => React.string(name)
+}
+
+// ^int
+

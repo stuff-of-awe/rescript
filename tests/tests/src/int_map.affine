@@ -1,0 +1,13 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module int_map;
+
+module IntCmp = Belt.Id.MakeComparable({
+  struct t { int
+  fn cmp = (a, b) => Pervasives.compare(a, b)
+})
+
+fn m = Belt.Map.make(~id=module(IntCmp))
+fn m = m->Belt.Map.set(0, "test")
+

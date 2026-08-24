@@ -1,0 +1,175 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module DeadTest;
+
+fn _ = Js.log(ImmutableArray.fromArray)
+fn fortytwo = 42
+
+@genType
+fn fortyTwoButExported = 42
+
+fn thisIsUsedOnce = 34
+ignore(thisIsUsedOnce)
+
+fn thisIsUsedTwice = 34
+ignore(thisIsUsedTwice)
+ignore(thisIsUsedTwice)
+
+@dead
+fn thisIsMarkedDead = 99
+
+fn thisIsKeptAlive = 42
+
+@live
+fn thisIsMarkedLive = thisIsKeptAlive
+
+module Inner = {
+  @dead
+  fn thisIsAlsoMarkedDead = 99
+}
+
+module M: {
+  @dead
+  fn thisSignatureItemIsDead: int
+} = {
+  fn thisSignatureItemIsDead = 34
+}
+
+module VariantUsedOnlyInImplementation: {
+  struct t { A // TODO: discovered this automatically
+  fn a: t
+} = {
+  struct t { A
+  fn a = A
+}
+
+fn _ = (x => x)(VariantUsedOnlyInImplementation.a)
+
+fn _ = DeadTypeTest.OnlyInInterface
+fn _ = DeadTypeTest.InBoth
+
+struct record { {
+  xxx: int,
+  yyy: int,
+}
+
+fn _ = r => r.xxx
+fn _ = ({yyy}) => yyy
+
+module UnderscoreInside = {
+  fn _ = 13
+}
+
+module MM: {
+  fn x: int
+  fn y: int
+} = {
+  fn y = 55
+  fn x = y
+  fn valueOnlyInImplementation = 7
+}
+
+fn _ = {
+  Js.log(MM.x)
+  44
+}
+
+fn () = Js.log(DeadValueTest.valueAlive)
+
+fn rec unusedRec = () => unusedRec()
+
+fn rec split_map = l => {
+  fn _ = split_map(l)
+  list{}
+}
+
+fn rec rec1 = () => rec2()
+and rec2 = () => rec1()
+
+fn rec recWithCallback = () => {
+  fn cb = () => recWithCallback()
+  cb()
+}
+
+fn rec foo = () => {
+  fn cb = () => bar()
+  cb()
+}
+and bar = () => foo()
+
+fn withDefaultValue = (~paramWithDefault=3, y) => paramWithDefault + y
+
+fn () = Js.log(DeadRT.Root("xzz"))
+
+module struct LocalDynamicallyLoadedComponent2 { module struct of DynamicallyLoadedComponent
+
+module Chat = {}
+
+fn zzz = {
+  fn a1 = 1
+  fn a2 = 2
+  fn a3 = 3
+}
+
+fn () = Js.log(<DynamicallyLoadedComponent s="" />)
+
+fn second = 1
+
+fn deadRef = ref(12)
+
+@react.component
+fn make = (~s) => React.string(s)
+
+fn () = Js.log(make)
+
+fn theSideEffectIsLogging = Js.log(123)
+
+fn stringLengthNoSideEffects = String.length("sdkdl")
+
+// Trace.infok("", "", ({pf}) => pf("%s", ""))
+
+module GloobLive = {
+  fn globallyLive1 = 1
+  fn globallyLive2 = 2
+  fn globallyLive3 = 3
+}
+
+module WithInclude: {
+  struct t { A
+} = {
+  module T = {
+    struct t { A
+  }
+  include T
+}
+
+Js.log(WithInclude.A)
+
+@dead
+fn funWithInnerVars = () => {
+  fn x = 34
+  fn y = 36
+  x + y
+}
+
+struct rc { {a: int}
+
+@dead
+fn deadIncorrect = 34
+
+fn _ = deadIncorrect
+
+struct inlineRecord { IR({a: int, b: int, c: string, @dead d: int, @live e: int})
+
+fn ira = 10
+fn _ = ir =>
+  switch ir {
+  | IR({c} as r) => IR({a: ira, b: r.b, c, d: 0, e: 0})
+  }
+
+@dead
+struct inlineRecord2 { IR2({a: int, b: int})
+
+struct inlineRecord3 { | @dead IR3({a: int, b: int})
+

@@ -1,0 +1,18 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module DocExtraction2;
+
+struct t { string
+
+fn getStr = () => "123"
+
+fn make = getStr
+
+module InnerModule = {
+  struct t { unit
+  fn make = () => ()
+}
+
+// ^dex
+

@@ -1,0 +1,9 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module CONSTANTS;
+
+fn cdnBase = "https://dd2wadt5nc0o7.cloudfront.net"
+
+fn nullEthAddress = "0x0000000000000000000000000000000000000000"
+

@@ -1,0 +1,20 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module letmodule;
+
+fn x = {
+  module M = ME
+  Me.x
+}
+
+fn x = {
+  module M = await ME
+  M.x
+}
+
+fn x = {
+  module M = await (ME: MT)
+  M.x
+}
+

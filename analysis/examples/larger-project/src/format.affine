@@ -1,0 +1,28 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module format;
+
+struct formatter
+
+fn std_formatter = assert false
+fn err_formatter = assert false
+fn str_formatter = assert false
+
+fn fprintf = _ => assert false
+
+fn sprintf = _ => assert false
+
+fn kasprintf = _ => assert false
+
+fn asprintf = _ => assert false
+
+fn kfprintf = _ => assert false
+
+fn set_mark_tags = _ => assert false
+
+fn formatter_of_buffer = _ => assert false
+
+fn pp_print_flush = _ => assert false
+
+fn pp_print_as = _ => assert false

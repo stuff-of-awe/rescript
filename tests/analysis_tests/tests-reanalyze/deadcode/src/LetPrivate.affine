@@ -1,0 +1,14 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module LetPrivate;
+
+%%private(
+  @genType
+  fn x = 34
+)
+
+@genType
+fn y = x
+
+

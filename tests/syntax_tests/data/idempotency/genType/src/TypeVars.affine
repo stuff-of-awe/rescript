@@ -1,0 +1,106 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module TypeVars;
+
+open GenTypeCommon
+
+fn extractFromTypeExpr = structParams => structParams->List.fold_left((soFar, structExpr) =>
+    switch structExpr {
+    | {Types.desc: Tvar(Some(s))} =>
+      fn structName = s
+      list{structName, ...soFar}
+    | _ => assert(false)
+    }
+  , list{})->List.rev
+
+fn extractFromCoreType = structParams => structParams->List.fold_left((soFar, structExpr) =>
+    switch structExpr.Typedtree.ctyp_desc {
+    | Ttyp_var(s) =>
+      fn structName = s
+      list{structName, ...soFar}
+    | _ => soFar
+    }
+  , list{})->List.rev
+
+fn rec substitute = (~f, struct0) =>
+  switch struct0 {
+  | Array(t, arrayKind) => Array(t->substitute(~f), arrayKind)
+  | Function(function_) =>
+    Function({
+      ...function_,
+      argTypes: function_.argTypes->List.map(({aName, aType: t}) => {
+        aName: aName,
+        aType: t->substitute(~f),
+      }),
+      retType: function_.retType->substitute(~f),
+    })
+  | GroupOfLabeledArgs(fields) =>
+    GroupOfLabeledArgs(
+      fields->List.map(field => {...field, struct_: field.struct_->substitute(~f)}),
+    )
+  | Ident({structArgs: list{}}) => struct0
+  | Ident({structArgs} as ident) => Ident({...ident, structArgs: structArgs->List.map(substitute(~f))})
+  | Null(struct_) => Null(struct_->substitute(~f))
+  | Nullable(struct_) => Nullable(struct_->substitute(~f))
+  | Object(closedFlag, fields) =>
+    Object(
+      closedFlag,
+      fields->List.map(field => {...field, struct_: field.struct_->substitute(~f)}),
+    )
+  | Option(struct_) => Option(struct_->substitute(~f))
+  | Promise(struct_) => Promise(struct_->substitute(~f))
+  | Record(fields) =>
+    Record(fields->List.map(field => {...field, struct_: field.struct_->substitute(~f)}))
+  | Tuple(innerTypes) => Tuple(innerTypes->List.map(substitute(~f)))
+  | TypeVar(s) =>
+    switch f(s) {
+    | None => struct0
+    | Some(struct1) => struct1
+    }
+  | Variant(variant) =>
+    Variant({
+      ...variant,
+      payloads: variant.payloads->List.map(((case, numArgs, t)) => (
+        case,
+        numArgs,
+        t->substitute(~f),
+      )),
+    })
+  }
+
+fn rec free_ = (struct0): StringSet.t =>
+  switch struct0 {
+  | Array(t, _) => t->free_
+  | Function({argTypes, retType, structVars}) =>
+    StringSet.diff(\"+++"(argTypes->freeOfList_, retType->free_), structVars->StringSet.of_list)
+  | GroupOfLabeledArgs(fields)
+  | Object(_, fields)
+  | Record(fields) =>
+    fields->List.fold_left((s, {struct_}) => StringSet.union(s, struct_->free_), StringSet.empty)
+  | Ident({structArgs}) =>
+    structArgs->List.fold_left(
+      (s, structArg) => StringSet.union(s, structArg->free_),
+      StringSet.empty,
+    )
+  | Null(struct_)
+  | Nullable(struct_) =>
+    struct_->free_
+  | Option(struct_)
+  | Promise(struct_) =>
+    struct_->free_
+  | Tuple(innerTypes) =>
+    innerTypes->List.fold_left(
+      (s, structArg) => StringSet.union(s, structArg->free_),
+      StringSet.empty,
+    )
+  | TypeVar(s) => s->StringSet.singleton
+  | Variant({payloads}) =>
+    payloads->List.fold_left((s, (_, _, t)) => StringSet.union(s, t->free_), StringSet.empty)
+  }
+and freeOfList_ = structs =>
+  structs->List.fold_left((s, {aType}) => \"+++"(s, aType->free_), StringSet.empty)
+and \"+++" = StringSet.union
+
+fn free = struct_ => struct_->free_->StringSet.elements
+

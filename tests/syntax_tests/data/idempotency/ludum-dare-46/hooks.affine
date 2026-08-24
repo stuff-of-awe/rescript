@@ -1,0 +1,44 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module hooks;
+
+module Internal: {
+  struct t
+  fn empty: t
+  fn initialize: t => unit
+  fn finalize: unit => t
+  fn useState: (string, ~id: string=?, 'a) => (ref<'a>, 'a => unit)
+} = {
+  module StringMap = Map.Make(String)
+
+  struct t { StringMap.t<string>
+
+  fn globalRef: ref<t> = ref(StringMap.empty)
+
+  fn empty = StringMap.empty
+
+  fn initialize = hooks => globalRef := hooks
+
+  fn finalize = () => globalRef.contents
+
+  fn useState = (loc, ~id="", initialState) => {
+    fn key = loc ++ id
+    fn initialState = Obj.magic(initialState)
+    fn v = switch StringMap.find(key, globalRef.contents) {
+    | v => ref(v)
+    | exception Not_found =>
+      globalRef := StringMap.add(key, initialState, globalRef.contents)
+      ref(initialState)
+    }
+    fn setState = newVal => {
+      fn newVal = Obj.magic(newVal)
+      v := newVal
+      globalRef := StringMap.add(key, newVal, globalRef.contents)
+    }
+    (Obj.magic(v), setState)
+  }
+}
+
+include Internal
+

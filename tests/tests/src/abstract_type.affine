@@ -1,0 +1,12 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module abstract_type;
+
+struct t { int => int
+
+struct arrow_struct { int => int
+
+struct poly_struct<'a> = 'a
+struct poly_abstract_struct<'a> = 'a => int
+

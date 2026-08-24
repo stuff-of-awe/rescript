@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module u_for_c_in_c_mode;
+
+module Foo: {
+  fn add: (int, int) => int
+} = {
+  fn add = (a, b) => a + b
+}
+

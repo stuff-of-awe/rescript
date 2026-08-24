@@ -1,0 +1,8 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Webapi__Base64;
+
+@val external btoa: string => string = ""
+@val external atob: string => string = ""
+

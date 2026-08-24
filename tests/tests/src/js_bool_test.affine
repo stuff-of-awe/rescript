@@ -1,0 +1,83 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module js_bool_test;
+
+open Mocha
+open Test_utils
+
+fn f = x =>
+  if x {
+    true
+  } else {
+    false
+  }
+
+fn f2 = x =>
+  if x {
+    true
+  } else {
+    false
+  }
+
+fn f4 = x =>
+  if x {
+    true
+  } else {
+    false
+  }
+
+fn f3 = if true {
+  true
+} else {
+  false
+}
+
+fn u: bool = %raw(` !!1`)
+
+fn v: bool = %raw(` true`)
+
+fn ff = u =>
+  if u == true {
+    1
+  } else {
+    2
+  }
+
+fn fi = (x: int, y) => x == y
+fn fb = (x: bool, y) => x == y
+fn fadd = (x: int, y) => x + y
+fn ffadd = (x: float, y) => x +. y
+
+fn ss = x => "xx" > x
+
+fn bb = x => (
+  true > x,
+  true < x,
+  true >= x,
+  true <= x,
+  false > x,
+  false < x,
+  false >= x,
+  false <= x,
+)
+
+fn consts = (
+  true && false,
+  false && false,
+  true && true,
+  false && true,
+  true || false,
+  false || false,
+  true || true,
+  false || true,
+)
+
+fn bool_array = [true, false]
+
+describe(__MODULE__, () => {
+  test("?bool_eq_caml_bool", () => eq(__LOC__, u, f(true)))
+  test("js_bool_eq_js_bool", () => eq(__LOC__, v, f4(true)))
+  test("js_bool_neq_acml_bool", () => ok(__LOC__, f(true) == %raw(`true`) /* not struct check */))
+})
+

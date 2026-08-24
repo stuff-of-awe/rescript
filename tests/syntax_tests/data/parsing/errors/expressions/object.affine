@@ -1,0 +1,7 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module object;
+
+fn obj = {"\055": "octal escape", "\123": "another octal escape"}
+

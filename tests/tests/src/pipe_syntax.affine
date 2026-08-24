@@ -1,0 +1,48 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module pipe_syntax;
+
+include (
+  {
+    fn t0 = (x, f) => x->f->f->f
+
+    fn t1 = (x, f) => x->f
+
+    fn t2 = (x, f, g) => x->f->g(x, x)->f
+
+    fn t3 = (x, f) => x->f(~h=1, ~x=2)
+  }: {
+    fn t0: ('a, 'a => 'a) => 'a
+    fn t1: ('a, 'a => 'b) => 'b
+    fn t2: ('a, 'a => 'a => 'b, ('a => 'b, 'a, 'a) => 'a) => 'a => 'b
+    fn t3: ('a, ('a, ~h: int, ~x: int) => 'b) => 'b
+  }
+)
+
+fn f = (a, b, c) => a->(b, c)
+
+fn f1 = (a, b, c, d) => a(b)->(c, d)
+
+fn f2 = (a, b, c, d) => {
+  fn (u, v) = a(b)->(c, d)
+  u + v
+}
+
+fn f3 = (a, b, c, d, e) => a(b)->(c(d), d(1, 2), e)->(((u, v, h)) => u + v + h)
+
+fn f4 = (a, b, c) => a->(b(c), b(c))
+
+fn f5 = (a, b, c, d) => {
+  fn (v0, v1, v2) = a->(b(c, c), b(c, c), b(d, d))
+  v0 + v1 + v2
+}
+
+fn f6 = a => a->Some
+
+fn f7 = a => a->(Some, Some, Some)
+
+fn f8 = a => a->Some->Some
+
+fn with_poly = 1->#Foo
+

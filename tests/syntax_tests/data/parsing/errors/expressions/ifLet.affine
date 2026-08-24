@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module ifLet;
+
+if fn Some(x) = result {
+  Js.log("The sky is blue")
+}
+
+if fn Error(x) = result {
+  Js.log("The sky is red")
+} else if fn Ok(y) = result {
+  Js.log("The sky is blue")
+} else {
+  ()
+}
+

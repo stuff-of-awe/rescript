@@ -1,0 +1,16 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module ident;
+
+module struct BT { BTree 
+module struct BT { MultiCore.BTree 
+module struct BT { Std.MultiCore.BTree 
+
+module struct BT { @attr BTree 
+module struct BT { @attr @attr2 MultiCore.BTree 
+module struct BT { @attr @attr2 @attr3 Std.MultiCore.BTree 
+
+module struct list { list
+module struct t { s
+

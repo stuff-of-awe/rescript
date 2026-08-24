@@ -1,0 +1,10 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module gpr_1240_missing_unbox;
+
+fn f = (x, y) => {
+  fn (x, y) = (ref(x), ref(y))
+  (x.contents, y.contents)
+}
+

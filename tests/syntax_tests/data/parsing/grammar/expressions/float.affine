@@ -1,0 +1,15 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module float;
+
+1. /. 2.
+
+3. *. 4.
+
+2. ** 2.
+
+10.2 +. 5.4
+
+28.9 -. 13.8
+

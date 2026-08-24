@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module regression_print;
+
+include (
+  {
+    @val external to_str: 'a => string = "JSON.stringify"
+    fn debug = x => Console.log(to_str(x))
+
+    fn () = {
+      debug(2)
+      debug(1)
+    }
+  }: {}
+)
+

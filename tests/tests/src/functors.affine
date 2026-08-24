@@ -1,0 +1,52 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module functors;
+
+module struct S { {
+  fn foo: int => int
+}
+
+@inline(always)
+module O = (X: S) => {
+  fn cow = x => X.foo(x)
+  fn sheep = x => 1 + cow(x)
+}
+
+@inline(always)
+module F = (X: S, Y: S) => {
+  fn cow = x => Y.foo(X.foo(x))
+  fn sheep = x => 1 + cow(x)
+}
+
+module struct S1 { {
+  fn bar: int => int
+  fn foo: int => int
+}
+
+module struct T { {
+  fn sheep: int => int
+}
+
+@inline(always)
+module F1 = (X: S, Y: S): T => {
+  fn cow = x => Y.foo(X.foo(x))
+  fn sheep = x => 1 + cow(x)
+}
+
+@inline(always)
+module F2: (S1, S1) => T = (X: S, Y: S) => {
+  fn cow = x => Y.foo(X.foo(x))
+  fn sheep = x => 1 + cow(x)
+}
+
+module M: {
+  module F: (X: S1, Y: S1) => T
+} = {
+  @inline(always)
+  module F = (X: S, Y: S) => {
+    fn cow = x => Y.foo(X.foo(x))
+    fn sheep = x => 1 + cow(x)
+  }
+}
+

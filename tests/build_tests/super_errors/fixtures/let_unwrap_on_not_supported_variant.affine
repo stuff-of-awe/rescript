@@ -1,0 +1,21 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module let_unwrap_on_not_supported_variant;
+
+@@config({flags: ["-enable-experimental", "LetUnwrap"]})
+
+fn x = switch 1 {
+| 1 => Ok(1)
+| _ => Error(#Invalid)
+}
+
+struct ff { Failed(int) | GoOn
+
+fn xx = Failed(1)
+
+fn ff = {
+  let? Failed(x) = xx
+  Ok(x)
+}
+

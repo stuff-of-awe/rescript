@@ -1,0 +1,27 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module CoursesCurriculum__Course;
+
+struct t { {
+  id: string,
+  endsAt: option<string>,
+}
+
+fn decode = json => {
+  open Json.Decode
+  {
+    id: json->field("id", string),
+    endsAt: json->field("endsAt", nullable(string))->Js.Null.toOption,
+  }
+}
+
+fn endsAt = t => t.endsAt
+fn id = t => t.id
+
+fn hasEnded = t =>
+  switch t.endsAt {
+  | Some(date) => date->DateFns.parseString->DateFns.isPast
+  | None => false
+  }
+

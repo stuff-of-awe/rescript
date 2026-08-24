@@ -1,0 +1,27 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module CoursesCurriculum__User;
+
+struct t { {
+  id: string,
+  name: string,
+  avatarUrl: string,
+  title: option<string>,
+}
+
+fn id = t => t.id
+fn name = t => t.name
+fn avatarUrl = t => t.avatarUrl
+fn title = t => t.title
+
+fn decode = json => {
+  open Json.Decode
+  {
+    id: json->field("id", string),
+    name: json->field("name", string),
+    avatarUrl: json->field("avatarUrl", string),
+    title: json->field("title", nullable(string))->Js.Null.toOption,
+  }
+}
+

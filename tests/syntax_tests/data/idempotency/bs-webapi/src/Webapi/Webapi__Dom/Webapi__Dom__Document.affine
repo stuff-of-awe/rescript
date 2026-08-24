@@ -1,0 +1,82 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Webapi__Dom__Document;
+
+module Impl = (
+  T: {
+    struct t
+  },
+) => {
+  external asDocument: T.t => Dom.document = "%identity"
+
+  fn asHtmlDocument: T.t => Js.null<Dom.htmlDocument> = %raw(`
+    function (document) {
+      return document.docstruct.name === "html" ?  document : null;
+    }
+  `)
+  @deprecated("Will fail if no docstruct is defined, consider using unsafeAsHtmlDocument instead")
+  fn asHtmlDocument: T.t => option<Dom.htmlDocument> = self =>
+    Js.Null.toOption(asHtmlDocument(self))
+
+  external unsafeAsHtmlDocument: T.t => Dom.htmlDocument = "%identity"
+
+  fn ofNode = (node: Dom.node): option<T.t> =>
+    Webapi__Dom__Node.nodeType(node) == Document ? Some(Obj.magic(node)) : None
+
+  @get external characterSet: T.t => string = ""
+  @get external compatMode: T.t => string /* compatMode enum */ = "" /* experimental */
+  fn compatMode: T.t => Webapi__Dom__Types.compatMode = self =>
+    Webapi__Dom__Types.decodeCompatMode(compatMode(self))
+  @get external docstruct: T.t => Dom.documentType = ""
+  @get external documentElement: T.t => Dom.element = ""
+  @get external documentURI: T.t => string = ""
+  @get external hidden: T.t => bool = ""
+  @get external implementation: T.t => Dom.domImplementation = ""
+  @get external lastStyleSheetSet: T.t => string = ""
+  @get @return(nullable)
+  external pointerLockElement: T.t => option<Dom.element> = "" /* experimental */
+
+  @get external preferredStyleSheetSet: T.t => string = ""
+  @get @return(nullable) external scrollingElement: T.t => option<Dom.element> = ""
+  @get external selectedStyleSheetSet: T.t => string = ""
+  @set external setSelectedStyleSheetSet: (T.t, string) => unit = "selectedStyleSheetSet"
+  @get
+  external styleSheets: T.t => array<Dom.cssStyleSheet> = "" /* return StyleSheetList, not array */
+  @get external styleSheetSets: T.t => array<string> = ""
+  @get external visibilityState: T.t => string /* visibilityState enum */ = ""
+  fn visibilityState: T.t => Webapi__Dom__Types.visibilityState = self =>
+    Webapi__Dom__Types.decodeVisibilityState(visibilityState(self))
+
+
+  @@ocaml.doc(
+    " XPath stuff "
+    /* createExpression */
+    /* createNSResolver */
+    /* evaluate */
+
+    /* GlobalEventHandlers interface */
+  )
+}
+
+struct t { Dom.document
+
+include Webapi__Dom__Node.Impl({
+  struct t { t
+})
+include Webapi__Dom__EventTarget.Impl({
+  struct t { t
+})
+include Webapi__Dom__NonElementParentNode.Impl({
+  struct t { t
+})
+include Webapi__Dom__DocumentOrShadowRoot.Impl({
+  struct t { t
+})
+include Webapi__Dom__ParentNode.Impl({
+  struct t { t
+})
+include Impl({
+  struct t { t
+})
+

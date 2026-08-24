@@ -1,0 +1,47 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module record_with_test;
+
+open Mocha
+open Test_utils
+
+struct proto { {
+  syntax: option<string>,
+  imports: int,
+  file_options: int,
+  package: int,
+  messages: int,
+  enums: int,
+  extends: int,
+}
+
+fn v = {
+  syntax: None,
+  imports: 0,
+  file_options: 0,
+  package: 0,
+  messages: 0,
+  enums: 0,
+  extends: 0,
+}
+
+fn uv = {
+  syntax: None,
+  imports: 1,
+  file_options: 0,
+  package: 0,
+  messages: 0,
+  enums: 0,
+  extends: 0,
+}
+fn u_v = {...v, imports: 0}
+
+fn f = (g, h) => {...g(h), imports: 0}
+
+describe(__MODULE__, () => {
+  test("eq_with", () => {
+    eq(__LOC__, v, u_v)
+  })
+})
+

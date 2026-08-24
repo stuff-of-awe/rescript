@@ -1,0 +1,26 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module CoursesReview__Feedback;
+
+struct t { {
+  createdAt: Js.Date.t,
+  value: string,
+  coachName: string,
+  coachAvatarUrl: option<string>,
+  coachTitle: string,
+}
+fn value = t => t.value
+fn coachName = t => t.coachName
+fn coachAvatarUrl = t => t.coachAvatarUrl
+fn coachTitle = t => t.coachTitle
+fn createdAtPretty = t => t.createdAt->DateFns.format("MMMM D, YYYY")
+
+fn make = (~coachName, ~coachAvatarUrl, ~coachTitle, ~createdAt, ~value) => {
+  coachName: coachName,
+  coachAvatarUrl: coachAvatarUrl,
+  coachTitle: coachTitle,
+  createdAt: createdAt,
+  value: value,
+}
+

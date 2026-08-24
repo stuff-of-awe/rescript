@@ -1,0 +1,9 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module primitives7;
+
+/* Wanted list(float), found list(int) */
+fn a = list{1, 2, 3}
+a->Belt.List.map(n => n +. 2.)
+

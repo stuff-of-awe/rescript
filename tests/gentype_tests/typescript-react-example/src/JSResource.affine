@@ -1,0 +1,9 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module JSResource;
+
+struct t<'a>
+
+@module external jSResource: string => t<'a> = "JSResource"
+

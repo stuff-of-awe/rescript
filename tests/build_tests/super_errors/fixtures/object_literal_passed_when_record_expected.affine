@@ -1,0 +1,10 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module object_literal_passed_when_record_expected;
+
+struct x { {one: bool}
+struct xx { array<x>
+
+fn x: xx = [{"one": true}]
+

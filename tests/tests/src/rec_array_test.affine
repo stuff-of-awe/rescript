@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module rec_array_test;
+
+struct rec student = {taughtBy: teacher}
+and teacher = {students: array<student>}
+
+fn rec vicky = {taughtBy: teacher}
+and teacher = {students: [vicky]}
+

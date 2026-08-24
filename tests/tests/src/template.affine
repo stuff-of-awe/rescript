@@ -1,0 +1,15 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module template;
+
+fn bla2 = ``
+
+fn concat = () => {
+  fn bla = `
+    display:\r flex;
+   `
+
+  `${bla}${bla2}`
+}
+

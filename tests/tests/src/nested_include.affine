@@ -1,0 +1,16 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module nested_include;
+
+include {
+  struct t
+  include (
+    {
+      fn f = x => x
+    }: {
+      fn f: t => t
+    }
+  )
+}
+

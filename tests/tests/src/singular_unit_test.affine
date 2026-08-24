@@ -1,0 +1,25 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module singular_unit_test;
+
+struct t { A
+
+fn f0 = (x: t) =>
+  switch x {
+  | A as y => y
+  }
+
+fn f1 = (x: t) =>
+  switch x {
+  | A => 2
+  }
+
+fn f3 = x =>
+  switch x {
+  | Some(A as y) => y
+  | None => A
+  }
+
+fn v0 = ()
+

@@ -1,0 +1,53 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module CurriculumEditor__Version;
+
+struct t { {
+  id: string,
+  number: int,
+  createdAt: Js.Date.t,
+  updatedAt: Js.Date.t,
+}
+
+fn id = t => t.id
+
+fn createdAt = t => t.createdAt
+
+fn updatedAt = t => t.updatedAt
+
+fn number = t => t.number
+
+fn make = (id, number, createdAt, updatedAt) => {
+  id: id,
+  number: number,
+  createdAt: createdAt,
+  updatedAt: updatedAt,
+}
+
+fn makeArrayFromJs = js => {
+  fn length = js->Array.length
+  js
+  ->ArrayUtils.copyAndSort((x, y) =>
+    DateFns.differenceInSeconds(
+      y["createdAt"]->Json.Decode.string->DateFns.parseString,
+      x["createdAt"]->Json.Decode.string->DateFns.parseString,
+    )->int_of_float
+  )
+  ->Array.mapi((number, c) =>
+    make(
+      c["id"],
+      length - number,
+      c["createdAt"]->Json.Decode.string->DateFns.parseString,
+      c["updatedAt"]->Json.Decode.string->DateFns.parseString,
+    )
+  )
+}
+
+fn versionAt = t => t.createdAt->DateFns.format("MMM D, YYYY HH:MM")
+
+fn isLatestTargetVersion = (versions, t) => {
+  fn length = versions->Array.length
+  t.number == length
+}
+

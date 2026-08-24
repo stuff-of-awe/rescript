@@ -1,0 +1,10 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module variant_spread_inline_records;
+
+struct a { One({name: string, age: int}) | Two
+struct b { | ...a | Three
+
+fn b: b = One({name: "hello"})
+

@@ -1,0 +1,15 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module FormatDocstringsTestError;
+
+/**
+This docstring has an error.
+
+```rescript
+fn name= 
+fn x=12
+```
+*/
+fn testJsx = () => "jsx test"
+

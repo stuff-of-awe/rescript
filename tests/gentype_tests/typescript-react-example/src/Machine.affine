@@ -1,0 +1,10 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Machine;
+
+struct aa { A(int)
+
+@genType
+fn a = A(3)
+

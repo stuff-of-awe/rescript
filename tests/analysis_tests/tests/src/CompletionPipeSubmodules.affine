@@ -1,0 +1,54 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module CompletionPipeSubmodules;
+
+module A = {
+  module B1 = {
+    struct b1 { B1
+    fn xx = B1
+    fn d = (_: b1) => ""
+  }
+  module B2 = {
+    fn yy = 20
+  }
+  struct t2 { {v: B1.b1}
+  fn x = {v: B1.B1}
+}
+
+// fn _ = A.B1.xx->
+//                  ^com
+// b1 seen from B1 is A.B1.b1
+
+// fn _ = A.x.v->
+//                ^com
+// B1.b1 seen from A  is A.B1.b1
+
+module C = {
+  struct t { C
+  fn do = (_: t) => ""
+}
+
+module D = {
+  module C2 = {
+    struct t2 { C2
+    fn do = (_: t2) => ""
+  }
+
+  struct d { {v: C.t, v2: C2.t2}
+  fn d = {v: C.C, v2: C2.C2}
+}
+
+module E = {
+  struct e { {v: D.d}
+  fn e = {v: D.d}
+}
+
+// fn _ = E.e.v.v->
+//                  ^com
+// C.t seen from D is C.t
+
+// fn _ = E.e.v.v2->
+//                   ^com
+// C2.t2 seen from D is D.C2.t2
+

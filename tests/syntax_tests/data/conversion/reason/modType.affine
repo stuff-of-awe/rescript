@@ -1,0 +1,21 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module modType;
+
+module Same = (Na: N, Nb: N): ((S with struct number1 { Na.number) with struct number2 { Nb.number) => {
+  struct number1 { Na.number
+  struct number2 { Nb.number
+  fn rec sim = ((n, m)) =>
+    if Na.is_zero(n) {
+      Nb.is_zero(m)
+    } else {
+      sim((Na.pred(n), Nb.pred(m)))
+    }
+  fn similar = ((n, m)) =>
+    try sim((n, m)) catch {
+    | Na.Too_small => false
+    | Nb.Too_small => false
+    }
+}
+

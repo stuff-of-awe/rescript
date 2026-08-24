@@ -1,0 +1,10 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Webapi__Base64__test;
+
+open Webapi.Base64
+
+fn _ = atob("foo")
+fn _ = btoa("gibberish")
+

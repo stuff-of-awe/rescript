@@ -1,0 +1,16 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module implementation;
+
+module InstallerDownload = {
+  @react.component
+  fn make = () => {
+    <div />
+  }
+}
+}
+module LicenseList = {
+
+}
+

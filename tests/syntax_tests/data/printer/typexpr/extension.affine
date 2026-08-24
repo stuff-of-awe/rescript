@@ -1,0 +1,14 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module extension;
+
+struct t { %extension
+struct t { @attr %extension
+
+external foo: %extension = "primitive"
+external foo: @attr %extension = "primitive"
+
+fn x: %extension = z
+fn x: @attr %extension = z
+

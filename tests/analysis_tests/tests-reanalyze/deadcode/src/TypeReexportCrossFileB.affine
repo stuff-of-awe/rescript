@@ -1,0 +1,20 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module TypeReexportCrossFileB;
+
+// Cross-file test: re-export happens in this file, manifest lives in the other file.
+
+struct reexportedRecord { TypeReexportCrossFileA.originalRecord = {
+  usedField: string,
+  unusedField: int, // dead (should not be reported on re-export)
+}
+
+fn recordValue: reexportedRecord = {
+  usedField: "x",
+  unusedField: 1,
+}
+
+fn _ = recordValue.usedField
+
+

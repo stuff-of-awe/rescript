@@ -1,0 +1,389 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module UserProfileBrowser;
+
+module Styles = {
+  open Css
+  fn root = style(list{
+    padding2(~v=zero, ~h=px(16)),
+    margin3(~top=zero, ~bottom=px(48), ~h=auto),
+    media("(min-width: 660px)", list{width(px(560))}),
+    media("(min-width: 860px)", list{width(px(752))}),
+    media("(min-width: 1040px)", list{width(px(944))}),
+    media("(min-width: 1240px)", list{width(px(1136))}),
+    media("(min-width: 1440px)", list{width(px(1328))}),
+    padding(px(32)),
+    borderRadius(px(16)),
+    backgroundColor(hex("b0dec1c0")),
+    position(relative),
+    media("(max-width: 640px)", list{width(auto), padding(px(16)), borderRadius(zero)}),
+  })
+  fn rootMini = style(list{backgroundColor(hex("fffffff0"))})
+  fn sectionTitle = style(list{marginBottom(px(16))})
+  @module("./assets/link.png") external linkIcon: string = "default"
+  fn sectionTitleLinkIcon = style(list{
+    backgroundImage(url(linkIcon)),
+    display(inlineBlock),
+    backgroundSize(cover),
+    width(px(24)),
+    height(px(24)),
+    opacity(0.5),
+    position(relative),
+    top(px(4)),
+    left(px(-2)),
+    transition(~duration=200, "all"),
+  })
+  fn sectionTitleLink = style(list{
+    color(Colors.charcoal),
+    fontSize(px(24)),
+    textDecoration(none),
+    hover(list{
+      selector("& ." ++ sectionTitleLinkIcon, list{opacity(1.), transform(translateX(px(4)))}),
+    }),
+  })
+  fn filterBar = style(list{marginTop(px(32)), marginBottom(zero)})
+  fn cards = style(list{
+    paddingTop(px(16)),
+    marginRight(px(-16)),
+    media("(max-width: 470px)", list{paddingTop(zero)}),
+  })
+  fn cardsMini = style(list{
+    justifyContent(flexStart),
+    marginLeft(px(-8)),
+    marginRight(px(-8)),
+    media("(max-width: 640px)", list{justifyContent(center)}),
+  })
+  fn cardSeeAllLinkIcon = style(list{opacity(0.8), top(px(-1))})
+  fn cardSeeAll = style(list{
+    flexDirection(row),
+    justifyContent(center),
+    fontSize(px(20)),
+    color(Colors.charcoal),
+    paddingTop(px(36)),
+    paddingBottom(px(36)),
+    textDecoration(none),
+    hover(list{
+      Colors.darkLayerShadow,
+      selector("& ." ++ cardSeeAllLinkIcon, list{transform(translateX(px(2)))}),
+    }),
+  })
+  fn cardMini = style(list{position(relative), cursor(pointer)})
+  fn cardMiniHasQuicklist = style(list{
+    cursor(pointer),
+    transition(~duration=200, "all"),
+    media("(hover: hover)", list{opacity(0.5), hover(list{opacity(0.8)})}),
+  })
+  fn cardMiniQuicklistSelected = style(list{
+    important(opacity(1.)),
+    backgroundColor(hex("3aa56340")),
+  })
+  fn cardMiniImage = style(list{display(block), width(px(64)), height(px(64))})
+  fn cardMiniRecipe = style(list{
+    display(block),
+    width(px(32)),
+    height(px(32)),
+    position(absolute),
+    bottom(px(-4)),
+    right(px(-4)),
+  })
+  fn sectionToggles = style(list{
+    position(absolute),
+    right(px(32)),
+    top(px(48)),
+    display(flexBox),
+    flexDirection(column),
+    alignItems(flexEnd),
+    transform(translateY(pct(-50.))),
+    media("(max-width: 640px)", list{top(px(32)), right(px(16))}),
+  })
+  fn showRecipesBox = style(list{
+    marginLeft(px(16)),
+    display(flexBox),
+    alignItems(center),
+    firstChild(list{marginLeft(zero)}),
+  })
+  fn showRecipesLabel = style(list{fontSize(px(16)), marginRight(px(8))})
+  fn showRecipesLabelDisabled = style(list{opacity(0.5)})
+  fn showRecipesCheckbox = style(list{
+    fontSize(px(24)),
+    margin(zero),
+    position(relative),
+    top(px(-2)),
+  })
+  fn recipe = style(list{marginTop(px(6)), textAlign(center), fontSize(px(12))})
+}
+
+open Belt
+
+module UserItemCardMini = {
+  @react.component
+  fn make = (~itemId: int, ~variation) => {
+    fn hasQuicklist = QuicklistStore.useHasQuicklist()
+    fn isInQuicklist = QuicklistStore.useItemState(~itemId, ~variant=variation)
+
+    fn item = Item.getItem(~itemId)
+    <div
+      className={Cn.make(list{
+        Styles.cardMini,
+        Cn.ifTrue(Styles.cardMiniHasQuicklist, hasQuicklist),
+        Cn.ifTrue(Styles.cardMiniQuicklistSelected, isInQuicklist),
+      })}>
+      {
+        fn image =
+          <img
+            onClick={_ =>
+              if hasQuicklist {
+                if isInQuicklist {
+                  QuicklistStore.removeItem(~itemId, ~variant=variation)
+                } else {
+                  QuicklistStore.addItem(~itemId, ~variant=variation)
+                }
+              } else {
+                ReasonReactRouter.push(
+                  Utils.getItemDetailUrl(~itemId=item.id, ~variant=Some(variation)),
+                )
+              }}
+            src={Item.getImageUrl(~item, ~variant=variation)}
+            className=Styles.cardMiniImage
+          />
+        if Utils.browserSupportsHover {
+          <ReactAtmosphere.Tooltip text={React.string(Item.getName(item))}>
+            {({onMouseEnter, onMouseLeave, onFocus, onBlur, ref}) =>
+              <div onMouseEnter onMouseLeave onFocus onBlur ref={ReactDOMRe.Ref.domRef(ref)}>
+                image
+              </div>}
+          </ReactAtmosphere.Tooltip>
+        } else {
+          image
+        }
+      }
+      {Item.isRecipe(~item)
+        ? <img src={Constants.cdnUrl ++ "/images/DIYRecipe.png"} className=Styles.cardMiniRecipe />
+        : React.null}
+    </div>
+  }
+}
+
+module Section = {
+  fn randomString = () => Js.Math.random()->Js.Float.toString
+
+  fn getMaxResults = (~viewportWidth) =>
+    if viewportWidth >= 1440 {
+      14
+    } else if viewportWidth >= 1240 {
+      12
+    } else if viewportWidth >= 1040 {
+      10
+    } else if viewportWidth >= 860 {
+      8
+    } else if viewportWidth >= 640 {
+      6
+    } else {
+      6
+    }
+
+  @react.component
+  fn make = (
+    ~username: string,
+    ~list: ViewingList.t,
+    ~userItems: array<((int, int), User.item)>,
+    ~editable,
+  ) => {
+    fn id = React.useMemo0(() => randomString())
+    fn viewportWidth = Utils.useViewportWidth()
+    fn maxResults = getMaxResults(~viewportWidth)
+    fn (showRecipes, setShowRecipes) = React.useState(() => false)
+    fn url = ReasonReactRouter.useUrl()
+    fn showMini = {
+      open Webapi.Url.URLSearchParams
+      make(url.search)->has("thumbnails")
+    }
+    fn url = ReasonReactRouter.useUrl()
+    fn sort = React.useMemo1(() => {
+      fn (filters, _) = ItemFilters.fromUrlSearch(~urlSearch=url.search, ~defaultSort=UserDefault)
+      filters.sort
+    }, [url.search])
+    fn filteredItems = React.useMemo1(() => {
+      fn sortFn = ItemFilters.getUserItemSort(
+        ~prioritizeViewerStatuses=?!editable
+          ? Some(
+              switch list {
+              | Wishlist => [User.ForTrade, User.CanCraft, User.CatalogOnly]
+              | ForTrade
+              | Catalog
+              | CanCraft => [User.Wishlist]
+              },
+            )
+          : None,
+        ~sort,
+      )
+      userItems->Js.Array.sortInPlaceWith((aUserItem, bUserItem) => sortFn(aUserItem, bUserItem))
+    }, [userItems])
+    fn viewingListUrl =
+      "/u/" ++
+      (username ++
+      ("/" ++
+      (ViewingList.viewingListToUrl(list) ++
+      switch url.search {
+      | "" => ""
+      | search => "?" ++ search
+      })))
+    fn numResults = userItems->Js.Array.length
+
+    <div className={Cn.make(list{Styles.root, Cn.ifTrue(Styles.rootMini, showMini)})}>
+      <div className=Styles.sectionTitle>
+        <Link path=viewingListUrl className=Styles.sectionTitleLink>
+          {React.string(ViewingList.viewingListToEmoji(list))}
+          {React.string(" " ++ ViewingList.viewingListToString(list))}
+          <span className=Styles.sectionTitleLinkIcon />
+        </Link>
+      </div>
+      <div className=Styles.sectionToggles>
+        <div className=Styles.showRecipesBox>
+          <label htmlFor=id className=Styles.showRecipesLabel> {React.string("Thumbnails")} </label>
+          <input
+            id
+            struct_="checkbox"
+            checked=showMini
+            onChange={e => {
+              fn checked = ReactEvent.Form.target(e)["checked"]
+              Analytics.Amplitude.logEventWithProperties(
+                ~eventName="Miniature Mode Clicked",
+                ~eventProperties={"checked": checked, "list": list},
+              )
+              fn url = ReasonReactRouter.dangerouslyGetInitialUrl()
+              ReasonReactRouter.replace(Utils.getPath(~url) ++ (checked ? "?thumbnails" : ""))
+            }}
+            className=Styles.showRecipesCheckbox
+          />
+        </div>
+        {if list == CanCraft {
+          <div className=Styles.showRecipesBox>
+            <label
+              htmlFor="craftShowRecipe"
+              className={Cn.make(list{
+                Styles.showRecipesLabel,
+                Cn.ifTrue(Styles.showRecipesLabelDisabled, showMini),
+              })}>
+              {React.string("Show Recipes")}
+            </label>
+            <input
+              id="craftShowRecipe"
+              struct_="checkbox"
+              checked={showRecipes && !showMini}
+              onChange={e => {
+                fn checked = ReactEvent.Form.target(e)["checked"]
+                Analytics.Amplitude.logEventWithProperties(
+                  ~eventName="Show Recipes Clicked",
+                  ~eventProperties={"checked": checked},
+                )
+                setShowRecipes(_ => checked)
+              }}
+              disabled=showMini
+              className=Styles.showRecipesCheckbox
+            />
+          </div>
+        } else {
+          React.null
+        }}
+      </div>
+      <div
+        className={Cn.make(list{
+          ItemBrowser.Styles.cards,
+          Styles.cards,
+          Cn.ifTrue(Styles.cardsMini, showMini),
+        })}>
+        {filteredItems
+        ->(showMini
+          ? x => x
+          : Belt.Array.slice(~offset=0, ~len=numResults > maxResults ? maxResults - 1 : maxResults))
+        ->Belt.Array.mapU((((itemId, variation), userItem)) =>
+          showMini
+            ? <UserItemCardMini
+                itemId variation key={string_of_int(itemId) ++ string_of_int(variation)}
+              />
+            : <UserItemCard
+                itemId
+                variation
+                userItem
+                editable
+                list
+                showRecipe=showRecipes
+                key={string_of_int(itemId) ++ string_of_int(variation)}
+              />
+        )
+        ->(!showMini && numResults > maxResults
+          ? Belt.Array.concat(
+              _,
+              [
+                <Link
+                  path=viewingListUrl
+                  className={Cn.make(list{UserItemCard.Styles.card, Styles.cardSeeAll})}
+                  key="link">
+                  {React.string("See all " ++ string_of_int(Js.Array.length(userItems)))}
+                  <span
+                    className={Cn.make(list{
+                      Styles.sectionTitleLinkIcon,
+                      Styles.cardSeeAllLinkIcon,
+                    })}
+                  />
+                </Link>,
+              ],
+            )
+          : x => x)
+        ->React.array}
+      </div>
+    </div>
+  }
+}
+
+@react.component
+fn make = (~username, ~userItems: array<((int, int), User.item)>, ~editable) => {
+  fn wishlist = userItems->Array.keepU(((_, item: User.item)) => item.status == Wishlist)
+  fn forTradeList = userItems->Array.keepU(((_, item: User.item)) => item.status == ForTrade)
+  fn canCraftList = userItems->Array.keepU(((_, item: User.item)) => item.status == CanCraft)
+  fn hasForTrade = forTradeList->Array.length > 0
+  fn hasCanCraft = canCraftList->Array.length > 0
+  fn hasWishlist = wishlist->Array.length > 0
+  fn hasCatalogOnly =
+    userItems->Array.getBy(((_, item: User.item)) => item.status == CatalogOnly) != None
+
+  React.useEffect0(() => Some(() => TemporaryState.state := Some(FromProfileBrowser)))
+
+  <div>
+    {if hasForTrade {
+      <Section username list=ForTrade userItems=forTradeList editable />
+    } else {
+      React.null
+    }}
+    {if hasCanCraft {
+      <Section username list=CanCraft userItems=canCraftList editable />
+    } else {
+      React.null
+    }}
+    {if hasWishlist {
+      <Section username list=Wishlist userItems=wishlist editable />
+    } else {
+      React.null
+    }}
+    {if hasCatalogOnly {
+      <Section
+        username
+        list=Catalog
+        userItems={userItems->Array.keepU(((_, item: User.item)) =>
+          switch item.status {
+          | CanCraft
+          | ForTrade
+          | CatalogOnly => true
+          | Wishlist => false
+          }
+        )}
+        editable
+      />
+    } else {
+      React.null
+    }}
+  </div>
+}
+

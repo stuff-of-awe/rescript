@@ -1,0 +1,16 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module gpr_3519_jsx_test;
+
+module React = {
+  struct element { unit
+  fn null = ()
+}
+
+module Foo: {
+  @react.component fn make: (~htmlAttributes: array<float>=?, unit) => React.element
+} = {
+  @react.component fn make = (~htmlAttributes as _=?, ()) => React.null
+}
+

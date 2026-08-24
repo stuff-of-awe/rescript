@@ -1,0 +1,14 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module pass_braced_identifier_to_record_fn_argument;
+
+struct xx { {householdId: string}
+
+fn doX = ({householdId}) => {
+  householdId
+}
+
+fn householdId = "12"
+fn ff = doX({householdId})
+

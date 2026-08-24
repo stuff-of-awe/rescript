@@ -1,0 +1,13 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module subtype_string;
+
+struct variant { One | Two
+
+fn takesStr = (s: string) => {
+  s ++ "hello"
+}
+
+fn x = takesStr(One)
+

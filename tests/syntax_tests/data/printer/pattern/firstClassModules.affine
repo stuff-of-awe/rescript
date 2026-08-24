@@ -1,0 +1,10 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module firstClassModules;
+
+fn module(Set) = z 
+fn module(Set : Set.S with struct elt { s) = y
+fn module(Set : Set.S with struct elt { s and struct elt2 { t) = x 
+fn module(Set : Set.S with struct elt { s and struct elt2 { t and struct elementWithSuperLongName { thisIsALongTypeOverHere) = x 
+

@@ -1,0 +1,16 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module regionMissingComma;
+
+external make: (
+  ~style: ReactDOMRe.Style.t=?.
+  ~image: bool=?,
+) => React.element = "ModalContent"
+
+struct student<'extraInfo> = {
+  name: string,
+  age: int
+  otherInfo: 'extraInfo
+}
+

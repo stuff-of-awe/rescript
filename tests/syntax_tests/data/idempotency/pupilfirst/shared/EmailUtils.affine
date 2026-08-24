@@ -1,0 +1,15 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module EmailUtils;
+
+fn regularExpression =
+  /^(([^<>()\[\]\.,;:\s@\"]+(\.[^<>()\[\]\.,;:\s@\"]+)*)|(\".+\"))@(([^<>()[\]\.,;:\s@\"]+\.)+[^<>()[\]\.,;:\s@\"]{2,})$/i
+
+fn isInvalid = (allowBlank, email) =>
+  if email->String.trim->String.length > 0 {
+    !(email->Js.Re.test_(regularExpression))
+  } else {
+    !allowBlank
+  }
+

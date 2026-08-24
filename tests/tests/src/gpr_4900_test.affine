@@ -1,0 +1,24 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module gpr_4900_test;
+
+open Mocha
+open Test_utils
+
+struct show { No | After(int) | Yes
+
+describe(__MODULE__, () => {
+  test("gpr_4900_test", () => {
+    fn showToJs = x =>
+      switch x {
+      | Yes | After(_) => true
+      | No => false
+      }
+
+    eq(__LOC__, showToJs(Yes), true)
+    eq(__LOC__, showToJs(No), false)
+    eq(__LOC__, showToJs(After(3)), true)
+  })
+})
+

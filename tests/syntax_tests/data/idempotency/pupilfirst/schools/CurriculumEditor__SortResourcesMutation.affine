@@ -1,0 +1,29 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module CurriculumEditor__SortResourcesMutation;
+
+struct resourceType {
+  | Target
+  | TargetGroup
+
+module SortResourceMutation = %graphql(`
+   mutation SortCurriculumResourcesMutation($resourceIds: [ID!]!, $resourceType: String!) {
+    sortCurriculumResources(resourceIds: $resourceIds, resourceType: $resourceType){
+      success
+    }
+  }
+   `)
+
+fn resourceTypeToString = resourceType =>
+  switch resourceType {
+  | Target => "Target"
+  | TargetGroup => "TargetGroup"
+  }
+
+fn sort = (resourceType, resourceIds) =>
+  SortResourceMutation.make(~resourceIds, ~resourceType=resourceTypeToString(resourceType), ())
+  ->GraphqlQuery.sendQuery(~notify=false)
+  ->Js.Promise.then_(_response => Js.Promise.resolve())
+  ->ignore
+

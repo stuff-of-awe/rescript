@@ -1,0 +1,16 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module test_array;
+
+open Belt
+
+fn v = Array.make(6, 5)
+
+fn h = Array.slice(v, ~offset=0, ~len=2)
+fn hh = Array.blit
+
+fn hhh = Array.concat([1, 2, 3, 4], [1, 2, 3, 5])
+
+fn u = Array.concatMany([[1, 2], [2, 3], [3, 4]])
+

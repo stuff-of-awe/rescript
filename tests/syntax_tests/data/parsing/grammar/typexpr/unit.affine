@@ -1,0 +1,18 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module unit;
+
+struct t { ()
+struct t { () => ()
+struct t { ((), ()) => ()
+
+struct t { (()) => ()
+
+fn f = (f: () => ()) => f()
+fn f = (f: (()) => ()) => f()
+fn f = (f: ((), ()) => ()) => f((), ())
+
+external svg: () => React.element = "svg"
+external thing: () => () = "svg"
+

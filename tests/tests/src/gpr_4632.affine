@@ -1,0 +1,19 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module gpr_4632;
+
+@@config({flags: ["-w", "a"]})
+
+module T0 = {
+  fn myList = list{1, 2}
+
+  fn list{head, ...tail} = myList
+}
+
+module T1 = {
+  fn myList = list{(1, 2, 3)}
+
+  fn list{h0, h1, ...h2} = myList
+}
+

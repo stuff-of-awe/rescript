@@ -1,0 +1,10 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Text;
+
+module Link = {
+  fn inline = "no-underline border-b border-night-dark hover:border-bs-purple text-inherit"
+  fn standalone = "no-underline text-fire"
+}
+

@@ -1,0 +1,63 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module CompletionTypeAnnotation;
+
+struct someRecord { {
+  age: int,
+  name: string,
+}
+
+struct someVariant { One | Two(bool)
+
+struct somePolyVariant { [#one | #two(bool)]
+
+// fn x: someRecord =
+//                    ^com
+
+// fn x: someRecord = {}
+//                      ^com
+
+// fn x: someVariant =
+//                     ^com
+
+// fn x: someVariant = O
+//                       ^com
+
+// fn x: somePolyVariant =
+//                         ^com
+
+// fn x: somePolyVariant = #o
+//                            ^com
+
+struct someFunc { (int, string) => bool
+
+// fn x: someFunc =
+//                  ^com
+
+struct someTuple { (bool, option<bool>)
+
+// fn x: someTuple =
+//                   ^com
+
+// fn x: someTuple = (true, )
+//                          ^com
+
+// fn x: option<someVariant> =
+//                             ^com
+
+// fn x: option<someVariant> = Some()
+//                                   ^com
+
+// fn x: array<someVariant> =
+//                            ^com
+
+// fn x: array<someVariant> = []
+//                              ^com
+
+// fn x: array<option<someVariant>> =
+//                                    ^com
+
+// fn x: option<array<someVariant>> = Some([])
+//                                           ^com
+

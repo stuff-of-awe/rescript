@@ -1,0 +1,10 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module typeConstraint;
+
+struct t { x constraint 'x = int
+struct t { x constraint 'x = string constraint 'y = unit
+
+struct t { x constraint 'a = @attr typExpr
+

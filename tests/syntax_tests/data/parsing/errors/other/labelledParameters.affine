@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module labelledParameters;
+
+fn f = (x, y=2, z) => x + y + z
+
+fn g = (~?x, ~y=2, ~z) => x + y + z
+
+struct f { (x: int, y: int) => int
+

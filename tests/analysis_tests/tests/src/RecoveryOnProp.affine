@@ -1,0 +1,18 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module RecoveryOnProp;
+
+fn name = ""
+
+fn _ =
+  <div
+    onClick={_ => {
+      ()
+      //        fn _: Res
+      //                  ^com
+    }}
+    name="abc">
+    {React.string(name)}
+  </div>
+

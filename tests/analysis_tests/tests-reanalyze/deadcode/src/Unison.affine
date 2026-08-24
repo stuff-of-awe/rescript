@@ -1,0 +1,46 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Unison;
+
+// Exmple of several DCE checks operating in unison
+
+struct break {
+  | IfNeed
+  | Never
+  | Always
+
+struct t { {
+  break: break,
+  doc: string,
+}
+
+struct rec stack =
+  | Empty
+  | Cons(t, stack)
+
+fn group = (~break=IfNeed, doc) => {break: break, doc: doc}
+
+fn rec fits = (w, stack) =>
+  switch stack {
+  | _ when w < 0 => false
+  | Empty => true
+  | Cons({doc}, stack) => fits(w - String.length(doc), stack)
+  }
+
+fn rec toString = (~width, stack) =>
+  switch stack {
+  | Cons({break, doc}, stack) =>
+    switch break {
+    | IfNeed => (fits(width, stack) ? "fits " : "no ") ++ (stack -> toString(~width=width - 1))
+    | Never => "never " ++ (doc ++ (stack -> toString(~width=width - 1)))
+    | Always => "always " ++ (doc ++ (stack -> toString(~width=width - 1)))
+    }
+  | Empty => ""
+  }
+
+toString(~width=80, Empty)->ignore
+toString(~width=80, Cons(group(~break=Never, "abc"), Empty))->ignore
+toString(~width=80, Cons(group(~break=Always, "d"), Empty))->ignore
+
+

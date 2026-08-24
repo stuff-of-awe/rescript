@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Webapi__Dom__HtmlCollection;
+
+struct t { Dom.htmlCollection
+
+@val @scope(("Array", "protostruct", "slice")) external toArray: t => array<Dom.element> = "call"
+
+@get external length: t => int = ""
+

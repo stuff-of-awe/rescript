@@ -1,0 +1,10 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module reasonString;
+
+fn x = `foo \${bar`
+fn x = `foo \`bar`
+fn x = `foo \\bar`
+fn x = `foo \\\${bar`
+

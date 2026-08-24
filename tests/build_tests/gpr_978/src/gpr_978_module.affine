@@ -1,0 +1,10 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module gpr_978_module;
+
+exception M(int)
+module M = {
+  fn x = 3
+}
+

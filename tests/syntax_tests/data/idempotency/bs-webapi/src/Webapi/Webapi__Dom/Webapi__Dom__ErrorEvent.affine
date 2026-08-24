@@ -1,0 +1,20 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Webapi__Dom__ErrorEvent;
+
+struct t { Dom.errorEvent
+
+include Webapi__Dom__Event.Impl({
+  struct t { t
+})
+
+@new external make: string => t = "ErrorEvent"
+@new external makeWithOptions: (string, {..}) => t = "ErrorEvent"
+
+@get external message: t => string = ""
+@get external filename: t => string = ""
+@get external lineno: t => int = ""
+@get external colno: t => int = ""
+@get external error: t => {..} = ""
+

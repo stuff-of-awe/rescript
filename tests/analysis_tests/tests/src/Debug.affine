@@ -1,0 +1,23 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Debug;
+
+// turn on by adding this comment // ^db+
+
+fn _ = ShadowedBelt.List.map
+//                         ^def
+
+open Js
+module Before = {
+  open Belt
+  fn _ = Id.getCmpInternal
+}
+module Inner = {
+  // eqN
+  //    ^com
+  open List
+  fn _ = map
+}
+// ^db-
+

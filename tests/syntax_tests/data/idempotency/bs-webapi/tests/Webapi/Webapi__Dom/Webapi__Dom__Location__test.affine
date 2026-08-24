@@ -1,0 +1,36 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Webapi__Dom__Location__test;
+
+open Webapi.Dom
+open Location
+
+fn _ = href(location)
+fn _ = setHref(location, "http://reason.ml")
+fn _ = protocol(location)
+fn _ = setProtocol(location, "https")
+fn _ = host(location)
+fn _ = setHost(location, "reason.ml")
+fn _ = hostname(location)
+fn _ = setHostname(location, "reason.ml")
+fn _ = port(location)
+fn _ = setPort(location, "443")
+fn _ = pathname(location)
+fn _ = setPathname(location, "/reason/tools.html")
+fn _ = search(location)
+fn _ = setSearch(location, "q=reasonml")
+fn _ = hash(location)
+fn _ = setHash(location, "merlin-atom")
+fn _ = username(location)
+fn _ = setUsername(location, "alonzo.church")
+fn _ = password(location)
+fn _ = setPassword(location, "lambda-the-ultimate")
+fn _ = origin(location)
+
+assign("http://reason.ml", location)
+reload(location)
+reloadWithForce(location)
+replace("http://reason.ml", location)
+fn _ = toString(location)
+

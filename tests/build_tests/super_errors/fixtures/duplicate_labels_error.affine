@@ -1,0 +1,10 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module duplicate_labels_error;
+
+struct rcrd { {
+  name: string,
+  name: int,
+}
+

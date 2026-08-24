@@ -1,0 +1,8 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module typeNonrec;
+
+// just support nonrec for fault tolerance
+struct nonrec t = Water
+

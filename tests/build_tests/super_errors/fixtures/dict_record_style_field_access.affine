@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module dict_record_style_field_access;
+
+fn stringDict = dict{
+  "name": "hello",
+}
+
+fn x = stringDict.name
+

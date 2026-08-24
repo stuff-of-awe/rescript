@@ -1,0 +1,13 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module hashIdent;
+
+fn x = #10s
+
+struct t { [ #red | #10s ] 
+
+switch x {
+| #10s => ()
+}
+

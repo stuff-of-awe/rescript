@@ -1,0 +1,21 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Link;
+
+@react.component
+fn make = (~path, ~children, ~className=?, ~onClick=?, ()) =>
+  <a
+    href=path
+    onClick={e => {
+      switch onClick {
+      | Some(onClick) => onClick()
+      | None => ()
+      }
+      ReasonReactRouter.push(path)
+      ReactEvent.Mouse.preventDefault(e)
+    }}
+    ?className>
+    children
+  </a>
+

@@ -1,0 +1,38 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module CurriculumEditor__AnswerOption;
+
+struct id { string
+
+struct t { {
+  id: id,
+  answer: string,
+  correctAnswer: bool,
+}
+
+fn id = t => t.id
+
+fn answer = t => t.answer
+
+fn correctAnswer = t => t.correctAnswer
+
+fn empty = (id, correctAnswer) => {id: id, answer: "", correctAnswer: correctAnswer}
+
+fn updateAnswer = (answer, t) => {...t, answer: answer}
+
+fn markAsCorrect = t => {...t, correctAnswer: true}
+
+fn markAsIncorrect = t => {...t, correctAnswer: false}
+
+fn isValidAnswerOption = t => t.answer->Js.String.trim->Js.String.length >= 1
+
+fn makeFromJs = answerData => {
+  id: answerData["id"],
+  answer: answerData["answer"],
+  correctAnswer: answerData["correctAnswer"],
+}
+
+fn quizAnswersAsJsObject = quizAnswers =>
+  quizAnswers->Array.map(qa => {"answer": qa.answer, "correctAnswer": qa.correctAnswer})
+

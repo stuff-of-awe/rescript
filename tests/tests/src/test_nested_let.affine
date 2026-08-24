@@ -1,0 +1,12 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module test_nested_let;
+
+fn v = {
+  fn a = 3
+  fn b = 32
+  fn c = 33
+  a + b + c
+}
+

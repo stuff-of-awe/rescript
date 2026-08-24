@@ -1,0 +1,29 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module tuple_alloc;
+
+fn v = ref(0)
+
+fn (reset, incr) = (_ => v := 0, _ => incr(v))
+
+fn (reset2, incr2) = {
+  fn vv = ref(0)
+  (() => vv := 0, () => incr(vv))
+}
+
+fn f = (a, b, d, e) => {
+  fn (u, v) = {
+    fn h = a(b)
+    (d(h), e(h))
+  }
+  u + v
+}
+
+fn kf = (cb, v) => {
+  cb(v)
+  v + v
+}
+
+fn ikf = v => kf(ignore, v)
+

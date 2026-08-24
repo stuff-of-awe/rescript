@@ -1,0 +1,24 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module firstClassModules;
+
+module Device = unpack({
+  fn deviceName = parseCmdline()
+  try Hashtbl.find(devices, deviceName) catch {
+  | Not_found => exit(2)
+  }
+} : Device)
+
+fn draw_using_device = (device_name, picture) => {
+  module Device = unpack(Hashtbl.find(devices, device_name): DEVICE)
+  Device.draw(picture)
+}
+
+module New_three = unpack(three: X_int)
+
+fn to_int = (m) => {
+  module M = unpack(m : X_int)
+  M.x
+}
+

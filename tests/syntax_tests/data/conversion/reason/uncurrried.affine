@@ -1,0 +1,70 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module uncurrried;
+
+// ok
+fn updateBriefletNarrative = (updateObj) => Js.log("patented merge algorithm goes here")
+
+// this is a bug in Reason, the . will be parsed wrong and disappear.
+/* updateBriefletNarrative(briefletNarrativeUpdateObj); */
+
+// this is a bug in Reason, the . will be parsed wrong and disappear.
+/* foo(3); */
+
+module D = {
+  // this is a bug in Reason, the . will be parsed wrong and disappear.
+  /* foo(3); */
+}
+
+// ok
+fn x = foo(3)
+
+fn x = {
+  fn a = 3
+  // ok
+  foo(a)
+}
+
+fn x = {
+  // ok
+  fn f = (a, b) => apply(a + b)
+  fn a = 3
+  // ok
+  foo(a)
+  // ok
+  f(2, 2)
+}
+
+// ok
+fn () = switch something(x, y) {
+| None =>
+  // ok
+  log(a, b)
+| Some(_) =>
+  fn a = 1
+  // ok
+  log(a, 2)
+}
+
+fn () = {
+  // ok
+  fn dontDoThisAhome = (a, b, c, d, e, f) => a + b + c + d + e + f
+  // ok
+  dontDoThisAhome(a, b)(c, d)(e, f)
+}
+
+fn _ = library.getBalance(account)->Promise.Js.catch(_ => Promise.resolved(None))
+
+fn _ =
+  library.getBalance(account)
+  ->Promise.Js.catch(_ => Promise.resolved(None))
+  ->Promise.get(newBalance =>
+    dispatch(
+      LoadAddress(
+        account,
+        newBalance->Belt.Option.flatMap(balance => Eth.make(balance.toString())),
+      ),
+    )
+  )
+

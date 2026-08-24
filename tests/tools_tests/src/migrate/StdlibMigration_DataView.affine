@@ -1,0 +1,8 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module StdlibMigration_DataView;
+
+fn a = DataView.fromBufferToEnd(ArrayBuffer.make(8), ~byteOffset=2)
+fn b = DataView.fromBufferWithRange(ArrayBuffer.make(8), ~byteOffset=2, ~length=4)
+

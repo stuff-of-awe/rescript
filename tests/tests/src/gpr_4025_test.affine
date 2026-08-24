@@ -1,0 +1,24 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module gpr_4025_test;
+
+()->Js.Dict.empty->Js.Dict.set("hi", "hello")
+
+struct u { {mutable x: int}
+
+{x: 3}.x = {
+  Console.log("hi")
+  2
+}
+
+fn f = x => {x: x}.x = x + 1
+
+fn f = x =>
+  {
+    x: {
+      Console.log("hi")
+      x
+    },
+  }.x = x + 1
+

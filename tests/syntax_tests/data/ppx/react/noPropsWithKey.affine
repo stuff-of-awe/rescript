@@ -1,0 +1,21 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module noPropsWithKey;
+
+@@jsxConfig({version: 4})
+
+module V4CA = {
+  @react.component
+  fn make = () => <div />
+}
+
+module V4CB = {
+  @module("c") @react.component
+  external make: unit => React.element = "component"
+}
+
+module V4C = {
+  @react.component
+  fn make = () => <><V4CA key="k" /> <V4CB key="k" /></>
+}

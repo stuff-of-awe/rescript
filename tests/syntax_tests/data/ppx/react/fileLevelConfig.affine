@@ -1,0 +1,14 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module fileLevelConfig;
+
+@@jsxConfig({version: 4})
+
+module V4A = {
+  @react.component
+  fn make = (~msg) => {
+    <div> {msg->React.string} </div>
+  }
+}
+

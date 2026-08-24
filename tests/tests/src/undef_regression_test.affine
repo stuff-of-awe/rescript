@@ -1,0 +1,18 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module undef_regression_test;
+
+@get external size_of_t: Obj.t => Js.undefined<'a> = "length"
+
+fn f = obj =>
+  if Js.structof(obj) == "function" {
+    ()
+  } else {
+    fn size = size_of_t(obj)
+    switch Js.Undefined.toOption(size) {
+    | None => ()
+    | Some(s) => Console.log(s)
+    }
+  } /* TODO: This case should be peepwholed .. */
+

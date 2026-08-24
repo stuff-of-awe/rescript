@@ -1,0 +1,10 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module react_forwardRef_missing_jsx_element;
+
+@@jsxConfig({version: 4, module_: "Jsx"})
+
+@react.component
+fn make = React.forwardRef((_, _ref) => 1)
+

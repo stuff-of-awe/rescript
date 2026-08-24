@@ -1,0 +1,31 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module syntaxErrors4;
+
+
+/* */
+/* */
+/* */
+fn a:int = "asdaaaaaaaaaaaaaaaaaaaaa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa
+aa"
+/* */
+/* */
+/* */
+/* */
+

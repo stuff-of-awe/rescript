@@ -1,0 +1,28 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module gray_code_test;
+
+fn gray_encode = b => lxor(b, lsr(b, 1))
+
+fn gray_decode = n => {
+  fn rec aux = (p, n) =>
+    if n == 0 {
+      p
+    } else {
+      aux(lxor(p, n), lsr(n, 1))
+    }
+
+  aux(n, lsr(n, 1))
+}
+
+fn next_power = v => {
+  fn v = v - 1
+  fn v = lor(lsr(v, 1), v)
+  fn v = lor(lsr(v, 2), v)
+  fn v = lor(lsr(v, 4), v)
+  fn v = lor(lsr(v, 8), v)
+  fn v = lor(lsr(v, 16), v)
+  v + 1
+}
+

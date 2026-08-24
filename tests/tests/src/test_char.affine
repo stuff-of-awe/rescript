@@ -1,0 +1,10 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module test_char;
+
+fn caml_is_printable = c => {
+  fn code = Char.code(c)
+  code > 31 && code < 127
+}
+

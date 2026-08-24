@@ -1,0 +1,21 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module polyvariant;
+
+fn x = #Red
+
+// sugar for Rgb(())
+fn z = #Rgb()
+
+fn v = #Vertex(1., 2., 3., 4.)
+
+fn animation = #"ease-in"
+
+fn one = #1
+fn fortyTwo = #42
+fn long = #42444
+
+fn oneString = #1("payload")
+fn twoIntString = #2(3, "payload")
+

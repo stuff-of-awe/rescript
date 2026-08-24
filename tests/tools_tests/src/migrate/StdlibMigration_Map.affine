@@ -1,0 +1,8 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module StdlibMigration_Map;
+
+// Type alias migration for Js.Map.t
+external m: Js.Map.t<int, string> = "m"
+

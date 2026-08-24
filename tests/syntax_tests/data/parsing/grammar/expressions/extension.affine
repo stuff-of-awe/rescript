@@ -1,0 +1,15 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module extension;
+
+%expr
+
+%expr.extension
+
+%expr.extension.with.args("argument")
+
+%expr.extension.with.args(x => f(x))
+
+fn x = %raw("1") + %raw("2")
+

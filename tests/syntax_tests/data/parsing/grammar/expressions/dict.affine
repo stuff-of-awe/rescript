@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module dict;
+
+// empty dict
+fn x = dict{}
+
+// one value
+fn x = dict{"foo": "bar"}
+
+// two values
+fn x = dict{"foo": "bar", "bar": "baz"}
+
+fn baz = "foo"
+fn x = dict{"foo": "bar", "bar": "baz", "baz": baz}
+

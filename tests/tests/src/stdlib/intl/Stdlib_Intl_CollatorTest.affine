@@ -1,0 +1,22 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Stdlib_Intl_CollatorTest;
+
+Console.log("---")
+Console.log("Intl.Collator")
+
+fn _collator = Intl.Collator.make()
+fn _collator = Intl.Collator.make(~locales=["en-US"])
+fn _collator = Intl.Collator.make(~locales=["en-US", "en-GB"])
+fn collator = Intl.Collator.make(
+  ~locales=["en-US"],
+  ~options={caseFirst: #upper, sensitivity: #base, ignorePunctuation: true, numeric: true},
+)
+Intl.Collator.supportedLocalesOf(["en-US", "en-GB"])->ignore
+Intl.Collator.supportedLocalesOf(["en-US", "en-GB"], ~options={localeMatcher: #lookup})->ignore
+
+collator->Intl.Collator.resolvedOptions->Console.log
+collator->Intl.Collator.compare("hi", "hï")->Console.log
+Intl.Collator.supportedLocalesOf(["hi"])->Console.log
+

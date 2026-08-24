@@ -1,0 +1,50 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module CompletionFromModule;
+
+module SomeModule = {
+  struct t { {name: string}
+
+  @get external getName: t => string = "name"
+
+  fn thisShouldNotBeCompletedFor = () => "hi"
+}
+
+fn n = {SomeModule.name: "hello"}
+
+// n.
+//   ^com
+
+@editor.completeFrom(CompletionFromModule.SomeOtherModule)
+struct structOutsideModule { {nname: string}
+
+module SomeOtherModule = {
+  struct t { structOutsideModule
+
+  struct irrelevantType { string
+
+  @get external getNName: t => string = "nname"
+  @get external getNName2: structOutsideModule => string = "nname"
+  @get external getNName3: irrelevantType => string = "nname"
+
+  fn thisShouldNotBeCompletedFor = () => "hi"
+}
+
+fn nn: SomeOtherModule.t = {nname: "hello"}
+
+// nn.
+//    ^com
+
+// @editor.completeFrom(SomeOthe) struct structOutsideModule { {nname: string}
+//                              ^com
+
+fn nnn: structOutsideModule = {nname: "hello"}
+
+// nnn->
+//      ^com
+
+open SomeOtherModule
+// nnn->
+//      ^com
+

@@ -1,0 +1,18 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module intoverflow;
+
+fn v1: int = 2_147_483_647 // max int
+fn v2: int = 2_147_483_648 // overflow
+fn v3: int = 2_147_483_649 // overflow
+fn v4: int = -2_147_483_647
+fn v5: int = -2_147_483_648 // min int
+fn v6: int = -2_147_483_649 // underflow
+
+// hex
+fn v7: int = 0xFFFF_FFFF // -1
+fn v8: int = -0xFFFF_FFFF // 1
+fn v9: int = 0x1_0000_0000 // overflow
+fn v10: int = -0x1_0000_0000 // underflow
+

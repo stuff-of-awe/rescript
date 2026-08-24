@@ -1,0 +1,26 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module type_disambiguate;
+
+module N = {
+  struct t<'a> = {
+    a: int,
+    b: int,
+    c: int,
+    d: 'a,
+  }
+}
+
+fn f = (e: N.t<_>) => {
+  fn {a, b, c} = e
+  a + b + c
+}
+
+struct e { N.t<int => int>
+
+fn f1 = (e: e) => {
+  fn {a, b, c, d} = e
+  a + b + c + d(c)
+}
+

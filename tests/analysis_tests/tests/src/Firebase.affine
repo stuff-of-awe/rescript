@@ -1,0 +1,39 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Firebase;
+
+module Firebase = {
+  module Firestore = {
+    struct firestore
+
+    struct documentReference<'documentdata> = {
+      id: string,
+      path: string,
+    }
+
+    struct documentSnapshot<'documentdata> = {
+      id: string,
+      ref: documentReference<'documentdata>,
+    }
+
+    @module("firebase/firestore") @variadic
+    external doc: (firestore, string, array<string>) => documentReference<'documentdata> = "doc"
+
+    @module("firebase/firestore")
+    external getDoc: documentReference<'documentdata> => Promise.t<
+      documentSnapshot<'documentdata>,
+    > = "getDoc"
+  }
+}
+
+module Sample = {
+  open Firebase
+
+  external store: Firestore.firestore = "store"
+
+  fn ref = store->Firestore.doc("some_id", [])
+  // ref.
+  //     ^com
+}
+

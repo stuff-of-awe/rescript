@@ -1,0 +1,9 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module top_level_fn_call_not_unit;
+
+fn returnsSomething = () => 123
+
+returnsSomething()
+

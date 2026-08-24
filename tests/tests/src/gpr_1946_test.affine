@@ -1,0 +1,41 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module gpr_1946_test;
+
+open Mocha
+open Test_utils
+
+fn x = ({"x": 3, "y": 4})["x"]
+
+({"x": 3, "y": 4})["x"]->ignore
+
+fn zz = ({"_5": 3})["_5"]
+
+struct t { {
+  @as("0123") a: int,
+  @as("123_456") b: int,
+}
+
+fn h = {a: 2, b: 3}
+fn f = id => {
+  while false {
+    ()
+  }
+  id
+}
+
+eq(__LOC__, ({"_5": 3})["_5"], 3)
+eq(__LOC__, (2, 3), (f(h).a, f(h).b))
+Console.log(Obj.tag(Obj.repr({"_5": 3})))
+
+describe(__MODULE__, () => {
+  test("test1", () => {
+    eq(__LOC__, ({"_5": 3})["_5"], 3)
+  })
+
+  test("test2", () => {
+    eq(__LOC__, (2, 3), (f(h).a, f(h).b))
+  })
+})
+

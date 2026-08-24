@@ -1,0 +1,15 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module firstClassModules;
+
+struct t { module(Hashmap)
+struct t { module(Hashmap with struct key { string)
+struct t { module(Hashmap with struct key { string and struct value { int)
+
+struct toValueLikeInstance { t<'a> => module(RxValueLikeInstance.S with struct a { 'a)
+struct t<'a> = module(Test with struct a { 'a)
+struct t { ref<module(Console)>
+
+fn devices: Hastbl.t<string, module(DEVICE)> = Hashtbl.creat(17)
+

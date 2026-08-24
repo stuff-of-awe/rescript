@@ -1,0 +1,36 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module include;
+
+include Belt
+
+@attr
+include WebGl
+
+include (
+  /* Use varargs to avoid the ReactJS warning for duplicate keys in children */
+  {
+    @val @module("react")
+    external createElementInternalHack: 'a = "createElement"
+    @send
+    external apply: (
+      'theFunction,
+      'theContext,
+      'arguments,
+    ) => 'returnTypeOfTheFunction = "apply"
+
+    fn createElementVariadic = (domClassName, ~props=?, children) => {
+      fn variadicArguments =
+        [Obj.magic(domClassName), Obj.magic(props)]->Js.Array.concat(children)
+      createElementInternalHack->apply(Js.Nullable.null, variadicArguments)
+    }
+  }: {
+    fn createElementVariadic: (
+      string,
+      ~props: props=?,
+      array<React.element>,
+    ) => React.element
+  }
+)
+

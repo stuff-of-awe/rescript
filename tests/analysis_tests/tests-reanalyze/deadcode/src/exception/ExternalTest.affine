@@ -1,0 +1,13 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module ExternalTest;
+
+@throws(JsExn)
+external bigIntFromStringExn: string => bigint = "BigInt"
+
+@throws(JsExn)
+fn bigIntFromStringExn = s => s->bigIntFromStringExn
+
+fn bigIntFromStringExn2 = s => s->bigIntFromStringExn
+

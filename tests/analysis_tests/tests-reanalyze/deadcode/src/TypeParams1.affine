@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module TypeParams1;
+
+@genstruct
+struct ocaml_array<'a> = array<'a>
+
+fn exportSomething = 10
+
+

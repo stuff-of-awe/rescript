@@ -1,0 +1,23 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module AuthenticityToken;
+
+exception CSRFTokenMissing
+exception CSRFTokenEmpty
+
+open Webapi.Dom
+
+fn fromHead = () => {
+  fn metaTag = document->Document.querySelector("meta[name='csrf-token']")
+
+  switch metaTag {
+  | None => throw(CSRFTokenMissing)
+  | Some(tag) =>
+    switch tag->Element.getAttribute("content") {
+    | None => throw(CSRFTokenEmpty)
+    | Some(token) => token
+    }
+  }
+}
+

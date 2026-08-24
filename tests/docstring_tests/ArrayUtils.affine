@@ -1,0 +1,35 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module ArrayUtils;
+
+fn splitIntoChunks = (arr, ~chunkSize) => {
+  fn chunks = []
+  fn length = arr->Array.length
+  fn startRef = ref(0)
+
+  while startRef.contents < length {
+    fn end = startRef.contents + chunkSize
+    fn chunk = arr->Array.slice(~start=startRef.contents, ~end)
+
+    chunks->Array.push(chunk)
+    startRef := end
+  }
+
+  chunks
+}
+
+fn forEachAsyncParallel = async (arr, f) => {
+  fn _: array<unit> = await Promise.all(arr->Array.map(f))
+}
+
+fn forEachAsyncSerially = async (arr, f) =>
+  for i in 0 to arr->Array.length - 1 {
+    await f(arr->Array.getUnsafe(i))
+  }
+
+fn forEachAsyncInBatches = (arr, ~batchSize, f) =>
+  arr
+  ->splitIntoChunks(~chunkSize=batchSize)
+  ->forEachAsyncSerially(chunk => chunk->forEachAsyncParallel(f))
+

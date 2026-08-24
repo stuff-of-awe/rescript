@@ -1,0 +1,92 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module CurriculumEditor__Target;
+
+exception InvalidVisibilityValue(string)
+
+struct visibility {
+  | Draft
+  | Live
+  | Archived
+
+struct t { {
+  id: string,
+  targetGroupId: string,
+  title: string,
+  sortIndex: int,
+  visibility: visibility,
+}
+
+fn id = t => t.id
+
+fn title = t => t.title
+
+fn targetGroupId = t => t.targetGroupId
+
+fn sortIndex = t => t.sortIndex
+
+fn visibility = t => t.visibility
+
+fn decodeVisbility = visibilityString =>
+  switch visibilityString {
+  | "draft" => Draft
+  | "live" => Live
+  | "archived" => Archived
+  | _ => throw(InvalidVisibilityValue("Unknown Value"))
+  }
+
+fn decode = json => {
+  open Json.Decode
+  {
+    id: json->field("id", string),
+    targetGroupId: json->field("targetGroupId", string),
+    title: json->field("title", string),
+    sortIndex: json->field("sortIndex", int),
+    visibility: decodeVisbility(json->field("visibility", string)),
+  }
+}
+
+fn updateList = (targets, target) => {
+  fn oldTargets = targets->List.filter(t => t.id !== target.id)
+  oldTargets->List.rev->List.append(list{target})->List.rev
+}
+
+fn create = (~id, ~targetGroupId, ~title, ~sortIndex, ~visibility) => {
+  id: id,
+  targetGroupId: targetGroupId,
+  title: title,
+  sortIndex: sortIndex,
+  visibility: visibility,
+}
+
+fn sort = targets => targets->List.sort((x, y) => x.sortIndex - y.sortIndex)
+
+fn archive = t => {...t, visibility: Archived}
+
+fn archived = t =>
+  switch t.visibility {
+  | Archived => true
+  | Live => false
+  | Draft => false
+  }
+
+fn removeTarget = (target, targets) => targets->List.filter(t => t.id != target.id)
+
+fn targetIdsInTargetGroup = (id, targets) =>
+  targets->List.filter(t => t.targetGroupId == id)->List.map(t => t.id)
+
+fn updateSortIndex = sortedTargets =>
+  sortedTargets->List.mapi((sortIndex, t) =>
+    create(
+      ~id=t.id,
+      ~targetGroupId=t.targetGroupId,
+      ~title=t.title,
+      ~sortIndex,
+      ~visibility=t.visibility,
+    )
+  )
+
+fn template = (id, targetGroupId, title) =>
+  create(~id, ~targetGroupId, ~title, ~sortIndex=999, ~visibility=Draft)
+

@@ -1,0 +1,112 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module polyvariants;
+
+fn #Instance = i;
+fn #Instance as inst = i;
+
+fn #Instance(component) = i
+fn #Instance(component) as inst = i
+fn #Instance(component,) = i // trailing comma
+
+fn #Instance({render, subtree}) = i
+fn #Instance({render, subtree}) as x = i
+fn #Instance({render, subtree} as inst) = i
+fn #Instance({render, subtree}, inst) = i
+fn #Instance({render, subtree} : Instance.t) = i
+fn #Instance({render, subtree} : Instance.t) as inst = i
+fn #Instance(({render, subtree} : Instance.t)) = i
+
+fn #Instance(component, tree) = i
+fn #Instance(component, tree) as x = i
+fn #Instance(component as x, tree as y) = i
+fn #Instance(component, tree) as inst = i
+fn #Instance(component, tree,) = i // trailing comma
+
+fn (#Instance : React.t) = i;
+fn ((#Instance : React.t) as t) = i;
+fn (#Instance : React.t) as x = i;
+// constraints
+fn (#Instance(component : comp) : React.t) = i
+fn (#Instance(component : comp,) : React.t) = i
+
+switch x {
+| #Instance => ()
+| #Instance as inst => ()
+| #Instance(comp) => ()
+| #Instance(comp) as inst => ()
+| #Instance({render, subtree}) => ()
+| #Instance({render, subtree}, inst) => ()
+| #Instance({render, subtree} : Instance.t) => ()
+| #Instance(({render, subtree} : Instance.t)) => ()
+| #Instance(comp, tree) => ()
+| (#Instance(comp: Component.t) : React.t) => ()
+}
+
+
+fn f = (#Instance) => i;
+fn f = (#Instance as i) => i;
+
+fn f = (#Instance(component)) => i
+fn f = (#Instance(component,)) => i // trailing comma
+
+fn f = (#Instance({render, subtree})) => i
+fn f = (#Instance({render, subtree}, inst)) => i
+fn f = (#Instance({render, subtree} : Instance.t)) => i
+fn f = (#Instance(({render, subtree} : Instance.t))) => i
+
+fn f = (#Instance(component, tree)) => i
+fn f = (#Instance(component, tree,)) => i // trailing comma
+
+fn f = ((#Instance : React.t)) => i;
+fn f = (#Instance : React.t) => i;
+fn f = (#Instance(comp: Component.t) : React.t) => ()
+
+for #Blue in x to y { () }
+for #Blue as c in x to y { () }
+for (#Blue in x to y) { () }
+for (#Blue as c in x to y) { () }
+for ((#Blue: Color.t) in x to y) { () }
+for ((#Blue: Color.t) as c in x to y) { () }
+for (((#Blue: Color.t) as c) in x to y) { () }
+
+for #Rgba(r, g, b) in x to y { () }
+for #Rgba(r, g, b) as c in x to y { () }
+for (Rgba(r : float, g : float, b : float) in x to y) { () }
+for (#Rgba(r : float, g : float, b : float) as c in x to y) { () }
+for ((#Rgba(r, g, b) : Rgb.t) in x to y) { () }
+for ((#Rgba(r, g, b) : Rgb.t) as c in x to y) { () }
+for (((#Rgba(r, g, b) : Rgb.t) as c) in x to y) { () }
+
+for #Point({x, y, z}) in x to y { () }
+for (#Point({x, y, z}) in x to y) { () }
+for (#Point({x, y, z}) as p in x to y) { () }
+
+switch x {
+    | #...structVar => ()
+    | #lowercase => ()
+    }
+
+fn cmp = (selectedChoice, value) =>
+  switch (selectedChoice, value) {
+  | (#...a, #...a) => true
+  | [#...b, #...b] => true
+  | list{#...b, #...b} => true
+  | {x: #...c, y: #...c} => true
+  | Constructor(#...a, #...a) => true
+  | #Constuctor(#...a, #...a) => true
+  | #...a as x => true
+  | # ...a | # ... b => true
+  | (#...a : typ) => true
+  | exception #...a => true
+  | _ => false
+  }
+
+switch polyVar {
+| #"ease-in" => ()
+| #"ease-out⛰" => ()
+| #"ease+++"(#"1Blue", #"r+") => ()
+| _ => ()
+}
+

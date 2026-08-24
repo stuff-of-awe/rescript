@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module gpr_7012_test;
+
+struct t { {a: int, b: int}
+
+fn f1 = () => () => Some({a: 1, b: 2})
+
+fn f2 = () => Some(Some(Some({a: 1, b: 2})))
+

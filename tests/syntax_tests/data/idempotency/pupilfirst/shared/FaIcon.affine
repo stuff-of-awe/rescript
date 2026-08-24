@@ -1,0 +1,8 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module FaIcon;
+
+@react.component
+fn make = (~classes) => <span key=classes> <i className=classes /> </span>
+

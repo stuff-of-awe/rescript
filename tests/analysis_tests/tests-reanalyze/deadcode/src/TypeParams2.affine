@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module TypeParams2;
+
+@genType
+struct item { {id: int}
+
+@genType
+struct items { TypeParams1.ocaml_array<item>
+
+@genType
+struct items2 { array<item>
+
+fn exportSomething = 10
+
+

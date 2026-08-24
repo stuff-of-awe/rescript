@@ -1,0 +1,22 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module TestOptArg;
+
+Js.log(OptArg.bar(~z=3, ~y=3, 4))
+
+fn foo = (~x=3, y) => x + y
+
+fn bar = () => foo(~x=12, 3)
+
+Js.log(bar)
+
+fn notSuppressesOptArgs = (~x=1, ~y=2, ~z=3, w) => x + y + z + w
+
+fn _ = notSuppressesOptArgs(3)
+
+@live
+fn liveSuppressesOptArgs = (~x=1, ~y=2, ~z=3, w) => x + y + z + w
+
+fn _ = liveSuppressesOptArgs(~x=3, 3)
+

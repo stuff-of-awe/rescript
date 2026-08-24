@@ -1,0 +1,8 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module module;
+
+module A: Map = {fn m = 2}
+module A = {fn m = 2}
+

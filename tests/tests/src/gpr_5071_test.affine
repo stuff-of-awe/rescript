@@ -1,0 +1,21 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module gpr_5071_test;
+
+@@config({
+  flags: ["-w", "-16"],
+})
+
+module H: {
+  @react.component
+  fn make: (~s: string=?) => React.element
+} = {
+  @react.component
+  fn make = (~s=?) =>
+    switch s {
+    | Some(s) => React.string(s)
+    | None => React.null
+    }
+}
+

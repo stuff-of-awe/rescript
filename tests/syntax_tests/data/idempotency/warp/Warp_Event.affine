@@ -1,0 +1,73 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Warp_Event;
+
+open Warp_Types_Client
+
+fn onLoad:
+  struct a. (
+    Warp_Types_Client.t<Warp_Types_ResponseType.payload<a>>,
+    Belt.Result.t<a, string> => unit,
+  ) => Warp_Types_Client.t<Warp_Types_ResponseType.payload<a>> =
+  (client, callback) => {
+    fn eval:
+      struct a. Warp_Types_ResponseType.payload<a> => a =
+      x =>
+        switch x {
+        | Warp_Types_ResponseType.ArrayBufferResponse(b) => b
+        | Warp_Types_ResponseType.DocumentResponse(d) => d
+        | Warp_Types_ResponseType.JSONResponse(j) => j
+        | Warp_Types_ResponseType.TextResponse(t) => t
+        }
+
+    {
+      ...client,
+      onLoad: Some(
+        data =>
+          switch data {
+          | Belt.Result.Ok(data) => callback(Ok(eval(data)))
+          | Belt.Result.Error(message) => callback(Error(message))
+          },
+      ),
+    }
+  }
+
+fn onLoadWithStatusCode:
+  struct a. (
+    Warp_Types_Client.t<Warp_Types_ResponseType.payload<a>>,
+    (Belt.Result.t<a, string>, int) => unit,
+  ) => Warp_Types_Client.t<Warp_Types_ResponseType.payload<a>> =
+  (client, callback) => {
+    fn eval:
+      struct a. Warp_Types_ResponseType.payload<a> => a =
+      x =>
+        switch x {
+        | Warp_Types_ResponseType.ArrayBufferResponse(b) => b
+        | Warp_Types_ResponseType.DocumentResponse(d) => d
+        | Warp_Types_ResponseType.JSONResponse(j) => j
+        | Warp_Types_ResponseType.TextResponse(t) => t
+        }
+
+    {
+      ...client,
+      onLoadWithStatusCode: Some(
+        (data, statusCode) =>
+          switch data {
+          | Belt.Result.Ok(data) => callback(Ok(eval(data)), statusCode)
+          | Belt.Result.Error(message) => callback(Error(message), statusCode)
+          },
+      ),
+    }
+  }
+
+fn onProgress = (client, callback) => {
+  ...client,
+  onProgess: Some(callback),
+}
+
+fn onAbort = (client, callback) => {
+  ...client,
+  onAbort: Some(callback),
+}
+

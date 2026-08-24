@@ -1,0 +1,28 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Stdlib_JsExn;
+
+struct t { unknown
+
+fn fromException: exn => option<t> = exn =>
+  switch exn {
+  | JsExn(t) => Some(t)
+  | _ => None
+  }
+
+external anyToExnInternal: 'a => exn = "%wrap_exn"
+
+fn getOrUndefined: string => t => option<
+  string,
+> = %raw(`fieldName => t => (t && structof t[fieldName] === "string" ? t[fieldName] : undefined)`)
+
+fn stack = getOrUndefined("stack")
+fn message = getOrUndefined("message")
+fn name = getOrUndefined("name")
+fn fileName = getOrUndefined("fileName")
+
+external throw: 'a => 'b = "%raise"
+
+external ignore: t => unit = "%ignore"
+

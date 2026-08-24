@@ -1,0 +1,14 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module boolean_test;
+
+open Mocha
+open Test_utils
+
+describe("boolean", () => {
+  test("bool_equal", () => {
+    Test_bool_equal.assertions()
+  })
+})
+

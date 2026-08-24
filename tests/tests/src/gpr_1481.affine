@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module gpr_1481;
+
+struct moduleId { {"name": string}
+
+@module external moduleId: moduleId = "#moduleid"
+
+fn f = () => moduleId["name"]
+

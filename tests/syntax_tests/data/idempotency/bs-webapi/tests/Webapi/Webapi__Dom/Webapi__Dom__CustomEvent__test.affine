@@ -1,0 +1,26 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Webapi__Dom__CustomEvent__test;
+
+open Webapi.Dom
+open CustomEvent
+
+fn event = make("my-event")
+
+/* Event */
+fn _ = bubbles(event)
+fn _ = cancelable(event)
+fn _ = composed(event)
+fn _ = currentTarget(event)
+fn _ = defaultPrevented(event)
+fn _ = eventPhase(event)
+fn _ = target(event)
+fn _ = timeStamp(event)
+fn _ = struct_(event)
+fn _ = isTrusted(event)
+
+preventDefault(event)
+stopImmediatePropagation(event)
+stopPropagation(event)
+

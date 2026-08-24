@@ -1,0 +1,15 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module topLevel;
+
+@@jsxConfig({version: 4})
+
+module V4A = {
+  @react.component
+  fn make = (~a, ~b, _) => {
+    Js.log("This function should be named 'TopLevel.react'")
+    <div />
+  }
+}
+

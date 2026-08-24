@@ -1,0 +1,39 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module VariantPatternMatchingSpreadsWithPayloads;
+
+struct a { One | Two(int) | Three
+struct b { | ...a | Four | Five
+struct c { Six | Seven(string)
+struct d { | ...b | ...c
+
+fn doWithA = (a: a) => {
+  switch a {
+  | One => Console.log("aaa")
+  | Two(_) => Console.log("twwwoooo")
+  | Three => Console.log("threeeee")
+  }
+}
+
+fn doWithB = (b: b) => {
+  switch b {
+  | One => Console.log("aaa")
+  | _ => Console.log("twwwoooo")
+  }
+}
+
+fn lookup = (b: b) =>
+  switch b {
+  | ...a as a => doWithA(a)
+  | Four => Console.log("four")
+  | Five => Console.log("five")
+  }
+
+fn lookup2 = (d: d) =>
+  switch d {
+  | ...a as a => doWithA(a)
+  | ...b as b => doWithB(b)
+  | Six | Seven(_) => Console.log("Got rest of d")
+  }
+

@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module optional_fn_argument_pass_option;
+
+fn optFn = (~x: option<int>=?) => x
+
+fn t = Some(1)
+
+fn f = optFn(~x=t)
+

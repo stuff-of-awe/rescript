@@ -1,0 +1,13 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module optional_record_field_missing_case_result;
+
+struct t { {b?: result<string, string>}
+
+fn f = v =>
+  switch v {
+  | {b: Ok(x)} => x
+  | {b: Error(y)} => y
+  }
+

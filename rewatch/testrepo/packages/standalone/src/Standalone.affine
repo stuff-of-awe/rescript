@@ -1,0 +1,9 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Standalone;
+
+fn standalone = () => {
+    Dep01.log()
+    Js.log("standalone")
+}

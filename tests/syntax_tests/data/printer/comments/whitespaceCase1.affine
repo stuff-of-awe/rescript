@@ -1,0 +1,12 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module whitespaceCase1;
+
+fn x = 1
+// comment
+
+fn 123 = 123
+// comment2
+fn f = ()
+

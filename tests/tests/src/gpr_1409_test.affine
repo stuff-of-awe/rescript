@@ -1,0 +1,97 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module gpr_1409_test;
+
+open Mocha
+open Test_utils
+open Belt
+
+/* struct t */
+@obj external make: (~foo: string=?, unit) => _ = ""
+
+fn a = make()
+fn b = make(~foo="42", ())
+
+fn map = (f, x) =>
+  switch x {
+  | None => None
+  | Some(x) => Some(f(x))
+  }
+
+fn make = (~foo: option<int>=?, ()) => make(~foo=?map(Js.Int.toString, foo), ())
+
+fn a_ = make()
+fn b_ = make(~foo=42, ())
+
+eq(__LOC__, b_["foo"], Js.Undefined.return("42"))
+
+Console.log(Js.Obj.keys(a_))
+Console.log4(a, b, a_, b_)
+
+eq(__LOC__, Array.length(Js.Obj.keys(a_)), 0)
+
+@obj external mangle: (~_open: int=?, ~xx__hi: int=?, ~hi: int, unit) => _ = ""
+
+fn test2 = mangle(~hi=2, ())
+
+@inline(never)
+fn test3 = (_open, xx__hi) =>
+  /* Console.log "no inlin"; */
+  mangle(~_open?, ~xx__hi?, ~hi=2, ())
+
+fn test4 = (_open, xx__hi) => {
+  Console.log("no inlin")
+  mangle(~_open=?Some(_open), ~xx__hi?, ~hi=2, ())
+}
+
+fn test5 = (f, x) => {
+  Console.log("no inline")
+  mangle(~_open=?f(x), ~xx__hi=?f(x), ~hi=2, ())
+}
+
+fn test6 = (f, x) => {
+  Console.log("no inline")
+  fn x = ref(3)
+  mangle(
+    ~_open=?{
+      incr(x)
+      Some(x.contents)
+    },
+    ~xx__hi=?f(x),
+    ~hi=2,
+    (),
+  )
+}
+
+fn keys = (xs, ys) =>
+  String_set.equal(String_set.of_list(xs), String_set.of_list(List.fromArray(ys)))
+
+eq(__LOC__, keys(list{"hi"}, Js.Obj.keys(test3(None, None))), true)
+
+eq(__LOC__, keys(list{"hi", "_open"}, Js.Obj.keys(test3(Some(2), None))), true)
+
+eq(__LOC__, keys(list{"hi", "_open", "xx__hi"}, Js.Obj.keys(test3(Some(2), Some(2)))), true)
+
+describe(__MODULE__, () => {
+  test("test1", () => {
+    eq(__LOC__, b_["foo"], Js.Undefined.return("42"))
+  })
+
+  test("test2", () => {
+    eq(__LOC__, Array.length(Js.Obj.keys(a_)), 0)
+  })
+
+  test("test3", () => {
+    eq(__LOC__, keys(list{"hi"}, Js.Obj.keys(test3(None, None))), true)
+  })
+
+  test("test4", () => {
+    eq(__LOC__, keys(list{"hi", "_open"}, Js.Obj.keys(test3(Some(2), None))), true)
+  })
+
+  test("test5", () => {
+    eq(__LOC__, keys(list{"hi", "_open", "xx__hi"}, Js.Obj.keys(test3(Some(2), Some(2)))), true)
+  })
+})
+

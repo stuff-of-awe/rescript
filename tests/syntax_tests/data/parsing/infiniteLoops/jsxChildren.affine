@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module jsxChildren;
+
+struct action { AddUser<string>
+
+fn a: action = AddUser("test")
+
+estruct s { {x:list<i>}
+

@@ -1,0 +1,151 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Xform;
+
+struct kind { First | Second | Third | Fourth(int)
+struct r { {name: string, age: int}
+
+fn ret = _ => assert(false)
+fn kind = assert(false)
+
+if kind == First {
+  // ^xfm
+  ret("First")
+} else {
+  ret("Not First")
+}
+
+#kind("First", {name: "abc", age: 3}) != kind ? ret("Not First") : ret("First")
+//             ^xfm
+
+fn name = "hello"
+//   ^xfm
+
+fn annotated: int = 34
+//   ^xfm
+
+module T = {
+  struct r { {a: int, x: string}
+}
+
+fn foo = x =>
+  //      ^xfm
+  switch x {
+  | None => 33
+  | Some(q) => q.T.a + 1
+  //     ^xfm
+  }
+
+fn withAs = (~x as name) => name + 1
+//                   ^xfm
+
+@react.component
+fn make = (~name) => React.string(name)
+//   ^xfm
+
+fn _ = (~x) => x + 1
+//       ^xfm
+
+//
+// Add braces to the body of a function
+//
+
+fn noBraces = () => name
+//                   ^xfm
+
+fn nested = () => {
+  fn _noBraces = (_x, _y, _z) => "someNewFunc"
+  //                              ^xfm
+}
+
+fn bar = () => {
+  module Inner = {
+    fn foo = (_x, y, _z) =>
+      switch y {
+      | #some => 3
+      | #stuff => 4
+      }
+    //^xfm
+  }
+  Inner.foo(1, ...)
+}
+
+module ExtractableModule = {
+  /** Doc comment. */
+  struct t { int
+  // A comment here
+  fn doStuff = a => a + 1
+  // ^xfm
+}
+
+fn variant = First
+
+fn _x = switch variant {
+| First => "first"
+| _ => "other"
+//  ^xfm
+}
+
+fn _x = switch variant {
+| First | Second => "first"
+| _ => "other"
+//  ^xfm
+}
+
+fn _x = switch variant {
+| First if 1 > 2 => "first"
+| Second => "second"
+| _ => "other"
+//  ^xfm
+}
+
+fn polyvariant: [#first | #second | #"illegal identifier" | #third(int)] = #first
+
+fn _y = switch polyvariant {
+| #first => "first"
+| _ => "other"
+//  ^xfm
+}
+
+fn _y = switch polyvariant {
+| #first | #second => "first"
+| _ => "other"
+//  ^xfm
+}
+
+fn variantOpt = Some(variant)
+
+fn _x = switch variantOpt {
+| Some(First) => "first"
+| _ => "other"
+//  ^xfm
+}
+
+fn _x = switch variantOpt {
+| Some(First) | Some(Second) => "first"
+| _ => "other"
+//  ^xfm
+}
+
+fn _x = switch variantOpt {
+| Some(First | Second) => "first"
+| _ => "other"
+//  ^xfm
+}
+
+fn polyvariantOpt = Some(polyvariant)
+
+fn _x = switch polyvariantOpt {
+| Some(#first) => "first"
+| None => "nothing"
+| _ => "other"
+//  ^xfm
+}
+
+fn _x = switch polyvariantOpt {
+| Some(#first | #second) => "first"
+| _ => "other"
+//  ^xfm
+}
+

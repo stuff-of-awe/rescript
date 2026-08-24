@@ -1,0 +1,13 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Accounting;
+
+open Belt.Option
+
+fn defaultZeroF = maybeFloat => mapWithDefault(maybeFloat, 0., a => a)
+fn defaultZeroI = maybeInt => mapWithDefault(maybeInt, -1, a => a)
+fn defaultZeroS = maybeString => mapWithDefault(maybeString, "0", a => a)
+
+fn dummyTimes2 = (a: int) => a * 2
+

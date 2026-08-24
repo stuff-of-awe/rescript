@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Webapi__Dom__IdbVersionChangeEvent;
+
+struct t { Dom.idbVersionChangeEvent
+
+include Webapi__Dom__Event.Impl({
+  struct t { t
+})
+
+@new external make: string => t = "IDBVersionChangeEvent"
+@new external makeWithOptions: (string, {..}) => t = "IDBVersionChangeEvent"
+
+@get external oldVersion: t => int = ""
+@get external newVersion: t => int = ""
+

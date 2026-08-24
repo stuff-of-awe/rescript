@@ -1,0 +1,132 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module constructor;
+
+fn x = true
+fn y = false
+
+fn r = Reducer()
+fn r = Reducer(state, nexState, sideEffect)
+fn r = Reducer(superLongIdentiiiiiiiifffffffiiiiieeeeeeeer, superLongIdentiiiiiiiifffffffiiiiieeeeeeeer, superLongIdentiiiiiiiifffffffiiiiieeeeeeeer)
+fn r = Reducer([state, nexState, sideEffect])
+fn r = Reducer([
+  superLongIdentiiiiiiiifffffffiiiiieeeeeeeer,
+  superLongIdentiiiiiiiifffffffiiiiieeeeeeeer,
+  superLongIdentiiiiiiiifffffffiiiiieeeeeeeer,
+])
+
+fn r = Reducer({state: nextState, sideEffects: []})
+
+fn c = Constr({firstField: superLongIdentiiiiiiiifffffffiiiiieeeeeeeer, secondField: superLongIdentiiiiiiiifffffffiiiiieeeeeeeer, thirdField: superLongIdentiiiiiiiifffffffiiiiieeeeeeeer})
+
+fn forceBreak = Cartesian({
+  x: Omega.x,
+  y: Theta.y
+})
+
+fn c = Constr(list{
+  superLoooooooooooooooooooooooooooooongIiiiiiiiiideeeentifieeeeeeeeeeeeeeeeer,
+  superLoooooooooooooooooooooooooooooongIiiiiiiiiideeeentifieeeeeeeeeeeeeeeeer,
+  superLoooooooooooooooooooooooooooooongIiiiiiiiiideeeentifieeeeeeeeeeeeeeeeer,
+  ...superLoooooooooooooooooooooooooooooongListHere,
+})
+
+fn c = Constr(list{
+  superLoooooooooooooooooooooooooooooongIiiiiiiiiideeeentifieeeeeeeeeeeeeeeeer,
+  superLoooooooooooooooooooooooooooooongIiiiiiiiiideeeentifieeeeeeeeeeeeeeeeer,
+  superLoooooooooooooooooooooooooooooongIiiiiiiiiideeeentifieeeeeeeeeeeeeeeeer,
+})
+
+fn c = ConstructorWithASuuuuuuuuuuuuuuuperLoooooooooooooooooooooooooooooongIiiiiiiiiideeeentifieeeeeeeeeeeeeeeeer([])
+fn c = ConstructorWithASuuuuuuuuuuuuuuuperLoooooooooooooooooooooooooooooongIiiiiiiiiideeeentifieeeeeeeeeeeeeeeeer(list{})
+
+
+fn coordinate = JsCoord({"x": 1, "y": 1})
+fn user = JsUser({
+  "name": "steve",
+  "age":  32
+})
+
+fn rec peekMinNode = node =>
+  switch node {
+  | None => None
+  | Some(node) =>
+    if node.left === None {
+      // this shouldn't break over multiple lines
+      Some(node)
+    } else {
+      node.left->peekMinNode
+    }
+  }
+
+fn rec peekMinNode = node =>
+  switch node {
+  | None => None
+  | Some(node) =>
+    if node.left === None {
+      // this shouldn't break over multiple lines
+      MyConstructor(node, nodeLongIdentifiiiiieeeeeeer1, nodeLongIdentifiiiiieeeeeeer2)
+    } else {
+      node.left->peekMinNode
+    }
+  }
+
+fn constructor =
+  @attr Blue
+
+fn x =
+  switch (x) {
+  | Bar =>
+    ReasonReact.UpdateWithSideEffects(
+      self => {
+        fn _ = 1;
+        apply(bar);
+      },
+    )
+  | Foo => ()
+  };
+
+// tuple as single argument
+fn x = Some((1, 2))
+
+fn math = if discriminant < 0. {
+  None
+} else {
+  Some((
+    (-.b -. Js.Math.sqrt(discriminant)) /. (2. *. a),
+    (-.b +. Js.Math.sqrt(discriminant)) /. (2. *. a),
+  ))
+}
+
+// hug block expressions
+fn first = Some({
+  fn uidentLoc = mkLoc(uidentStartPos, uidentEndPos)
+  Ast_helper.Type.constructor(
+    ~loc=mkLoc(uidentStartPos, p.prevEndPos),
+    ~res?,
+    ~args,
+    Location.mkloc(uident, uidentLoc),
+  )
+})
+
+fn first = Some({
+  module D = Debug
+  D.log()
+})
+
+fn first = Some({
+  exception Exit
+  throw(Exit)
+})
+
+fn first = Some({
+  open Debug
+  log()
+})
+
+fn first = Some({
+  sideEffect()
+  sideEffect2()
+})
+

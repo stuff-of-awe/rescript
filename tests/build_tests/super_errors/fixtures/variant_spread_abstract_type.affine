@@ -1,0 +1,8 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module variant_spread_abstract_type;
+
+struct a
+struct b { | ...a | Other
+

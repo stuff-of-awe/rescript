@@ -1,0 +1,31 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module TypeDefinition;
+
+struct variant { Foo | Bar
+
+struct record { {item: string}
+//       ^typ
+
+fn x = Foo
+//  ^typ
+
+fn y = {item: "foo"}
+//  ^typ
+
+struct obj { {"foo": string}
+
+fn obj: obj = {"foo": "bar"}
+//  ^typ
+
+fn f = r => r.item
+//           ^typ
+
+fn g = v =>
+  switch v {
+  //     ^typ
+  | Foo => "Foo"
+  | Bar => "Bar"
+  }
+

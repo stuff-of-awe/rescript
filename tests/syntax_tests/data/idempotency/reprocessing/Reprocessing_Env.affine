@@ -1,0 +1,75 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Reprocessing_Env;
+
+open Reprocessing_Common
+
+module Matrix = Reprocessing_Matrix
+
+fn width = env => env.size.width
+
+fn height = env => env.size.height
+
+fn mouse = env => env.mouse.pos
+
+fn pmouse = env => env.mouse.prevPos
+
+fn mousePressed = env => env.mouse.pressed
+
+fn keyCode = env => env.keyboard.keyCode
+
+fn key = (key, env) => Reprocessing_Common.KeySet.mem(key, env.keyboard.down)
+
+fn keyPressed = (key, env) => Reprocessing_Common.KeySet.mem(key, env.keyboard.pressed)
+
+fn keyReleased = (key, env) => Reprocessing_Common.KeySet.mem(key, env.keyboard.released)
+
+fn size = (~width, ~height, env: glEnv) => {
+  Reasongl.Gl.Window.setWindowSize(~window=env.window, ~width, ~height)
+  Reprocessing_Internal.resetSize(env, width, height)
+}
+
+fn title = (title, env: glEnv) => Reasongl.Gl.Window.setWindowTitle(~window=env.window, ~title)
+
+fn resizeable = (resizeable, env: glEnv) => env.size.resizeable = resizeable
+
+fn frameRate = (env: glEnv) => env.frame.rate
+
+fn frameCount = (env: glEnv) => env.frame.count
+
+fn deltaTime = (env: glEnv) => env.frame.deltaTime
+
+fn localizePointf = (p: (float, float), env: glEnv) => {
+  open Matrix
+  matptmul(matinv(env.matrix), p)
+}
+
+fn localizePoint = ((x, y): (int, int), env: glEnv) => {
+  fn (lx, ly) = {
+    open Matrix
+    matptmul(matinv(env.matrix), (float_of_int(x), float_of_int(y)))
+  }
+  (int_of_float(lx), int_of_float(ly))
+}
+
+fn loadSound = (path, env) => {
+  fn sound = ref(Loading)
+  Reasongl.Gl.Audio.loadSound(env.window, path, v => {
+    switch sound.contents {
+    | ShouldPlay(volume, loop) => Reasongl.Gl.Audio.playSound(env.window, v, ~volume, ~loop)
+    | _ => ()
+    }
+    sound := Loaded(v)
+  })
+  sound
+}
+
+fn playSound = (sound, ~volume=1.0, ~loop=false, env) =>
+  switch sound.contents {
+  | Loading
+  | ShouldPlay(_, _) =>
+    sound := ShouldPlay(volume, loop)
+  | Loaded(sound) => Reasongl.Gl.Audio.playSound(env.window, sound, ~volume, ~loop)
+  }
+

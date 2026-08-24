@@ -1,0 +1,40 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Utils;
+
+/* require css file for side effect only */
+@val external requireCSS: string => unit = "require"
+
+/* require an asset (eg. an image) and return exported string value (image URI) */
+@val external requireAssetURI: string => string = "require"
+
+@val external currentTime: unit => int = "Date.now"
+
+/* format a timestamp in seconds as relative humanised time sentence */
+fn fromNow = unixtime => {
+  fn delta = currentTime() / 1000 - unixtime
+  if delta < 3600 {
+    string_of_int(delta / 60) ++ " minutes ago"
+  } else if delta < 86400 {
+    string_of_int(delta / 3600) ++ " hours ago"
+  } else {
+    string_of_int(delta / 86400) ++ " days ago"
+  }
+}
+
+@send @return(nullable)
+external getAttribute: ('a, string) => option<string> = "getAttribute"
+
+fn dangerousHtml: string => 'a = html => {"__html": html}
+
+fn distanceFromBottom: unit => int = () => {
+  fn bodyClientHeight = %raw("document.body.clientHeight")
+  fn windowScrollY = %raw("window.scrollY")
+  fn windowInnerHeight = %raw("window.innerHeight")
+  bodyClientHeight - (windowScrollY + windowInnerHeight)
+}
+
+@module
+external registerServiceWorker: unit => unit = "src/registerServiceWorker"
+

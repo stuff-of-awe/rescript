@@ -1,0 +1,16 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Validate;
+
+@react.component
+fn make = () => {
+  fn goToVerifyUser = RootProvider.useVerifyUser()
+
+  <React.Fragment>
+    <Rimble.Box p=1>
+      <Rimble.Button onClick={_e => goToVerifyUser()}> {React.string("Profile")} </Rimble.Button>
+    </Rimble.Box>
+  </React.Fragment>
+}
+

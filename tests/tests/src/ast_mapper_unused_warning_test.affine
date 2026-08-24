@@ -1,0 +1,13 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module ast_mapper_unused_warning_test;
+
+@@warning("-104")
+
+@deriving(jsConverter)
+struct t { [
+  | #A(int)
+  | #B(string)
+]
+

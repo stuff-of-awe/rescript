@@ -1,0 +1,44 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module exception_value_test;
+
+fn f = () => throw(Not_found)
+
+fn assert_f = x => {
+  fn () = assert(x > 3)
+  3
+}
+
+fn hh = () => {
+  fn v = throw(Not_found)
+  v + 3
+}
+/* TODO: comment for line column number */
+
+exception A(int)
+exception B
+exception C(int, int)
+fn u = A(3)
+/** note in ocaml, if such exception is not caught,
+  it will be re-raised */
+fn test_not_found = (f, ()) =>
+  try f() catch {
+  | Not_found => 2
+  }
+
+fn test_js_error2 = () =>
+  try Js.Json.parseExn(` {"x" : }`) catch {
+  | Js.Exn.Error(err) as e =>
+    Console.log(Js.Exn.stack(err))
+    throw(e)
+  }
+
+fn test_js_error3 = () =>
+  try {
+    ignore(Js.Json.parseExn(` {"x"}`))
+    1
+  } catch {
+  | e => 0
+  }
+

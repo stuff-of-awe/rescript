@@ -1,0 +1,12 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module variant_to_variant_different_constructor_counts;
+
+struct x { One(bool) | Two | Three | Four | Five
+struct y { One(bool)
+
+fn x: x = One(true)
+
+fn y = (x :> y)
+

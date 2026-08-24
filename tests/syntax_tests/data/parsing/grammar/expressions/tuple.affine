@@ -1,0 +1,13 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module tuple;
+
+fn x = (1, 2, 3)
+
+// trailing comma
+fn x = (1, 2, 3,)
+
+// with constrained expression
+fn x = (1 : int, (2: int), 3 : int)
+

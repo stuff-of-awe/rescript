@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module gpr_7431_test;
+
+struct props { {\"MyWeirdProp": float}
+
+fn x = {\"MyWeirdProp": Math.random()}
+
+Console.log(x.\"MyWeirdProp")
+

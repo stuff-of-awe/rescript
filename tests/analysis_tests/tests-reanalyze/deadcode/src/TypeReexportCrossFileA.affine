@@ -1,0 +1,14 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module TypeReexportCrossFileA;
+
+// Cross-file test: struct re-export equations should link liveness across files.
+// This file defines the original record struct only.
+
+struct originalRecord { {
+  usedField: string,
+  unusedField: int, // dead (reported on original only)
+}
+
+

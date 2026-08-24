@@ -1,0 +1,21 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Window;
+
+struct location { {
+  search: string,
+  href: string,
+}
+struct locationState
+
+struct history { {replaceState: (locationState, string, string) => unit}
+
+struct rec window = {
+  history: history,
+  location: location,
+  mutable global: window,
+}
+
+@val external window: window = "window"
+

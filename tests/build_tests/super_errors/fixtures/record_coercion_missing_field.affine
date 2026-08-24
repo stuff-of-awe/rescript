@@ -1,0 +1,22 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module record_coercion_missing_field;
+
+struct x { {
+  x: int,
+  y: int,
+}
+struct y { {
+  x: int,
+  y: int,
+  z: int,
+}
+
+fn x: x = {
+  x: 1,
+  y: 1,
+}
+
+fn y = (x :> y)
+

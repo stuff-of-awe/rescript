@@ -1,0 +1,18 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module ignore_test;
+
+open Mocha
+open Test_utils
+
+fn f = x => ignore(x)
+
+fn ff = x => ignore(Console.log(x))
+
+describe(__MODULE__, () => {
+  test("ignore function", () => {
+    eq(__LOC__, f(3), ())
+  })
+})
+

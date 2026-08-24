@@ -1,0 +1,36 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module module_parameter_test;
+
+open Mocha
+open Test_utils
+
+module struct X { module struct of String
+
+fn u = (v: module(X)) => v
+
+module N = {
+  fn s = u(module(String))
+}
+
+fn v0 = {
+  module V = unpack(N.s: X)
+  V.length("x")
+}
+
+fn v = x => {
+  module V = unpack(N.s: X)
+  V.length(x)
+}
+
+describe(__MODULE__, () => {
+  test("const", () => {
+    eq(__LOC__, 1, v0)
+  })
+
+  test("other", () => {
+    eq(__LOC__, 3, v("abc"))
+  })
+})
+

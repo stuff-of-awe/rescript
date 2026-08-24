@@ -1,0 +1,15 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module external;
+
+@val external null: reactElement = "null";
+
+external string: string => reactElement = "%identity";
+
+external array: array<reactElement> => reactElement = "%identity";
+
+external refToJsObj: reactRef => {..} = "%identity";
+
+external \"struct": \"let" => \"Uident" = "unsafe_call"
+

@@ -1,0 +1,48 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module unit;
+
+fn () = ()
+fn () as x = ()
+fn (()) = ()
+fn (() as x) = ()
+fn (()) as x = ()
+fn ((): unit) = ()
+fn ((): unit) as x = ()
+fn (((): unit) as x)  = ()
+
+switch x {
+| () => ()
+| () as _u => ()
+| (()) => ()
+| (()) as _u => ()
+| (() as _u) => ()
+| ((): unit) => ()
+| ((): unit) as _u => ()
+| (((): unit) as _u) => ()
+}
+
+for () in () to () { () }
+for () as _u in () to () { () }
+for (() in () to ()) { () }
+for (() as _u in () to ()) { () }
+for ((()) in () to ()) { () }
+for ((() as _u) in () to ()) { () }
+for ((()) as _u in () to ()) { () }
+for (((): unit) in () to ()) { () }
+for (((): unit) as _u in () to ()) { () }
+for ((() as _u: unit) in () to ()) { () }
+for (((() : unit) as _u) in () to ()) { () }
+
+fn f = () => ()
+fn f = (()) => ()
+fn f = (() as _u) => ()
+fn f = ((), ()) => ()
+fn f = (() as _u, () as _u) => ()
+fn f = (() : unit) => ()
+fn f = (() as _u : unit) => ()
+fn f = ((() : unit) as _u) => ()
+fn f = ((() : unit)) => ()
+fn f = (((() : unit) as _u)) => ()
+

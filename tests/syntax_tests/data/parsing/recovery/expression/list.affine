@@ -1,0 +1,18 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module list;
+
+// ocaml style list with array syntax
+fn flags = reasonFormat ? {
+  fn parts = Utils.split_on_char(' ', flags)
+  fn rec loop = (items) => {
+    switch(items) {
+      | ["-pp", _ppFlag, ...rest] => loop(rest)
+      | [x, ...rest] => [x, ...loop(rest)]
+      | [] => []
+    }
+  };
+  loop(parts)->String.concat(" ")
+} : flags
+

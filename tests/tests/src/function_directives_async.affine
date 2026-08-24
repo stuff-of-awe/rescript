@@ -1,0 +1,13 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module function_directives_async;
+
+fn f =
+  @directive("'use cache'")
+  async (p1, ~p2, ~p3) => {
+    await Promise.make((resolve, _reject) => resolve((p1, p2, p3)))
+  }
+
+fn result = f(1, ~p2=2, ~p3=3)
+

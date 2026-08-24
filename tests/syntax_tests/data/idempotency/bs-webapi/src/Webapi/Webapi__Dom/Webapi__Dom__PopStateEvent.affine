@@ -1,0 +1,16 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Webapi__Dom__PopStateEvent;
+
+struct t { Dom.popStateEvent
+
+include Webapi__Dom__Event.Impl({
+  struct t { t
+})
+
+@new external make: string => t = "PopStateEvent"
+@new external makeWithOptions: (string, {..}) => t = "PopStateEvent"
+
+@get external state: t => {..} = ""
+

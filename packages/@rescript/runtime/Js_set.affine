@@ -1,0 +1,13 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Js_set;
+
+/*** ES6 Set API */
+
+@deprecated({
+  reason: "Use `Set.t` instead.",
+  migrate: %replace.struct(: Set.t),
+})
+struct t<'a> = Stdlib_Set.t<'a>
+

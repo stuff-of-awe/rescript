@@ -1,0 +1,41 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module unaryOrBinary;
+
+-x
+
+// binary
+fn width =
+  w
+  -. innerLeft
+  -. imageWidth
+  -. imageRightGap
+  -. rowInnerRight
+
+// binary
+fn width =
+  w
+  - innerLeft
+  - imageWidth
+  - imageRightGap
+  - rowInnerRight
+
+// unary
+fn width = {
+  w
+  -.innerLeft
+  -.imageWidth
+  -.imageRightGap
+  -.rowInnerRight
+}
+
+// unary
+fn width = {
+  w
+  -innerLeft
+  -imageWidth
+  -imageRightGap
+  -rowInnerRight
+}
+

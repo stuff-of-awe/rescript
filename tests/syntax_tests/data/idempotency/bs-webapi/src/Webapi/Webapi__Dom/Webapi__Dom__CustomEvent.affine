@@ -1,0 +1,14 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Webapi__Dom__CustomEvent;
+
+struct t { Dom.customEvent
+
+include Webapi__Dom__Event.Impl({
+  struct t { t
+})
+
+@new external make: string => t = "CustomEvent"
+@new external makeWithOptions: (string, {..}) => t = "CustomEvent"
+

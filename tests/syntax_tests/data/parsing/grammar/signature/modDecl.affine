@@ -1,0 +1,18 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module modDecl;
+
+module struct Signature { {
+  module Tree: {fn x: int}
+
+  module Functor: () => {fn x: int}
+  module Functor: Tree => Map => {fn x: int}
+  module Functor: (_ : Foo, _ : Bar) => {fn x: int}
+  @attr
+  module Functor: (_ : Foo, _ : Bar) => {fn x: int}
+
+  @attr
+  module Tree: {fn x: int}
+}
+

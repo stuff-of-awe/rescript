@@ -1,0 +1,14 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module list;
+
+fn list{} = 1
+fn list{1} = 1
+fn list{1, 2} = 1
+fn list{1, 2, 3} = 1
+fn list{1, 2, ...tail} = 1
+
+fn list{aaaaaaaaaaaaaaaaaaaaaaaaaa, bbbbbbbbbbbbbbbbbbbbbbbbbb, cccccccccccccccccccccccccc} = 1 
+fn list{aaaaaaaaaaaaaaaaaaaaaaaaaa, bbbbbbbbbbbbbbbbbbbbbbbbbb, cccccccccccccccccccccccccc, ...tail} = 1 
+

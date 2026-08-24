@@ -1,0 +1,16 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module test_string_case;
+
+fn f = x =>
+  switch x {
+  | "abcd" => 0
+  | "bcde" => 1
+  | _ => assert(false)
+  }
+
+/* local variables: */
+/* compile-command: "ocamlc -dlambda -c string_case.ml && js_of_ocaml string_case.cmo --pretty -o string_case.1.js" */
+/* end: */
+

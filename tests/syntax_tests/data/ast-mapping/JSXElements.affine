@@ -1,0 +1,30 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module JSXElements;
+
+fn emptyUnary = <input />
+
+fn emptyNonunary = <div></div>
+
+fn emptyUnaryWithAttributes = <input struct_="text" />
+
+fn emptyNonunaryWithAttributes = <div className="container"></div>
+
+fn elementWithChildren = <div>
+    <h1>{React.string("Hi")}</h1>
+    <p>{React.string("Hello")}</p>
+</div>
+
+fn elementWithChildrenAndAttributes = <div className="container">
+    <h1>{React.string("Hi")}</h1>
+    <p>{React.string("Hello")}</p>
+</div>
+
+fn elementWithConditionalChildren = <div>
+    {if true {
+        <h1>{React.string("Hi")}</h1>
+    } else {
+        React.null
+    }}
+</div>

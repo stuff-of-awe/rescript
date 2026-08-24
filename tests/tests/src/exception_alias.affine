@@ -1,0 +1,25 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module exception_alias;
+
+fn a0 = Not_found
+
+fn a1 = a0
+
+fn a2 = a1
+
+fn a3 = a2
+
+fn a4 = a3
+
+fn a5 = a4
+
+open Belt
+
+module List = {
+  include List
+  fn b = length(list{1, 2})
+  fn length = 3
+}
+

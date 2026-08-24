@@ -1,0 +1,8 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module OnClick2;
+
+@genType @react.component
+fn make = (~onClick) => <div onClick />
+

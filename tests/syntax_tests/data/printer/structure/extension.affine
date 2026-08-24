@@ -1,0 +1,20 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module extension;
+
+%%raw("__eval__gc()")
+
+@attr
+%%raw("__eval__gc()")
+
+@attrStructureLvl @attrStructureLvl2 @attrStructureLvl3
+%%raw("__eval__gc()")
+
+@attrStructureLvl @attrStructureLvl2 @attrStructureLvl3 @attrStructureLvl4 @attrStructureLvl5
+%%raw("__eval__gc()")
+
+%%private(
+  @module("./logo.svg") external logo: string = "default"
+)
+

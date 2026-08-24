@@ -1,0 +1,9 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module gpr_1423_nav;
+
+fn busted = (~a1, ~a2, ()) =>
+  /* "hello" */
+  a1 ++ a2
+

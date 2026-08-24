@@ -1,0 +1,20 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module StdlibTest;
+
+@throws(JsExn)
+fn optionGetExn = o => o->Option.getExn
+
+@throws(Not_found)
+fn resultGetExn = r => r->Result.getExn
+
+@throws(Invalid_argument)
+fn nullGetExn = n => n->Null.getExn
+
+@throws(JsExn)
+fn bigIntFromStringExn = s => s->BigInt.fromStringOrThrow
+
+@throws(JsExn)
+fn jsonParseExn = s => s->JSON.parseOrThrow
+

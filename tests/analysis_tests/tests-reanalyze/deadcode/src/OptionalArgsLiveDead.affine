@@ -1,0 +1,14 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module OptionalArgsLiveDead;
+
+fn formatDate = (~fmt=?, s) => s
+
+fn deadCaller = () => formatDate(~fmt="ISO", "2024-01-01")
+
+fn liveCaller = () => formatDate("2024-01-01")
+
+fn _ = liveCaller()
+
+

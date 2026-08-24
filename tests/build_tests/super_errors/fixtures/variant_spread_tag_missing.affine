@@ -1,0 +1,8 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module variant_spread_tag_missing;
+
+@tag("kind") struct a { One(int) | Two(string)
+struct b { | ...a | Three(bool)
+

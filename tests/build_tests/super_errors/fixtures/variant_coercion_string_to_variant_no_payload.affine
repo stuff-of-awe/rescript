@@ -1,0 +1,12 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module variant_coercion_string_to_variant_no_payload;
+
+@unboxed
+struct x { One | Two
+
+fn x = "one"
+
+fn y = (x :> x)
+

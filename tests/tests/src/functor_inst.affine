@@ -1,0 +1,9 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module functor_inst;
+
+struct t
+
+fn say = (x, y) => x + y
+

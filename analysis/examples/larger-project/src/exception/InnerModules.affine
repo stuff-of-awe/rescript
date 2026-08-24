@@ -1,0 +1,33 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module InnerModules;
+
+@raises(exit)
+fn wrapExitTop = x => exit(x)
+
+module M1 = {
+  @raises(exit)
+  fn wrapExitM1 = x => exit(x)
+
+  @raises(exit)
+  fn callLocally = x => wrapExitM1(x)
+
+  @raises(exit)
+  fn callTop = x => wrapExitTop(x)
+
+  module M2 = {
+    @raises(exit)
+    fn wrapExitM2 = x => exit(x)
+
+    @raises(exit)
+    fn callM1 = x => wrapExitM1(x)
+
+    @raises(exit)
+    fn callTop = x => wrapExitTop(x)
+  }
+}
+
+@raises(exit)
+fn callM1 = x => M1.wrapExitM1(x)
+

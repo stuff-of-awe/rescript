@@ -1,0 +1,15 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module CoursesStudents__Types;
+
+module Level = CoursesStudents__Level
+module Course = CoursesStudents__Course
+module Coach = UserProxy
+module Teams = CoursesStudents__Teams
+module TeamInfo = CoursesStudents__TeamInfo
+module StudentDetails = CoursesStudents__StudentDetails
+module Submission = CoursesStudents__Submission
+module Submissions = CoursesStudents__Submissions
+module CoachNote = CoursesStudents__CoachNote
+
