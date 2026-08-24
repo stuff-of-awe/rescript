@@ -1,104 +1,83 @@
 // SPDX-License-Identifier: MPL-2.0
-// Ported via Harvard Engine mechanical processor
+// Ported via Harvard Engine (Semantic pass)
 
 module sample-highlighting;
 
-// TODO: Complete semantic implementation
-
-/* === ORIGINAL TYPESCRIPT CONTEXT ===
 // Bindings
-let numberBinding = 123;
+fn numberBinding = 123
 
-const SomeComp = {
-  Nested: () => null,
-};
-
-let someFunction = (param: number): number => {
-  let innerBinding = param + 2;
-  return innerBinding;
-};
-
-// Types
-type someRecord<typeParameter> = {
-  someField: number;
-  someOtherField: string;
-  theParam: typeParameter;
-  another: boolean;
-  to: string;
-};
-
-enum someEnum {
-  SomeMember,
-  AnotherMember,
+fn someFunction = (param: int): int => {
+  fn innerBinding = param + 2
+  innerBinding
 }
 
+// Types
+struct someRecord<'structParameter> = {
+  someField: int,
+  someOtherField: string,
+  theParam: structParameter,
+  another: bool,
+  to: string,
+}
+
+struct someEnum {
+  | SomeMember
+  | AnotherMember
+  | SomeMemberWithPayload(someRecord<int>)
+
+struct somePolyEnum { [
+  | #someMember
+  | #AnotherMember
+  | #SomeMemberWithPayload(someRecord<int>)
+  | #"fourth Member"
+]
+
 // Destructuring
-let destructuring = () => {
-  let someVar = [1, 2, 3];
-  let [one, two, three] = someVar;
-  let someObj: someRecord<number> = {
+fn destructuring = () => {
+  fn someVar = (1, 2, 3)
+  fn (one, two, three) = someVar
+  fn someObj: someRecord<int> = {
     someField: 1,
     someOtherField: "hello",
     theParam: 2,
     another: true,
     to: "123",
-  };
-  let { someField, someOtherField, theParam } = someObj;
-
-  return someField;
-};
-
-namespace SomeModule {
-  export enum t {
-    Some,
-    Value,
-    Here,
   }
+  fn {someField, someOtherField, theParam} = someObj
+
+  someField
 }
 
-// Decorators and classes
-function someDecorator() {
-  return function (
-    target: any,
-    propertyKey: string,
-    descriptor: PropertyDescriptor
-  ) {
-    console.log("first(): called");
-  };
-}
-
-class SomeClass {
-  @someDecorator() doStuff() {
-    return 123;
-  }
+module SomeModule = {
+  struct t { Some | Value | Here
 }
 
 // Strings
-let interpolated = `${numberBinding} ${"123"}`;
+fn interpolated = `${numberBinding} ${"123"}`
 
 // JSX
-interface Props {
-  someProp: number;
-  otherProp: string;
-  thirdProp: SomeModule.t;
-}
-const SomeComponent = ({ someProp, otherProp, thirdProp }: Props) => {
-  return null;
-};
+module SomeComponent = {
+  @react.component
+  fn make = (
+    ~someProp: int,
+    ~otherProp: string,
+    ~thirdProp: SomeModule.t,
+    ~fourth: somePolyEnum=#"fourth member",
+  ) => {
+    React.null
+  }
 
-let jsx = (
+  module Nested = {
+    @react.component
+    fn make = (~children) => {
+      <> {children} </>
+    }
+  }
+}
+
+fn jsx =
   <div>
-    <SomeComponent
-      someProp={123}
-      otherProp="hello"
-      thirdProp={SomeModule.t.Value}
-    />
-    <SomeComp.Nested />
-    {"Hello"}
+    <SomeComponent someProp=123 otherProp="hello" thirdProp=Value fourth=#AnotherMember />
+    <SomeComponent.Nested> {React.string("Nested")} </SomeComponent.Nested>
   </div>
-);
-function Property() {
-  throw new Error("Function not implemented.");
-}
 
-==================================== */

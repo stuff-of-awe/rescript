@@ -1,17 +1,11 @@
 // SPDX-License-Identifier: MPL-2.0
-// Ported via Harvard Engine mechanical processor
+// Ported via Harvard Engine (Semantic pass)
 
 module MyInput;
 
-// TODO: Complete semantic implementation
+@genType.import("./shims/JsxEvent.shim")
+struct inputFocusEvent { ReactEvent.Focus.t
 
-/* === ORIGINAL TYPESCRIPT CONTEXT ===
-import type * as React from "react";
+@genType.import("./MyInput") @react.component
+external make: (~onFocus: inputFocusEvent => unit=?) => React.element = "default"
 
-type Props = React.InputHTMLAttributes<HTMLInputElement>;
-
-const MyInput: React.FC<Props> = props => <input {...props} />;
-
-export default MyInput;
-
-==================================== */
