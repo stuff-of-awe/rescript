@@ -1,0 +1,10 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module fun_return_poly1;
+
+fn f = (_, ~def=3) => assert(false)
+
+fn ok = f(1)(2)
+fn err = f(1, 2)
+

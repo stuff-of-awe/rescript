@@ -1,0 +1,8 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module test_order;
+
+struct t { int
+fn compare = (x: int, y: int) => Pervasives.compare(x, y)
+

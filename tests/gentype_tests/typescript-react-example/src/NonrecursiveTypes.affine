@@ -1,0 +1,20 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module NonrecursiveTypes;
+
+@genType
+struct notRecursive { int
+
+module M = {
+  @genType
+  struct notRecursive { array<notRecursive>
+
+  @genType
+  struct rec recursive = {self: recursive}
+
+  @genType
+  struct rec mutualRecursive = {a: a}
+  and a = {self: mutualRecursive}
+}
+

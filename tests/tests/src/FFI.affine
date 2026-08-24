@@ -1,0 +1,15 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module FFI;
+
+@@uncurried
+
+fn canUseCanvas: unit => bool = %ffi(`
+  function canUseCanvas() {
+    return !!document.createElement('canvas').getContext;
+  }
+`)
+
+fn add: (int, int) => int = %ffi(`(x,y)=>x+y`)
+

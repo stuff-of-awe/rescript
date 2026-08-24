@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module for;
+
+fn () = for i in 0 to 10 {
+  ()
+}
+
+for i in 0 to 10 {
+  fn a = 1
+  fn b = 2
+  sideEffect()
+}
+
+fn x = @attr for i in 0 to 10 { () }
+

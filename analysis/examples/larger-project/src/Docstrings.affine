@@ -1,0 +1,73 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Docstrings;
+
+@ocaml.doc(" hello ") @genType
+fn flat = 34
+
+@ocaml.doc("
+  * Sign a message with a key.
+  *
+  * @param message - A message to be signed
+  * @param key - The key with which to sign the message
+  * @returns A signed message
+ ")
+@genType
+fn signMessage = (message, key) => message ++ string_of_int(key)
+
+@genType
+fn one = a => a + 0
+
+@genType
+fn two = (a, b) => a + b + 0
+
+@genType
+fn tree = (a, b, c) => a + b + c + 0
+
+@genType
+fn oneU = (a) => a + 0
+
+@genType
+fn twoU = (a, b) => a + b + 0
+
+@genType
+fn treeU = (a, b, c) => a + b + c + 0
+
+@genType
+fn useParam = param => param + 34
+
+@genType
+fn useParamU = (param) => param + 34
+
+@genType
+fn unnamed1 = (_: int) => 34
+
+@genType
+fn unnamed1U = (_: int) => 34
+
+@genType
+fn unnamed2 = (_: int, _: int) => 34
+
+@genType
+fn unnamed2U = (_: int, _: int) => 34
+
+@genType
+fn grouped = (~x, ~y, a, b, c, ~z) => x + y + a + b + c + z
+
+@genType
+fn unitArgWithoutConversion = () => "abc"
+
+@genType
+fn unitArgWithoutConversionU = (()) => "abc"
+
+struct t {
+  | A
+  | B
+
+@genType
+fn unitArgWithConversion = () => A
+
+@genType
+fn unitArgWithConversionU = (()) => A
+

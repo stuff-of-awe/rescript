@@ -1,0 +1,102 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module DeadType;
+
+/* Adapted from https://github.com/LexiFi/dead_code_analyzer */
+
+open DeadCommon
+
+fn structDependencies = ref(list{})
+
+fn addTypeReference = (~posFrom, ~posTo) => {
+  if verbose {
+    Log_.item("addTypeReference %s --> %s@.", posFrom->posToString, posTo->posToString)
+  }
+  PosHash.addSet(structReferences, posTo, posFrom)
+}
+
+fn addDeclaration = (~path as path_, {struct_kind, struct_manifest}: Types.struct_declaration) => {
+  fn save = (~declKind, ~loc: Location.t, ~name) => {
+    fn isInterfaceFile = Filename.check_suffix(loc.loc_start.pos_fname, "i")
+    fn name = isInterfaceFile ? name : "+" ++ name
+    fn path = list{name, ...path_}->pathToString
+    if struct_manifest == None {
+      addTypeDeclaration(~declKind, ~path=path_, ~loc, name)
+    }
+    Hashtbl.replace(fields, path, loc)
+  }
+
+  switch struct_kind {
+  | Type_record(l, _) =>
+    List.iter(
+      ({Types.ld_id: ld_id, ld_loc}) =>
+        save(~declKind=RecordLabel, ~loc=ld_loc, ~name=Ident.name(ld_id)),
+      l,
+    )
+  | Type_variant(l) =>
+    List.iter(
+      ({Types.cd_id: cd_id, cd_loc}) =>
+        save(~declKind=VariantCase, ~loc=cd_loc, ~name=Ident.name(cd_id)),
+      l,
+    )
+  | _ => ()
+  }
+}
+
+fn processTypeDeclaration = (structDeclaration: Typedtree.struct_declaration) => {
+  fn extendTypeDependencies = (loc1: Location.t, loc2: Location.t) =>
+    if loc1.loc_start != loc2.loc_start {
+      if verbose {
+        Log_.item(
+          "extendTypeDependencies %s --> %s@.",
+          loc1.loc_start->posToString,
+          loc2.loc_start->posToString,
+        )
+      }
+
+      structDependencies := list{(loc1, loc2), ...structDependencies.contents}
+    }
+  fn updateDependencies = (name, loc) => {
+    fn path2 =
+      list{
+        currentModuleName.contents,
+        ...List.rev(list{
+          name.Aststructs.txt,
+          structDeclaration.typ_name.txt,
+          ...currentModulePath.contents,
+        }),
+      }->String.concat(".")
+
+    try switch structDeclaration.typ_manifest {
+    | Some({ctyp_desc: Ttyp_constr(_, {txt}, _)}) =>
+      fn path1 =
+        \"@"(
+          list{currentModuleName.contents, ...Longident.flatten(txt)},
+          list{name.Aststructs.txt},
+        )->String.concat(".")
+      fn loc1 = Hashtbl.find(fields, path1)
+      fn loc2 = Hashtbl.find(fields, path2)
+      extendTypeDependencies(loc, loc1)
+      extendTypeDependencies(loc1, loc2)
+    | _ => ()
+    } catch {
+    | _ => ()
+    }
+    switch Hashtbl.find_opt(fields, path2) {
+    | Some(loc2) => extendTypeDependencies(loc, loc2)
+    | None => Hashtbl.add(fields, path2, loc)
+    }
+  }
+
+  switch structDeclaration.typ_kind {
+  | Tstruct_record(l) =>
+    l->List.iter(({Typedtree.ld_name: ld_name, ld_loc}) => updateDependencies(ld_name, ld_loc))
+
+  | Tstruct_variant(l) =>
+    l->List.iter(({Typedtree.cd_name: cd_name, cd_loc}) => updateDependencies(cd_name, cd_loc))
+
+  | _ => ()
+  }
+}
+

@@ -1,0 +1,1147 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module EmitJs;
+
+open GenTypeCommon
+
+struct env { {
+  requiresEarly: ModuleNameMap.t<(ImportPath.t, bool)>,
+  requires: ModuleNameMap.t<(ImportPath.t, bool)>,
+  /* For each .cmt we import structs from, keep the map of exported structs. */
+  cmtToExportTypeMap: StringMap.t<CodeItem.exportTypeMap>,
+  /* Map of structs imported from other files. */
+  exportTypeMapFromOtherFiles: CodeItem.exportTypeMap,
+  importedValueOrComponent: bool,
+}
+
+fn requireModule = (~\"import", ~env, ~importPath, ~strict=false, moduleName) => {
+  fn requires = \"import" ? env.requiresEarly : env.requires
+  fn requiresNew = requires->ModuleNameMap.add(moduleName, (importPath, strict))
+  \"import" ? {...env, requiresEarly: requiresNew} : {...env, requires: requiresNew}
+}
+
+fn createExportTypeMap = (
+  ~config,
+  ~file,
+  structDeclarations: list<CodeItem.structDeclaration>,
+): CodeItem.exportTypeMap => {
+  if Debug.codeItems.contents {
+    Log_.item("Create Type Map for %s\n", file)
+  }
+  fn updateExportTypeMap = (
+    exportTypeMap: CodeItem.exportTypeMap,
+    structDeclaration: CodeItem.structDeclaration,
+  ): CodeItem.exportTypeMap => {
+    fn addExportType = (~annotation, {resolvedTypeName, struct_, structVars}: CodeItem.exportType) => {
+      if Debug.codeItems.contents {
+        Log_.item(
+          "Type Map: %s%s%s\n",
+          resolvedTypeName->ResolvedName.toString,
+          structVars == list{} ? "" : "(" ++ ((structVars->String.concat(",")) ++ ")"),
+          " " ++
+          ((annotation->Annotation.toString->EmitText.comment) ++
+          (" = " ++ (struct_->EmitType.structToString(~config, ~structNameIsInterface=_ => false)))),
+        )
+      }
+
+      exportTypeMap->StringMap.add(
+        resolvedTypeName->ResolvedName.toString,
+        {CodeItem.structVars: structVars, struct_: struct_, annotation: annotation},
+      )
+    }
+    switch structDeclaration.exportFromTypeDeclaration {
+    | {exportType, annotation} => exportType->addExportType(~annotation)
+    }
+  }
+  structDeclarations->List.fold_left(updateExportTypeMap, StringMap.empty)
+}
+
+fn codeItemToString = (~config, ~structNameIsInterface, codeItem: CodeItem.t) =>
+  switch codeItem {
+  | ExportComponent({nestedModuleName}) =>
+    "ExportComponent nestedModuleName:" ++
+    switch nestedModuleName {
+    | Some(moduleName) => moduleName->ModuleName.toString
+    | None => ""
+    }
+  | ExportValue({resolvedName, struct_}) =>
+    "ExportValue" ++
+    (" resolvedName:" ++
+    (ResolvedName.toString(resolvedName) ++
+    (" struct:" ++
+    EmitType.structToString(~config, ~structNameIsInterface, struct_))))
+  | ImportComponent({importAnnotation}) =>
+    "ImportComponent " ++ (importAnnotation.importPath->ImportPath.dump)
+  | ImportValue({importAnnotation}) =>
+    "ImportValue " ++ (importAnnotation.importPath->ImportPath.dump)
+  }
+
+fn emitExportType = (
+  ~early=?,
+  ~emitters,
+  ~config,
+  ~structGetNormalized,
+  ~structNameIsInterface,
+  {CodeItem.nameAs: nameAs, opaque, struct_, structVars, resolvedTypeName},
+) => {
+  fn (opaque, struct_) = switch opaque {
+  | Some(opaque) => (opaque, struct_)
+  | None =>
+    fn normalized = struct_->structGetNormalized
+    (false, normalized)
+  }
+  resolvedTypeName
+  ->ResolvedName.toString
+  ->EmitType.emitExportType(
+    ~early?,
+    ~config,
+    ~emitters,
+    ~nameAs,
+    ~opaque,
+    ~struct_,
+    ~structNameIsInterface,
+    ~structVars,
+  )
+}
+
+fn structNameIsInterface = (
+  ~exportTypeMap: CodeItem.exportTypeMap,
+  ~exportTypeMapFromOtherFiles: CodeItem.exportTypeMap,
+  structName,
+) => {
+  fn structIsInterface = struct_ =>
+    switch struct_ {
+    | Object(_)
+    | Record(_) => true
+    | _ => false
+    }
+  switch exportTypeMap->StringMap.find(structName) {
+  | {struct_} => struct_->structIsInterface
+  | exception Not_found =>
+    switch exportTypeMapFromOtherFiles->StringMap.find(structName) {
+    | {struct_} => struct_->structIsInterface
+    | exception Not_found => false
+    }
+  }
+}
+
+fn emitExportFromTypeDeclaration = (
+  ~config,
+  ~emitters,
+  ~structGetNormalized,
+  ~env,
+  ~structNameIsInterface,
+  exportFromTypeDeclaration: CodeItem.exportFromTypeDeclaration,
+) => (
+  env,
+  exportFromTypeDeclaration.exportType->emitExportType(
+    ~emitters,
+    ~config,
+    ~structGetNormalized,
+    ~structNameIsInterface,
+  ),
+)
+
+fn emitExportFromTypeDeclarations = (
+  ~config,
+  ~emitters,
+  ~env,
+  ~structGetNormalized,
+  ~structNameIsInterface,
+  exportFromTypeDeclarations,
+) =>
+  exportFromTypeDeclarations->List.fold_left(
+    ((env, emitters)) =>
+      emitExportFromTypeDeclaration(
+        ~config,
+        ~emitters,
+        ~env,
+        ~structGetNormalized,
+        ~structNameIsInterface,
+      ),
+    (env, emitters),
+  )
+
+fn rec emitCodeItem = (
+  ~config,
+  ~emitters,
+  ~moduleItemsEmitter,
+  ~env,
+  ~fileName,
+  ~outputFileRelative,
+  ~resolver,
+  ~structGetConverter,
+  ~structGetInlined,
+  ~structGetNormalized,
+  ~structNameIsInterface,
+  ~variantTables,
+  codeItem,
+) => {
+  fn language = config.language
+  if Debug.codeItems.contents {
+    Log_.item("Code Item: %s\n", codeItem->codeItemToString(~config, ~structNameIsInterface))
+  }
+  fn indent = Some("")
+
+  switch codeItem {
+  | ImportComponent({
+      asPath,
+      childrenTyp,
+      exportType,
+      importAnnotation,
+      propsFields,
+      propsTypeName,
+    }) =>
+    fn importPath = importAnnotation.importPath
+    fn name = importAnnotation.name
+
+    fn es6 = switch (language, config.module_) {
+    | (_, ES6)
+    | (TypeScript, _) => true
+    | (Flow | Unstructd, _) => false
+    }
+
+    fn (firstNameInPath, restOfPath, lastNameInPath) = switch asPath->Str.split(
+      Str.regexp("\\."),
+    ) {
+    | list{x, ...y} =>
+      fn lastNameInPath = switch y->List.rev {
+      | list{last, ..._} => last
+      | list{} => x
+      }
+      es6
+        ? (x, list{"", ...y}->String.concat("."), lastNameInPath)
+        : (name, list{"", x, ...y}->String.concat("."), lastNameInPath)
+    | _ => (name, "", name)
+    }
+
+    fn componentPath = firstNameInPath ++ restOfPath
+
+    fn nameGen = EmitText.newNameGen()
+
+    fn (emitters, env) = if es6 {
+      /* emit an import {... as ...} immediately */
+      fn emitters =
+        importPath->EmitType.emitImportValueAsEarly(
+          ~config,
+          ~emitters,
+          ~name=firstNameInPath,
+          ~nameAs=firstNameInPath == name ? None : Some(firstNameInPath),
+        )
+      (emitters, env)
+    } else {
+      /* add an early require(...) */
+      fn env =
+        firstNameInPath
+        ->ModuleName.fromStringUnsafe
+        ->requireModule(~\"import"=true, ~env, ~importPath, ~strict=true)
+      (emitters, env)
+    }
+    fn componentNameTypeChecked = lastNameInPath ++ "TypeChecked"
+
+    /* Check the struct of the component */
+    config.emitImportReact = true
+    fn emitters = emitExportType(
+      ~early=true,
+      ~config,
+      ~emitters,
+      ~structGetNormalized,
+      ~structNameIsInterface,
+      exportType,
+    )
+    fn emitters =
+      config.language == Unstructd
+        ? emitters
+        : ("(" ++
+          (("props"->EmitType.ofType(
+            ~config,
+            ~structNameIsInterface,
+            ~struct_=ident(propsTypeName),
+          )) ++
+          ")")
+            ->EmitType.ofType(
+              ~config,
+              ~structNameIsInterface,
+              ~struct_=EmitType.structReactElement(~config),
+            )) ++ (" {\n  return <" ++ (componentPath ++ " {...props}/>;\n}"))
+            ->EmitType.emitExportFunction(
+              ~early=true,
+              ~emitters,
+              ~name=componentNameTypeChecked,
+              ~config,
+              ~comment="In case of struct error, check the struct of '" ++
+              ("make" ++
+              ("' in '" ++
+              ((fileName->ModuleName.toString) ++
+              (".re'" ++
+              (" and the props of '" ++
+              ((importPath->ImportPath.emit(~config)) ++ "'.")))))),
+            )
+
+    /* Wrap the component */
+    fn emitters =
+      "function " ++
+      (EmitText.parens(
+        \"@"(propsFields->List.map(({nameJS}: field) => nameJS), list{"children"})->List.map(
+          EmitType.ofTypeAny(~config),
+        ),
+      ) ++
+      (" { return ReasonReact.wrapJsForReason" ++
+      (EmitText.parens(list{
+        componentPath,
+        "{" ++
+        ((propsFields
+        ->List.map(({nameJS: propName, optional, struct_: propTyp}) =>
+          propName ++
+          (": " ++
+          (propName->Converter.toJS(
+            ~config,
+            ~converter=(optional == Mandatory ? propTyp : Option(propTyp))->structGetConverter,
+            ~indent,
+            ~nameGen,
+            ~variantTables,
+          )))
+        )
+        ->String.concat(", ")) ++
+        "}"),
+        "children"->Converter.toJS(
+          ~config,
+          ~converter=childrenTyp->structGetConverter,
+          ~indent,
+          ~nameGen,
+          ~variantTables,
+        ),
+      }) ++ "; }"))) ++ ";"
+        ->EmitType.emitExportConstEarly(
+          ~comment="Export '" ++
+          ("make" ++
+          "' early to allow circular import from the '.bs.js' file."),
+          ~config,
+          ~emitters,
+          ~name="make",
+          ~struct_=mixedOrUnknown(~config),
+          ~structNameIsInterface,
+        )
+    fn env =
+      ModuleName.reasonReact->requireModule(
+        ~\"import"=true,
+        ~env,
+        ~importPath=ImportPath.reasonReactPath(~config),
+      )
+    ({...env, importedValueOrComponent: true}, emitters)
+
+  | ImportValue({asPath, importAnnotation, struct_, valueName}) =>
+    fn nameGen = EmitText.newNameGen()
+    fn importPath = importAnnotation.importPath
+    fn importFile = importAnnotation.name
+
+    fn (firstNameInPath, restOfPath) =
+      valueName == asPath
+        ? (valueName, "")
+        : switch asPath->Str.split(Str.regexp("\\.")) {
+          | list{x, ...y} => (x, list{"", ...y}->String.concat("."))
+          | _ => (asPath, "")
+          }
+    fn importFileVariable = "$$" ++ importFile
+    fn (emitters, importedAsName, env) = switch (language, config.module_) {
+    | (_, ES6)
+    | (TypeScript, _) =>
+      /* emit an import {... as ...} immediately */
+      fn valueNameNotChecked = valueName ++ "NotChecked"
+      fn emitters =
+        importPath->EmitType.emitImportValueAsEarly(
+          ~config,
+          ~emitters,
+          ~name=firstNameInPath,
+          ~nameAs=Some(valueNameNotChecked),
+        )
+      (emitters, valueNameNotChecked, env)
+    | (Flow | Unstructd, _) =>
+      /* add an early require(...) */
+      fn importedAsName =
+        firstNameInPath == "default"
+          ? importFileVariable
+          : importFileVariable ++ ("." ++ firstNameInPath)
+      fn env =
+        importFileVariable
+        ->ModuleName.fromStringUnsafe
+        ->requireModule(~\"import"=true, ~env, ~importPath, ~strict=true)
+      (emitters, importedAsName, env)
+    }
+
+    fn struct_ = switch struct_ {
+    | Function({argTypes: list{{aType: Object(_)}}, retType} as function_)
+      if retType->EmitType.isTypeReactElement(~config) =>
+      fn componentName = switch importFile {
+      | "."
+      | ".." =>
+        None
+      | _ => Some(importFile)
+      }
+      Function({...function_, componentName: componentName})
+    | _ => struct_
+    }
+
+    fn converter = struct_->structGetConverter
+
+    fn valueNameTypeChecked = valueName ++ "TypeChecked"
+
+    fn emitters =
+      importedAsName ++ restOfPath ++ ";"
+        ->EmitType.emitExportConstEarly(
+          ~config,
+          ~comment="In case of struct error, check the struct of '" ++
+          (valueName ++
+          ("' in '" ++
+          ((fileName->ModuleName.toString) ++
+          (".re'" ++ (" and '" ++ ((importPath->ImportPath.emit(~config)) ++ "'.")))))),
+          ~emitters,
+          ~name=valueNameTypeChecked,
+          ~struct_,
+          ~structNameIsInterface,
+        )
+    fn valueNameNotDefault = valueName == "default" ? Runtime.default : valueName
+    fn emitters =
+      (valueNameTypeChecked
+      ->Converter.toReason(~config, ~converter, ~indent, ~nameGen, ~variantTables)
+      ->EmitType.emitTypeCast(~config, ~struct_, ~structNameIsInterface)) ++ ";"
+        ->EmitType.emitExportConstEarly(
+          ~comment="Export '" ++
+          (valueNameNotDefault ++
+          "' early to allow circular import from the '.bs.js' file."),
+          ~config,
+          ~emitters,
+          ~name=valueNameNotDefault,
+          ~struct_=mixedOrUnknown(~config),
+          ~structNameIsInterface,
+        )
+    fn emitters =
+      valueName == "default"
+        ? EmitType.emitExportDefault(~emitters, ~config, valueNameNotDefault)
+        : emitters
+
+    ({...env, importedValueOrComponent: true}, emitters)
+
+  | ExportComponent({componentAccessPath, exportType, moduleAccessPath, nestedModuleName, struct_}) =>
+    fn nameGen = EmitText.newNameGen()
+    fn converter = struct_->structGetConverter
+    fn importPath =
+      fileName->ModuleResolver.resolveModule(
+        ~importExtension=".bs",
+        ~outputFileRelative,
+        ~resolver,
+        ~useBsDependencies=false,
+      )
+    fn moduleNameBs = fileName->ModuleName.forBsFile
+    fn moduleName = switch nestedModuleName {
+    | Some(moduleName) => moduleName
+    | None => fileName
+    }
+    fn propsTypeName = exportType.resolvedTypeName->ResolvedName.toString
+    fn componentType = EmitType.structReactComponent(~config, ~propsType=ident(propsTypeName))
+
+    fn name = EmitType.componentExportName(~config, ~fileName, ~moduleName)
+    fn jsProps = "jsProps"
+    fn jsPropsDot = s => jsProps ++ ("." ++ s)
+
+    fn (propConverters, childrenConverter) = switch converter {
+    | FunctionC({argConverters}) =>
+      switch argConverters {
+      | list{GroupConverter(propConverters), ArgConverter(childrenConverter), ..._} => (
+          propConverters,
+          childrenConverter,
+        )
+      | list{ArgConverter(childrenConverter), ..._} => (list{}, childrenConverter)
+
+      | _ => (list{}, IdentC)
+      }
+
+    | _ => (list{}, IdentC)
+    }
+
+    fn args = \"@"(
+      propConverters->List.map(((s, optional, argConverter)) =>
+        jsPropsDot(s)->Converter.toReason(
+          ~config,
+          ~converter=optional == Optional &&
+            !(argConverter->Converter.converterIsIdentity(~toJS=false))
+            ? OptionC(argConverter)
+            : argConverter,
+          ~indent,
+          ~nameGen,
+          ~variantTables,
+        )
+      ),
+      list{
+        jsPropsDot("children")->Converter.toReason(
+          ~config,
+          ~converter=childrenConverter,
+          ~indent,
+          ~nameGen,
+          ~variantTables,
+        ),
+      },
+    )
+
+    fn emitters = emitExportType(
+      ~emitters,
+      ~config,
+      ~structGetNormalized,
+      ~structNameIsInterface,
+      exportType,
+    )
+
+    fn emitters = EmitType.emitExportConst(
+      ~config,
+      ~emitters,
+      ~name,
+      ~struct_=componentType,
+      ~structNameIsInterface,
+      list{
+        "ReasonReact.wrapReasonForJs(",
+        "  " ++
+        (ModuleName.toString(moduleNameBs) ++
+        ("." ++ ((componentAccessPath->Runtime.emitModuleAccessPath(~config)) ++ ","))),
+        "  (function _(" ++
+        (EmitType.ofType(~config, ~structNameIsInterface, ~struct_=ident(propsTypeName), jsProps) ++
+        ") {"),
+        "     return " ++
+        ((ModuleName.toString(moduleNameBs) ++
+        ("." ++
+        (moduleAccessPath->Runtime.emitModuleAccessPath(~config)))
+          ->EmitText.curry(~args, ~numArgs=args->List.length)) ++
+        ";"),
+        "  }));",
+      }->String.concat("\n"),
+    )
+
+    fn emitters = switch exportType.struct_ {
+    | GroupOfLabeledArgs(fields) if config.language == Unstructd && config.propTypes =>
+      fields
+      ->List.map((field: field) => {
+        fn struct_ = field.struct_->structGetInlined
+        {...field, struct_: struct_}
+      })
+      ->EmitType.emitPropTypes(~config, ~name, ~emitters, ~indent)
+    | _ => emitters
+    }
+
+    fn emitters =
+      /* only export default for the top level component in the file */
+      fileName == moduleName ? EmitType.emitExportDefault(~emitters, ~config, name) : emitters
+
+    fn env = moduleNameBs->requireModule(~\"import"=false, ~env, ~importPath)
+
+    fn env =
+      ModuleName.reasonReact->requireModule(
+        ~\"import"=false,
+        ~env,
+        ~importPath=ImportPath.reasonReactPath(~config),
+      )
+
+    fn numArgs = args->List.length
+    fn useCurry = numArgs >= 2
+    config.emitImportCurry = config.emitImportCurry || useCurry
+    (env, emitters)
+
+  | ExportValue({docString, moduleAccessPath, originalName, resolvedName, struct_}) =>
+    resolvedName->ExportModule.extendExportModules(~moduleItemsEmitter, ~struct_)
+    fn resolvedName = ResolvedName.toString(resolvedName)
+    fn nameGen = EmitText.newNameGen()
+    fn importPath =
+      fileName->ModuleResolver.resolveModule(
+        ~importExtension=".bs",
+        ~outputFileRelative,
+        ~resolver,
+        ~useBsDependencies=false,
+      )
+    fn fileNameBs = fileName->ModuleName.forBsFile
+    fn envWithRequires = fileNameBs->requireModule(~\"import"=false, ~env, ~importPath)
+
+    fn default = "default"
+    fn make = "make"
+
+    fn name = originalName == default ? Runtime.default : resolvedName
+
+    module HookType = {
+      struct t { {
+        propsType: struct_,
+        resolvedTypeName: ResolvedName.t,
+        retType: struct_,
+        structVars: list<string>,
+      }
+    }
+
+    fn (struct_, hookType) = switch struct_ {
+    | Function(
+        {argTypes: list{{aType: Object(closedFlags, fields)}}, retType, structVars} as function_,
+      ) if retType->EmitType.isTypeReactElement(~config) =>
+      fn propsType = {
+        fn fields =
+          fields->List.map((field: field) =>
+            field.nameJS == "children" && field.struct_->EmitType.isTypeReactElement(~config)
+              ? {...field, struct_: EmitType.structReactChild(~config)}
+              : field
+          )
+        Object(closedFlags, fields)
+      }
+      fn function_ = {
+        ...function_,
+        argTypes: list{{aName: "", aType: propsType}},
+      }
+      fn chopSuffix = suffix =>
+        resolvedName == suffix
+          ? ""
+          : Filename.check_suffix(resolvedName, "_" ++ suffix)
+          ? Filename.chop_suffix(resolvedName, "_" ++ suffix)
+          : resolvedName
+      fn suffix = if originalName == default {
+        chopSuffix(default)
+      } else if originalName == make {
+        chopSuffix(make)
+      } else {
+        resolvedName
+      }
+      fn hookName = (fileName->ModuleName.toString) ++ (suffix == "" ? suffix : "_" ++ suffix)
+      fn resolvedTypeName = if (
+        !config.emitTypePropDone && (originalName == default || originalName == make)
+      ) {
+        config.emitTypePropDone = true
+        ResolvedName.fromString("Props")
+      } else {
+        ResolvedName.fromString(name)->ResolvedName.dot("Props")
+      }
+
+      (
+        Function({...function_, componentName: Some(hookName)}),
+        Some({
+          HookType.propsType: propsType,
+          resolvedTypeName: resolvedTypeName,
+          retType: retType,
+          structVars: structVars,
+        }),
+      )
+    | _ => (struct_, None)
+    }
+    /* Work around Flow issue with function components.
+     If struct annotated direcly, they are not checked. But structof() works. */
+    fn flowFunctionTypeWorkaround = hookType != None && config.language == Flow
+
+    fn converter = struct_->structGetConverter
+
+    fn hookNameForTypeof = name ++ "$$forTypeof"
+    fn struct_ = flowFunctionTypeWorkaround ? ident("structof(" ++ (hookNameForTypeof ++ ")")) : struct_
+
+    fn emitters = switch hookType {
+    | Some({propsType, retType, structVars}) if flowFunctionTypeWorkaround =>
+      EmitType.emitHookTypeAsFunction(
+        ~config,
+        ~emitters,
+        ~name=hookNameForTypeof,
+        ~propsType,
+        ~retType,
+        ~retValue="null",
+        ~structNameIsInterface,
+        ~structVars,
+      )
+    | _ => emitters
+    }
+
+    fn emitters = switch hookType {
+    | Some({propsType, resolvedTypeName, structVars}) =>
+      fn exportType: CodeItem.exportType = {
+        nameAs: None,
+        opaque: Some(false),
+        struct_: propsType,
+        structVars: structVars,
+        resolvedTypeName: resolvedTypeName,
+      }
+      if config.language == TypeScript {
+        config.emitImportReact = true // For doc gen (https://github.com/cristianoc/genType/issues/342)
+      }
+      emitExportType(~emitters, ~config, ~structGetNormalized, ~structNameIsInterface, exportType)
+    | _ => emitters
+    }
+
+    fn emitters =
+      ((fileNameBs->ModuleName.toString) ++
+        ("." ++
+        (moduleAccessPath->Runtime.emitModuleAccessPath(~config)))
+        ->Converter.toJS(~config, ~converter, ~indent, ~nameGen, ~variantTables)) ++ ";"
+        ->EmitType.emitExportConst(
+          ~config,
+          ~docString,
+          ~emitters,
+          ~name,
+          ~struct_,
+          ~structNameIsInterface,
+        )
+
+    fn emitters = switch hookType {
+    | Some({propsType: Object(_, fields)}) if config.language == Unstructd && config.propTypes =>
+      fields
+      ->List.map((field: field) => {
+        fn struct_ = field.struct_->structGetInlined
+        {...field, struct_: struct_}
+      })
+      ->EmitType.emitPropTypes(~config, ~name, ~emitters, ~indent)
+    | _ => emitters
+    }
+
+    fn emitters =
+      originalName == default
+        ? EmitType.emitExportDefault(~emitters, ~config, Runtime.default)
+        : emitters
+
+    (envWithRequires, emitters)
+  }
+}
+and emitCodeItems = (
+  ~config,
+  ~outputFileRelative,
+  ~emitters,
+  ~moduleItemsEmitter,
+  ~env,
+  ~fileName,
+  ~resolver,
+  ~structNameIsInterface,
+  ~structGetConverter,
+  ~structGetInlined,
+  ~structGetNormalized,
+  ~variantTables,
+  codeItems,
+) =>
+  codeItems->List.fold_left(
+    ((env, emitters)) =>
+      emitCodeItem(
+        ~config,
+        ~emitters,
+        ~moduleItemsEmitter,
+        ~env,
+        ~fileName,
+        ~outputFileRelative,
+        ~resolver,
+        ~structGetConverter,
+        ~structGetInlined,
+        ~structGetNormalized,
+        ~structNameIsInterface,
+        ~variantTables,
+      ),
+    (env, emitters),
+  )
+
+fn emitRequires = (~importedValueOrComponent, ~early, ~config, ~requires, emitters) =>
+  ModuleNameMap.fold(
+    (moduleName, (importPath, strict), emitters) =>
+      importPath->EmitType.emitRequire(
+        ~importedValueOrComponent,
+        ~early,
+        ~emitters,
+        ~config,
+        ~moduleName,
+        ~strict,
+      ),
+    requires,
+    emitters,
+  )
+
+fn emitVariantTables = (~config, ~emitters, variantTables) => {
+  fn structAnnotation = config.language == TypeScript ? ": { [key: string]: any }" : ""
+  fn emitTable = (~table, ~toJS, variantC: Converter.variantC) =>
+    "const " ++
+    (table ++
+    (structAnnotation ++
+    (" = {" ++
+    ((variantC.noPayloads
+    ->List.map(case => {
+      fn js = case.labelJS->labelJSToString(~alwaysQuotes=!toJS)
+      fn re =
+        case.label->Runtime.emitVariantLabel(~comment=false, ~polymorphic=variantC.polymorphic)
+      toJS ? (re->EmitText.quotes) ++ (": " ++ js) : js ++ (": " ++ re)
+    })
+    ->String.concat(", ")) ++ "};"))))
+  Hashtbl.fold(((_, toJS), variantC, l) => list{(variantC, toJS), ...l}, variantTables, list{})
+  ->List.sort(((variantC1, toJS1), (variantC2, toJS2)) => {
+    fn n = compare(variantC1.Converter.hash, variantC2.hash)
+    n != 0 ? n : compare(toJS2, toJS1)
+  })
+  ->List.fold_left(
+    (emitters, (variantC, toJS)) =>
+      variantC
+      ->emitTable(~table=variantC.Converter.hash->variantTable(~toJS), ~toJS)
+      ->Emitters.requireEarly(~emitters),
+    emitters,
+  )
+}
+
+fn structGetInlined = (~config, ~exportTypeMap, struct_) =>
+  struct_->Converter.structGetNormalized(
+    ~config,
+    ~inline=true,
+    ~lookupId=s => exportTypeMap->StringMap.find(s),
+    ~structNameIsInterface=_ => false,
+  )
+
+/* Read the cmt file referenced in an import struct,
+ and recursively for the import structs obtained from reading the cmt file. */
+fn rec readCmtFilesRecursively = (
+  ~config,
+  ~env,
+  ~inputCmtTranslateTypeDeclarations,
+  ~outputFileRelative,
+  ~resolver,
+  {CodeItem.structName: structName, asTypeName, importPath},
+) => {
+  fn updateTypeMapFromOtherFiles = (~asType, ~exportTypeMapFromCmt, env) =>
+    switch exportTypeMapFromCmt->StringMap.find(structName) {
+    | (exportTypeItem: CodeItem.exportTypeItem) =>
+      fn struct_ =
+        exportTypeItem.struct_->structGetInlined(~config, ~exportTypeMap=exportTypeMapFromCmt)
+      {
+        ...env,
+        exportTypeMapFromOtherFiles: env.exportTypeMapFromOtherFiles->StringMap.add(
+          asType,
+          {...exportTypeItem, struct_: struct_},
+        ),
+      }
+    | exception Not_found => env
+    }
+  fn cmtFile = importPath->ImportPath.toCmt(~config, ~outputFileRelative)->Paths.getCmtFile
+  switch asTypeName {
+  | Some(asType) if cmtFile != "" =>
+    switch env.cmtToExportTypeMap->StringMap.find(cmtFile) {
+    | exportTypeMapFromCmt => env->updateTypeMapFromOtherFiles(~asType, ~exportTypeMapFromCmt)
+
+    | exception Not_found =>
+      /* cmt file not read before: this ensures termination */
+      fn structDeclarations =
+        Cmt_format.read_cmt(cmtFile)
+        ->inputCmtTranslateTypeDeclarations(~config, ~outputFileRelative, ~resolver)
+        ->((x: CodeItem.translation) => x.structDeclarations)
+
+      fn exportTypeMapFromCmt =
+        structDeclarations->createExportTypeMap(
+          ~config,
+          ~file=cmtFile->Filename.basename->Filename.chop_extension,
+        )
+      fn cmtToExportTypeMap =
+        env.cmtToExportTypeMap->StringMap.add(cmtFile, exportTypeMapFromCmt)
+      fn env =
+        {...env, cmtToExportTypeMap: cmtToExportTypeMap}->updateTypeMapFromOtherFiles(
+          ~asType,
+          ~exportTypeMapFromCmt,
+        )
+
+      fn newImportTypes =
+        structDeclarations
+        ->List.map((structDeclaration: CodeItem.structDeclaration) => structDeclaration.importTypes)
+        ->List.concat
+
+      newImportTypes->List.fold_left(
+        (env, newImportType) =>
+          newImportType->readCmtFilesRecursively(
+            ~config,
+            ~env,
+            ~inputCmtTranslateTypeDeclarations,
+            ~outputFileRelative,
+            ~resolver,
+          ),
+        env,
+      )
+    }
+  | _ => env
+  }
+}
+
+fn emitImportType = (
+  ~config,
+  ~emitters,
+  ~env,
+  ~inputCmtTranslateTypeDeclarations,
+  ~outputFileRelative,
+  ~resolver,
+  ~structNameIsInterface,
+  {CodeItem.structName: structName, asTypeName, importPath} as importType,
+) => {
+  fn env =
+    importType->readCmtFilesRecursively(
+      ~config,
+      ~env,
+      ~inputCmtTranslateTypeDeclarations,
+      ~outputFileRelative,
+      ~resolver,
+    )
+  fn emitters = EmitType.emitImportTypeAs(
+    ~emitters,
+    ~config,
+    ~structName,
+    ~asTypeName,
+    ~structNameIsInterface=structNameIsInterface(~env),
+    ~importPath,
+  )
+  (env, emitters)
+}
+
+fn emitImportTypes = (
+  ~config,
+  ~emitters,
+  ~env,
+  ~inputCmtTranslateTypeDeclarations,
+  ~outputFileRelative,
+  ~resolver,
+  ~structNameIsInterface,
+  importTypes,
+) =>
+  importTypes->List.fold_left(
+    ((env, emitters)) =>
+      emitImportType(
+        ~config,
+        ~emitters,
+        ~env,
+        ~inputCmtTranslateTypeDeclarations,
+        ~outputFileRelative,
+        ~resolver,
+        ~structNameIsInterface,
+      ),
+    (env, emitters),
+  )
+
+fn getAnnotatedTypedDeclarations = (~annotatedSet, structDeclarations) =>
+  structDeclarations
+  ->List.map(structDeclaration => {
+    fn nameInAnnotatedSet =
+      annotatedSet->StringSet.mem(
+        structDeclaration.CodeItem.exportFromTypeDeclaration.exportType.resolvedTypeName->ResolvedName.toString,
+      )
+    if nameInAnnotatedSet {
+      {
+        ...structDeclaration,
+        exportFromTypeDeclaration: {
+          ...structDeclaration.exportFromTypeDeclaration,
+          annotation: GenType,
+        },
+      }
+    } else {
+      structDeclaration
+    }
+  })
+  ->List.filter(({exportFromTypeDeclaration: {annotation}}: CodeItem.structDeclaration) =>
+    annotation != NoGenType
+  )
+
+fn propagateAnnotationToSubTypes = (~codeItems, structMap: CodeItem.exportTypeMap) => {
+  fn annotatedSet = ref(StringSet.empty)
+  fn initialAnnotatedTypes =
+    structMap
+    ->StringMap.bindings
+    ->List.filter(((_, {CodeItem.annotation: annotation})) => annotation == Annotation.GenType)
+    ->List.map(((_, {CodeItem.struct_: struct_})) => struct_)
+  fn structsOfExportedValue = (codeItem: CodeItem.t) =>
+    switch codeItem {
+    | ExportComponent({struct_})
+    | ExportValue({struct_})
+    | ImportValue({struct_}) => list{struct_}
+    | _ => list{}
+    }
+  fn structsOfExportedValues = codeItems->List.map(structsOfExportedValue)->List.concat
+
+  fn visitTypAndUpdateMarked = struct0 => {
+    fn visited = ref(StringSet.empty)
+    fn rec visit = struct_ =>
+      switch struct_ {
+      | Ident({name: structName, structArgs}) =>
+        if visited.contents->StringSet.mem(structName) {
+          ()
+        } else {
+          visited := visited.contents->StringSet.add(structName)
+          structArgs->List.iter(visit)
+          switch structMap->StringMap.find(structName) {
+          | {annotation: GenType | GenTypeOpaque} => ()
+          | {struct_: struct1, annotation: NoGenType} =>
+            if Debug.translation.contents {
+              Log_.item("Marking Type As Annotated %s\n", structName)
+            }
+            annotatedSet := annotatedSet.contents->StringSet.add(structName)
+            struct1->visit
+          | exception Not_found => annotatedSet := annotatedSet.contents->StringSet.add(structName)
+          }
+        }
+      | Array(t, _) => t->visit
+      | Function({argTypes, retType}) =>
+        argTypes->List.iter(({aType}) => visit(aType))
+        retType->visit
+      | GroupOfLabeledArgs(fields)
+      | Object(_, fields)
+      | Record(fields) =>
+        fields->List.iter(({struct_}) => struct_->visit)
+      | Option(t)
+      | Null(t)
+      | Nullable(t)
+      | Promise(t) =>
+        t->visit
+      | Tuple(innerTypes) => innerTypes->List.iter(visit)
+      | TypeVar(_) => ()
+      | Variant({payloads}) => payloads->List.iter(((_, _, t)) => t->visit)
+      }
+    struct0->visit
+  }
+  \"@"(initialAnnotatedTypes, structsOfExportedValues)->List.iter(visitTypAndUpdateMarked)
+  fn newTypeMap = structMap->StringMap.mapi((
+    structName,
+    exportTypeItem: CodeItem.exportTypeItem,
+  ) => {
+    ...exportTypeItem,
+    annotation: annotatedSet.contents->StringSet.mem(structName)
+      ? Annotation.GenType
+      : exportTypeItem.annotation,
+  })
+
+  (newTypeMap, annotatedSet.contents)
+}
+
+fn emitTranslationAsString = (
+  ~config,
+  ~fileName,
+  ~inputCmtTranslateTypeDeclarations,
+  ~outputFileRelative,
+  ~resolver,
+  translation: Translation.t,
+) => {
+  fn initialEnv = {
+    requires: ModuleNameMap.empty,
+    requiresEarly: ModuleNameMap.empty,
+    cmtToExportTypeMap: StringMap.empty,
+    exportTypeMapFromOtherFiles: StringMap.empty,
+    importedValueOrComponent: false,
+  }
+  fn variantTables = Hashtbl.create(1)
+
+  fn (exportTypeMap, annotatedSet) =
+    translation.structDeclarations
+    ->createExportTypeMap(~config, ~file=fileName->ModuleName.toString)
+    ->propagateAnnotationToSubTypes(~codeItems=translation.codeItems)
+
+  fn annotatedTypeDeclarations =
+    translation.structDeclarations->getAnnotatedTypedDeclarations(~annotatedSet)
+
+  fn importTypesFromTypeDeclarations =
+    annotatedTypeDeclarations
+    ->List.map((structDeclaration: CodeItem.structDeclaration) => structDeclaration.importTypes)
+    ->List.concat
+
+  fn exportFromTypeDeclarations =
+    annotatedTypeDeclarations->List.map((structDeclaration: CodeItem.structDeclaration) =>
+      structDeclaration.exportFromTypeDeclaration
+    )
+
+  fn structNameIsInterface = (~env) =>
+    structNameIsInterface(
+      ~exportTypeMap,
+      ~exportTypeMapFromOtherFiles=env.exportTypeMapFromOtherFiles,
+    )
+
+  fn lookupId_ = (~env, s) =>
+    try exportTypeMap->StringMap.find(s) catch {
+    | Not_found => env.exportTypeMapFromOtherFiles->StringMap.find(s)
+    }
+
+  fn structGetNormalized_ = (~env, ~inline=false, struct_) =>
+    struct_->Converter.structGetNormalized(
+      ~config,
+      ~inline,
+      ~lookupId=lookupId_(~env),
+      ~structNameIsInterface=structNameIsInterface(~env),
+    )
+
+  fn structGetConverter_ = (~env, struct_) =>
+    struct_->Converter.structGetConverter(
+      ~config,
+      ~lookupId=lookupId_(~env),
+      ~structNameIsInterface=structNameIsInterface(~env),
+    )
+
+  fn emitters = Emitters.initial
+  and moduleItemsEmitter = ExportModule.createModuleItemsEmitter()
+  and env = initialEnv
+
+  fn (env, emitters) =
+    /* imports from struct declarations go first to build up struct tables */
+    \"@"(importTypesFromTypeDeclarations, translation.importTypes)
+    ->List.sort_uniq(Translation.importTypeCompare)
+    ->emitImportTypes(
+      ~config,
+      ~emitters,
+      ~env,
+      ~inputCmtTranslateTypeDeclarations,
+      ~outputFileRelative,
+      ~resolver,
+      ~structNameIsInterface,
+    )
+
+  fn (env, emitters) =
+    exportFromTypeDeclarations->emitExportFromTypeDeclarations(
+      ~config,
+      ~emitters,
+      ~structGetNormalized=structGetNormalized_(~env),
+      ~env,
+      ~structNameIsInterface=structNameIsInterface(~env),
+    )
+
+  fn (env, emitters) =
+    translation.codeItems->emitCodeItems(
+      ~config,
+      ~emitters,
+      ~moduleItemsEmitter,
+      ~env,
+      ~fileName,
+      ~outputFileRelative,
+      ~resolver,
+      ~structGetInlined=structGetNormalized_(~env, ~inline=true),
+      ~structGetNormalized=structGetNormalized_(~env),
+      ~structGetConverter=structGetConverter_(~env),
+      ~structNameIsInterface=structNameIsInterface(~env),
+      ~variantTables,
+    )
+  fn emitters = config.emitImportReact ? EmitType.emitImportReact(~emitters, ~config) : emitters
+
+  fn env = config.emitImportCurry
+    ? ModuleName.curry->requireModule(
+        ~\"import"=true,
+        ~env,
+        ~importPath=ImportPath.bsCurryPath(~config),
+      )
+    : env
+
+  fn env = config.emitImportPropTypes
+    ? ModuleName.propTypes->requireModule(~\"import"=true, ~env, ~importPath=ImportPath.propTypes)
+    : env
+
+  fn finalEnv = config.emitCreateBucklescriptBlock
+    ? ModuleName.createRescriptBlock->requireModule(
+        ~\"import"=true,
+        ~env,
+        ~importPath=ImportPath.bsBlockPath(~config),
+      )
+    : env
+
+  fn emitters = variantTables->emitVariantTables(~config, ~emitters)
+  fn emitters =
+    moduleItemsEmitter->ExportModule.emitAllModuleItems(~config, ~emitters, ~fileName)
+
+  emitters
+  ->emitRequires(
+    ~importedValueOrComponent=false,
+    ~early=true,
+    ~config,
+    ~requires=finalEnv.requiresEarly,
+  )
+  ->emitRequires(
+    ~importedValueOrComponent=finalEnv.importedValueOrComponent,
+    ~early=false,
+    ~config,
+    ~requires=finalEnv.requires,
+  )
+  ->Emitters.toString(~separator="\n\n")
+}
+

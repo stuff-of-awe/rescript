@@ -1,0 +1,9 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module dict_helper;
+
+external takesDict: dict<string> => unit = "takesDict"
+
+takesDict({"test": "1"})
+

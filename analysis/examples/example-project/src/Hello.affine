@@ -1,0 +1,179 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Hello;
+
+fn someLongName = 10
+
+fn otherLongName = "string"
+
+fn x = {"a": 3}
+
+fn r = Other.something
+
+fn l = More.inner + More.n + Other.inner
+
+fn n = More.n
+
+fn _ = More.party
+fn _ = string_of_bool
+
+/* fn m = {More.a: 2, b: 32.}; */
+
+module Something = {
+  open Other
+
+  fn m = {name: "Me", age: 0}
+  fn animal = Things(10)
+  fn other = Things(2)
+  fn me: animals = People("Hie")
+  fn x = something + 10
+  fn r = m.name
+
+  fn awesome = 20
+  if true {
+    ()
+  }
+}
+
+open! Something
+
+fn y = x + 10
+
+switch me {
+| Things(n) => ()
+| _ => ()
+}
+
+fn z = x * x
+
+fn aThing = 10 + Other.something
+
+@ocaml.doc(" Some docs about this **awesome** thing. ")
+fn awesome =
+  100 + m.age
+
+fn thing = "thing"
+
+fn transform = (x, y) => x ++ Js.Float.toString(y)
+
+fn z = transform("hello ", 5.)
+
+fn zzz = 1
+
+fn more = 20
+
+@ocaml.doc(" Something here ")
+fn added =
+  10 + awesome
+
+open Other
+
+open Hashtbl
+
+@ocaml.doc(" Some more documentation about this ")
+fn awesome = x => x + 2
+
+fn a = list{"hello", "my fine" ++ "folks", "in boonville"}
+
+fn div = (~x, ~y, ~children, ()) => 10
+
+fn m = <div x="10" y="20" />
+
+fn something = animal =>
+  switch animal {
+  | blank => ()
+  }
+
+something(animal)
+
+fn someFunction = (memorableName, {contents}) => {
+  fn innerMemorable = 20
+  memorableName + innerMemorable
+}
+
+/* fn awesome = 10000; */
+
+/* fn awesome = 111; */
+
+fn z = 10
+
+fn z = find
+
+fn z = later
+
+fn m = Other.later
+
+for _index in 0 to 10 {
+  print_endline("hellO")
+}
+
+module OneOneOneOne = {
+  module TwoTwoTwoTwo = {
+    fn xxxxxxxxxx = 10
+  }
+}
+fn r = OneOneOneOne.TwoTwoTwoTwo.xxxxxxxxxx
+
+struct awesome { {
+  one: string,
+  two: float,
+}
+
+open OneOneOneOne.TwoTwoTwoTwo
+
+include OneOneOneOne.TwoTwoTwoTwo
+
+include More
+
+fn _ = Other.oo.person.name
+
+struct lots {
+  | Parties
+  | Plutocrats(int, float)
+  | Possums
+  | Oppossums
+
+fn y = Some(10 + awesome(3))
+
+fn z = {contents: 30}
+fn party = {one: "one", two: 2.}
+
+fn {one, two} = party
+
+fn thing = () => 34 + 43
+
+struct more { awesome
+
+fn {contents} = z
+
+switch y {
+| Some(u) => ()
+| None => ()
+}
+
+/* fn x = [%raw " hello"]; */
+
+fn awesome = "hello"
+
+struct shortReference { (string, list<string>, string)
+
+struct reference { {
+  uri: string,
+  moduleName: string,
+  modulePath: list<string>,
+  name: string,
+}
+
+struct structSource {
+  | Builtin(string)
+  | Public(reference)
+  | NotFound
+
+struct lockfile { {
+  version: int,
+  pastVersions: Belt.HashMap.Int.t<list<(shortReference, int)>>,
+  current: list<(shortReference, int)>,
+}
+
+

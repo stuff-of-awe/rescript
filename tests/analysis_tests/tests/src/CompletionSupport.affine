@@ -1,0 +1,48 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module CompletionSupport;
+
+module Test = {
+  struct t { {name: int}
+  fn add = (ax: t) => ax.name + 1
+  fn addSelf = (ax: t) => {name: ax.name + 1}
+  fn make = (name: int): t => {name: name}
+}
+
+module TestHidden: {
+  struct t
+  fn make: int => t
+  fn self: t => t
+} = {
+  struct t { {name: int}
+  fn make = (name: int): t => {name: name}
+  fn self = t => t
+}
+
+struct testVariant { One | Two | Three(int)
+
+module TestComponent = {
+  @react.component
+  fn make = (
+    ~on: bool,
+    ~test: testVariant,
+    ~testArr: array<testVariant>,
+    ~polyArg: option<[#one | #two | #two2 | #three(int, bool)]>=?,
+  ) => {
+    ignore(on)
+    ignore(test)
+    ignore(testArr)
+    ignore(polyArg)
+    React.null
+  }
+}
+
+module Nested = {
+  struct config { {root: ReactDOM.Client.Root.t}
+}
+
+struct options { {test: TestHidden.t}
+
+fn makeTestHidden = t => TestHidden.self(t)
+

@@ -1,0 +1,8 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module variant_constructor_expects_inline_record;
+
+struct x { One({test: bool})
+fn f = One
+

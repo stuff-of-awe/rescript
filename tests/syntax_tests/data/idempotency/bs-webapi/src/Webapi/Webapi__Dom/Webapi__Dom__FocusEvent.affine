@@ -1,0 +1,19 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Webapi__Dom__FocusEvent;
+
+struct t { Dom.focusEvent
+
+include Webapi__Dom__Event.Impl({
+  struct t { t
+})
+include Webapi__Dom__UiEvent.Impl({
+  struct t { t
+})
+
+@new external make: string => t = "FocusEvent"
+@new external makeWithOptions: (string, {..}) => t = "FocusEvent"
+
+@get @return(nullable) external relatedTarget: t => option<Dom.eventTarget> = ""
+

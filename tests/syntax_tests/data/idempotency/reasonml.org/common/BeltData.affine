@@ -1,0 +1,7 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module BeltData;
+
+fn beltCtx: webpackCtx = %raw("require.context('../pages/belt_docs', true, /^\.\/.*\.mdx$/)")
+

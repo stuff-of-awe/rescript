@@ -1,0 +1,22 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Webapi__Dom__ProcessingInstruction;
+
+struct t { Dom.processingInstruction
+
+include Webapi__Dom__Node.Impl({
+  struct t { t
+})
+include Webapi__Dom__EventTarget.Impl({
+  struct t { t
+})
+include Webapi__Dom__NonDocumentTypeChildNode.Impl({
+  struct t { t
+})
+include Webapi__Dom__ChildNode.Impl({
+  struct t { t
+})
+
+@get external target: t => string = ""
+

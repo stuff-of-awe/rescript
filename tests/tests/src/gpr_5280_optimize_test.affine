@@ -1,0 +1,28 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module gpr_5280_optimize_test;
+
+@@config({
+  flags: [
+    "-w",
+    "@A",
+    /* "-drawlambda"; */
+    /* "-dstructdtree"; */
+    /* "-bs-diagnose" */
+    /* "-dparsetree"; */
+    /* "-dsource"; */
+    /* "-bs-no-builtin-ppx"; */
+  ],
+})
+
+struct color { Orange | Color(string)
+
+fn a = Color("#ffff")
+
+fn c = switch a {
+| Orange => "orange"
+| Color("#ffff") => "white"
+| Color(s) => s
+}
+

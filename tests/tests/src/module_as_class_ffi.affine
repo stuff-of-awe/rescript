@@ -1,0 +1,31 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module module_as_class_ffi;
+
+struct t
+
+@new @module external mk: int => t = "xx/foo_class"
+
+fn f = () => mk(3)
+
+/* external mk2 : int -> t = "xx/foo_class" [@@new "x"] [@@module] 
+
+File "module_as_class_ffi.ml", line 9, characters 0-69:
+conflict attributes found: (new should not carry payload here)
+*/
+/*
+TODO: more error checking
+1. [@@module] can only be used once
+2. here [new] should not have any payload
+3. consolidate all [module] 
+
+
+fn ff () =
+  mk2 3  
+*/
+
+@module("xx/foo_class") external ff: int => t = "ff"
+
+fn v = () => ff(3)
+

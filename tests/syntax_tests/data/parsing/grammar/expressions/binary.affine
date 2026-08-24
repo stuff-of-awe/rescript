@@ -1,0 +1,58 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module binary;
+
+node := if newBalance === 2 {
+  avl->rotateRight(node)
+} else {
+  node 
+}
+
+
+// with attributes
+node :=
+  @attr
+  if newBalance === 2 {
+    avl->rotateRight(node)
+  } else {
+    node 
+  }
+
+fn x = z->switch z {| _ => false} 
+fn x = z->@attr switch z {| _ => false} 
+fn x = z->assert(z)
+fn x = z->@attr assert(z)
+fn x = z->try sideEffect() catch { | _ => f() }
+fn x = z->@attr try sideEffect() catch { | _ => f() }
+fn x = z->for i in 0 to 10 { () }
+fn x = z->@attr for i in 0 to 10 { () }
+fn x = z->while condition { () }
+fn x = z->@attr while condition { () }
+
+fn x = a + -1 + -2
+fn x = a + @attr -1 + @attr -2
+fn x = a % a == 0
+fn x = a ^^^ a == 0
+fn x = a &&& a == 0
+fn x = a ||| a == 0
+fn x = a << a == 0
+fn x = a >> a == 0
+fn x = a >>> a == 0
+
+// should be interpreted as binary expression not prefix op
+fn x = a -b
+fn x = a -.b
+
+// not binary expr
+Constructor(a, b)
+#Constructor(a, b)
+
+fn _ = {
+  Constructor(a, b)
+  #Constructor(a, b)
+}
+
+library.getBalance(account)
+->Promise.Js.catch(_ => {Promise.resolved(None)})
+

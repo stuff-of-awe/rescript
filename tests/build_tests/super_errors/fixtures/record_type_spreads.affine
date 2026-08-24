@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module record_type_spreads;
+
+struct t { {x: int, y: string}
+
+struct t2 { {x: string, y: float}
+
+struct t3 { {...t, ...t2}
+

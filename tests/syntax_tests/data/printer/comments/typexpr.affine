@@ -1,0 +1,86 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module typexpr;
+
+// Ptyp_any
+struct t { /* before */ _ /* after */
+
+// Ptyp_var
+struct t { /* before */ 'a /* after */
+
+// Ptyp_tuple
+// sigh… conflicts
+
+// Ptyp_constr
+struct t { /* before */ string /* after */
+struct t { /* before */ option /* c0 */< /*c1 */string /* c2 */> /* after */ 
+struct t { /* before */ result /* c0 */< /*c1 */success /* c2 */, /* c3 */ err /*c4*/> /* after */ 
+
+// Ptyp_extension
+struct t { /* before */ %ext(/* before */ "here" /* after */) /* after */
+
+// Ptyp_package
+struct t { /* c0 */ module(/* before */ S /* after */) /* c1 */
+
+struct t { /* c0 */ module(/* c1 */Hashmap /* c2 */ with struct /* c3 */ key /* c4 */ = /* c5 */ string /* c6 */)
+
+// Ptyp_alias
+struct t { /* c0 */ string /* c1 */ as 'x // after
+
+// Ptyp_poly
+struct fn { {
+  f: /* c0 */ 'a /* c1 */ 'b /* c2*/ . /* c3 */ string /* c4 */
+}
+
+struct fn { {
+  /* comment1 */
+  // comment2
+}
+
+struct fn { {/* comment1 */ /* comment2 */}
+
+// Ptyp_arrow
+struct add { /* before */ ( /* c0 */ int /* c1 */, /* c2 */ int /* c3 */) => /* before return */ int /* after */
+struct add { /* before */ ( /* c0 */ ~a:int /* c1 */, /* c2 */ ~b:int /* c3 */) => /* before return */ int /* after */
+struct multiply { /* before */ ( /* c0 */ ~fn: (/* cinner0 */ int /* cinner1 */, /* cinner2 */int /*cinner3 */) => /*cx*/ int /* c1 */, /* c2 */ ~b:int /* c3 */) => int /* after */
+struct make { (
+  ~activity: ActivityFlow_Activity.t,
+  ~showExpert: (string, string) => unit,
+  ~showCognitiveAspect: string => unit,
+  ~next: (string, string, array<string>) => unit,
+  ~hapticFeedback: unit => unit,
+  ~participants: Belt.Set.String.t,
+  // here
+
+  // above
+  /* c0 */ ~openPhotoFeed: /* c1 */ (/* c2 */~feedId: /* c3 */ option<string> /* c4 */, /* c5 */ unit /* c6 */) => /* c7 */ unit /* c8 */,
+  // only provide this when it shows a random activity
+  ~getAnother: unit => unit=?,
+) => React.element
+
+//struct f { /* c0 */ ~a: /* c1 */ int /* c2 */ => /* c3 */  int /* c4 */
+//struct f { (/* c0 */ ~a: /* c1 */ int /* c2 */) => /* c3 */  int /* c4 */
+
+// Ptyp_object
+struct jsUser { /* before */ {
+  // above name
+  /* before name */"name" /* after name */: /* before typ */ string /* after typ */,
+  // above age
+  /* before age */"age" /* after age */: /*before int */ int /*after int */
+} /* after */
+
+external test: (
+  // comment 1
+  ~int: int,
+  // comment 2
+  ~int: int,
+) => unit = "test"
+
+external another_test: (
+  // comment 1
+  int,
+  // comment 2
+  int,
+) => unit = "test"
+

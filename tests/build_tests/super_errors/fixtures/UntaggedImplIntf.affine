@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module UntaggedImplIntf;
+
+module M: {
+  @unboxed struct t { | @as(null) A
+} = {
+  struct t { | @as(null) A
+}
+

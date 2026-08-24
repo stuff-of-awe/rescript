@@ -1,0 +1,13 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Webapi__Dom__NonElementParentNode;
+
+/* Mixin */
+module Impl = (
+  T: {
+    struct t
+  },
+) => {
+}
+

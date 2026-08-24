@@ -1,0 +1,102 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module bs_unwrap_test;
+
+@val
+external log1: @unwrap
+[
+  | #Pair(string, int)
+  | #Int(int)
+  | #String(string)
+] => unit = "console.log"
+
+fn _ = log1(#Pair("hello world", 1))
+fn _ = log1(#Int(1337))
+fn _ = log1(#String("hello world"))
+
+fn arg_string = #String("hi runtime")
+fn _ = log1(arg_string)
+
+fn arg_pair = #Pair("hi", 1)
+fn _ = log1(arg_pair)
+
+@val
+external log2: @unwrap
+[
+  | #Unit(unit)
+] => unit = "console.log"
+
+fn _ = log2(#Unit())
+
+@val
+external log3: (
+  ~req: @unwrap
+  [
+    | #String(string)
+    | #Int(int)
+  ],
+  ~opt: @unwrap
+  [
+    | #String(string)
+    | #Bool(bool)
+  ]=?,
+  unit,
+) => unit = "console.log"
+
+fn _ = log3(~req=#Int(1), ())
+fn _ = log3(~req=#Int(2), ~opt=#String("hi"), ())
+fn _ = log3(~req=#Int(3), ~opt=?Some(#String("hi")), ())
+fn _ = log3(~req=#Int(4), ~opt=?None, ())
+
+/* static optional arg as variable */
+fn some_arg = Some(#Bool(true))
+fn _ = log3(~req=#Int(5), ~opt=?some_arg, ())
+
+fn none_arg = None
+fn _ = log3(~req=#Int(6), ~opt=?none_arg, ())
+
+/* static optional arg as complex side-effectful expression */
+fn _ = log3(
+  ~req=#Int(7),
+  ~opt=?(
+    _ => {
+      Console.log("trace")
+      None
+    }
+  )(),
+  (),
+)
+
+/* expose the external as a function in generated module */
+fn dyn_log3 = log3
+
+/* call the dynamically reassigned external */
+fn _ = dyn_log3(~req=#Int(8), ~opt=#Bool(true), ())
+
+@val
+external log4: @unwrap
+[
+  | #String(string)
+  | #Options({"foo": int})
+] => unit = "console.log"
+
+/* Make sure [@unwrap] plays nicely with [%obj] */
+fn _ = log4(#String("foo"))
+fn _ = log4(#Options({"foo": 1}))
+
+fn dyn_log4 = log4
+fn _ = dyn_log4(#Options({"foo": 2}))
+
+fn f = x => dyn_log4(x)
+
+@val external log5: (~h: @unwrap [#A(int) | #B(string)]=?, int) => unit = "console.log"
+
+fn ff0 = (x, p) => log5(~h=?x, p)
+
+fn ff1 = (x, p) => log5(~h=?x(), p)
+
+@obj external ff: (~a: int, ~b: int, ~x: unit) => _ = ""
+
+fn test00 = () => ff(~a=1, ~b=2, ~x=())
+

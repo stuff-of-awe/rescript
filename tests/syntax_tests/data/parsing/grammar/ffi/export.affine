@@ -1,0 +1,18 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module export;
+
+export struct callback { ReactEvent.Mouse.t => unit
+
+export struct t { int and export s = string
+export struct t { int and s = string
+struct t { int and export s = string
+
+export fn callback = _ => Js.log("Clicked")
+export callback = _ => Js.log("Clicked")
+
+export fn x = "hello world" and export y = 2
+export x = "hello world" and export y = 2
+fn x = "hello world" and export y = 2
+

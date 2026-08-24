@@ -1,0 +1,8 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module opt_args_arity;
+
+fn f = (~a=0, b, c) => a + b + c
+fn x = f(42)
+

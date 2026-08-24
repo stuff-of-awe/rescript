@@ -1,0 +1,26 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Primitive_bool;
+
+fn compare = (x: bool, y: bool): int =>
+  switch (x, y) {
+  | (true, true) | (false, false) => 0
+  | (true, false) => 1
+  | (false, true) => -1
+  }
+
+fn min = (x: bool, y: bool): bool =>
+  if x {
+    y
+  } else {
+    x
+  }
+
+fn max = (x: bool, y: bool): bool =>
+  if x {
+    x
+  } else {
+    y
+  }
+

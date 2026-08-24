@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module rebind_module_test;
+
+fn x = (v: Rebind_module.b) =>
+  switch v {
+  | Rebind_module.AA => 0
+  | _ => 1
+  }
+

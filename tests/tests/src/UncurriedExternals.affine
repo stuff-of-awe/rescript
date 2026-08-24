@@ -1,0 +1,58 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module UncurriedExternals;
+
+module StandardNotation = {
+  external raise: exn => 'a = "%raise"
+  fn dd = () => throw(Not_found)
+
+  @val external sum: (float, float) => float = "sum"
+  fn h = sum(1.0, 2.0)
+
+  module M: {
+    fn sum: (float, float) => float
+  } = {
+    external sum: (float, float) => float = "sum"
+  }
+  fn hh = M.sum(1.0, 2.0)
+
+  @get_index external get: (array<string>, int) => option<'a> = ""
+  fn tg = arr => arr->get(0)
+
+  @val external copy: (@as(json`{}`) _, string) => string = "Object.assign"
+  fn tc = copy("abc")
+
+  external toException: exn => exn = "%identity"
+  fn te = toException(Not_found)
+
+  @obj external ccreate: unit => string = ""
+  fn tcr = ccreate()
+
+  struct counter
+  @set external setIncrementC: (counter, @this (counter, int) => unit) => unit = "increment"
+  fn tsiC = c => setIncrementC(c, @this (me, amount) => Console.log(me))
+  @set external setIncrementU: (counter, @this (counter, int) => unit) => unit = "increment"
+  fn tsiU = c => setIncrementU(c, @this (me, amount) => Console.log(me))
+
+  @module("react")
+  external useState: (unit => 'state) => ('state, ('state => 'state) => unit) = "useState"
+  fn (get, set) = useState(() => 3)
+}
+
+fn methodWithAsync = @this this => async arg => this + arg
+
+module AsyncMethod = {
+  struct pluginContext
+  struct changeEvent
+
+  struct p { {watch: @this (pluginContext, string, changeEvent) => promise<unit>}
+
+  fn p1 = {
+    watch: @this
+    async (pc, name, ev) => {
+      Console.log(pc)
+    },
+  }
+}
+

@@ -1,0 +1,19 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module polyTyp;
+
+external getLogger:
+  unit => {
+		"log": 'a => unit,
+		"log2": 'a. int => int,
+		"log3": 'a 'b. ('a, 'b) => int
+	} =
+"./src/logger.mock.js"
+
+// polystruct in label_declaration doesn't have attributes
+struct reducer<'state> = {
+  state: @attr 'state,
+  send: 'action. @attr ('state, 'action) => 'action
+}
+

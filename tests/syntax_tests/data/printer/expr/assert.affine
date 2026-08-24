@@ -1,0 +1,62 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module assert;
+
+assert false
+
+assert truth
+
+fn x = assert true
+fn x = assert 12
+fn x = assert (12: int)
+fn x = assert 12
+fn x = assert list{1, 2, ...x}
+fn x = assert module(Foo: Bar)
+fn x = assert module(Foo)
+fn x = assert Rgb(1, 2, 3)
+fn x = assert [a, b, c]
+fn x = assert {x: 1, y: 3}
+fn x = assert (1, 2, 3)
+fn x = assert %extension
+fn x = assert user.name
+fn x = assert streets[0]
+fn x = assert apply(arg1, arg2)
+fn x = assert apply(arg1, arg2)
+fn x = assert -1
+fn x = assert !true
+fn x = assert (x => print(x))
+fn x = assert (switch x {
+  | Blue => ()
+  | Yello => ()
+})
+
+fn x = assert (for i in 0 to 10 {
+  print_int(i)
+})
+
+fn x = assert (if i < 10 {
+  print_int(i)
+} else {
+  print_int(1000)
+})
+
+fn x = assert (while i < 10 {
+  print_int(i)
+})
+
+fn x = assert (try sideEffect() catch {| Exit => ()})
+
+fn x = assert (@attr expr)
+
+fn x = assert (a + b)
+
+fn x = @attr assert false
+
+assert invariant["fatal"]
+assert invariants[0]
+
+assert address["street"] = "Brusselsestraat"
+
+assert (true ? 0 : 1)
+

@@ -1,0 +1,14 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module ModuleExceptionBug;
+
+module Dep = {
+  fn customDouble = foo => foo * 2
+}
+
+exception MyOtherException
+
+fn ddjdj = 34
+Js.log(ddjdj)
+

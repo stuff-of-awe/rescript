@@ -1,0 +1,9 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module if_condition_mismatch;
+
+fn x = if "horse" {
+  ()
+}
+

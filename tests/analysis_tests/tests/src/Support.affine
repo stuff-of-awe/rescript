@@ -1,0 +1,10 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Support;
+
+module CatchResult = {
+  @tag("ok")
+  struct t<'value> = | @as(true) Ok({value: 'value}) | @as(false) Error({errors: array<string>})
+}
+

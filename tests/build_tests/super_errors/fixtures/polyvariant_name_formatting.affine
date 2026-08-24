@@ -1,0 +1,13 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module polyvariant_name_formatting;
+
+struct polyvariant { [#Error(string) | #Valid]
+
+fn f: polyvariant = #Valid
+
+switch f {
+| #Invalid => ()
+}
+

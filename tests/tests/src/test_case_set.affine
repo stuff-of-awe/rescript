@@ -1,0 +1,9 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module test_case_set;
+
+fn f = x => x["case"] = 3
+
+fn g = x => x["item"](3)
+

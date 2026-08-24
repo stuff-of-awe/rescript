@@ -1,0 +1,9 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Primitive_int_extern;
+
+external div: (int, int) => int = "%divint"
+
+external mod_: (int, int) => int = "%modint"
+

@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module array_literal_passed_to_tuple;
+
+fn doStuff = ((one, two)) => {
+  one ++ two
+}
+
+fn x = doStuff(["hello", "world"])
+

@@ -1,0 +1,18 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module DatePicker;
+
+module JsComponent = {
+  @module("./DatePicker") @react.component
+  external make: (
+    ~id: string=?,
+    ~onChange: Js.Nullable.t<Js.Date.t> => unit,
+    ~selected: Js.Date.t=?,
+  ) => React.element = "default"
+}
+
+@react.component
+fn make = (~onChange, ~selected=?, ~id=?) =>
+  <JsComponent ?id onChange={date => onChange(date->Js.Nullable.toOption)} ?selected />
+

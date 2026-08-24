@@ -1,0 +1,87 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module StdlibMigration_Math;
+
+// Exercise migrations from Js.Math to Math
+
+fn e = Js.Math._E
+fn pi = Js.Math._PI
+fn ln2 = Js.Math._LN2
+fn ln10 = Js.Math._LN10
+fn log2e = Js.Math._LOG2E
+fn log10e = Js.Math._LOG10E
+fn sqrt_half = Js.Math._SQRT1_2
+fn sqrt2c = Js.Math._SQRT2
+
+fn absInt1 = Js.Math.abs_int(-5)
+fn absFloat1 = Js.Math.abs_float(-3.5)
+
+fn acos1 = Js.Math.acos(1.0)
+fn acosh1 = Js.Math.acosh(1.5)
+fn asinh1 = Js.Math.asinh(1.0)
+fn asin1 = Js.Math.asin(0.5)
+fn atan1 = Js.Math.atan(1.0)
+fn atanh1 = Js.Math.atanh(0.5)
+
+fn atan21 = Js.Math.atan2(~y=0.0, ~x=10.0, ())
+
+fn cbrt1 = Js.Math.cbrt(27.0)
+
+fn ceilInt1 = Js.Math.unsafe_ceil_int(3.2)
+fn ceilInt2 = Js.Math.unsafe_ceil_int(3.2)
+fn ceilFloat1 = Js.Math.ceil_float(3.2)
+
+fn clz1 = Js.Math.clz32(255)
+
+fn cos1 = Js.Math.cos(0.0)
+fn cosh1 = Js.Math.cosh(0.0)
+fn exp1 = Js.Math.exp(1.0)
+fn expm11 = Js.Math.expm1(1.0)
+fn log1p1 = Js.Math.log1p(1.0)
+
+fn floorInt1 = Js.Math.unsafe_floor_int(3.7)
+fn floorInt2 = Js.Math.unsafe_floor_int(3.7)
+fn floorFloat1 = Js.Math.floor_float(3.7)
+
+fn fround1 = Js.Math.fround(5.05)
+
+fn hypot1 = Js.Math.hypot(3.0, 4.0)
+fn hypotMany1 = Js.Math.hypotMany([3.0, 4.0, 12.0])
+
+fn imul1 = Js.Math.imul(3, 4)
+
+fn log1 = Js.Math.log(Js.Math._E)
+fn log10_1 = Js.Math.log10(1000.0)
+fn log2_1 = Js.Math.log2(512.0)
+
+fn maxInt1 = Js.Math.max_int(1, 2)
+fn maxIntMany1 = Js.Math.maxMany_int([1, 10, 3])
+fn maxFloat1 = Js.Math.max_float(1.5, 2.5)
+fn maxFloatMany1 = Js.Math.maxMany_float([1.5, 2.5, 0.5])
+
+fn minInt1 = Js.Math.min_int(1, 2)
+fn minIntMany1 = Js.Math.minMany_int([1, 10, 3])
+fn minFloat1 = Js.Math.min_float(1.5, 2.5)
+fn minFloatMany1 = Js.Math.minMany_float([1.5, 2.5, 0.5])
+
+fn powInt1 = Js.Math.pow_int(~base=3, ~exp=4)
+fn powFloat1 = Js.Math.pow_float(~base=3.0, ~exp=4.0)
+
+fn rand1 = Js.Math.random()
+
+fn roundUnsafe1 = Js.Math.unsafe_round(3.7)
+fn round1 = Js.Math.round(3.7)
+
+fn signInt1 = Js.Math.sign_int(-5)
+fn signFloat1 = Js.Math.sign_float(-5.0)
+
+fn sin1 = Js.Math.sin(0.0)
+fn sinh1 = Js.Math.sinh(0.0)
+fn sqrt1 = Js.Math.sqrt(9.0)
+fn tan1 = Js.Math.tan(0.5)
+fn tanh1 = Js.Math.tanh(0.0)
+
+fn truncUnsafe1 = Js.Math.unsafe_trunc(3.7)
+fn trunc1 = Js.Math.trunc(3.7)
+

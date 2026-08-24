@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module test_match_exception;
+
+fn f = (g, x) =>
+  switch g(x) {
+  | y => y
+  | exception Not_found => 3
+  }
+

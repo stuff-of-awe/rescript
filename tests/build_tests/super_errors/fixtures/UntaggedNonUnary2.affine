@@ -1,0 +1,8 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module UntaggedNonUnary2;
+
+@unboxed
+struct t { Tuple(int, string) | Float(float)
+

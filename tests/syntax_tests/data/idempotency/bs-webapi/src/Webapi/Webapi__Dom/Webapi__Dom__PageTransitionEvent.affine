@@ -1,0 +1,16 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Webapi__Dom__PageTransitionEvent;
+
+struct t { Dom.pageTransitionEvent
+
+include Webapi__Dom__Event.Impl({
+  struct t { t
+})
+
+@new external make: string => t = "PageTransitionEvent"
+@new external makeWithOptions: (string, {..}) => t = "PageTransitionEvent"
+
+@get external persisted: t => bool = ""
+

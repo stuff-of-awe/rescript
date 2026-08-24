@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module CodeLens;
+
+fn add = (x, y) => x + y
+
+fn foo = (~age, ~name) => name ++ Int.toString(age)
+
+fn ff = (~opt1=0, ~a, ~b, (), ~opt2=0, (), ~c) => a + b + c + opt1 + opt2
+
+fn compFF = Completion.ff
+
+@react.component
+fn make = (~name) => React.string(name)
+//^cle
+

@@ -1,0 +1,12 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module uncurried_wrong_label;
+
+fn foo = (~x) => {
+  fn _ = ()
+  (~y) => x + y
+}
+// This looks too far into the return struct
+fn d = foo(~y=3)
+

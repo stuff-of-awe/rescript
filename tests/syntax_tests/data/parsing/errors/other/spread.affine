@@ -1,0 +1,16 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module spread;
+
+fn [...arr, _] = [1, 2, 3]
+
+fn record = {...x, ...y}
+fn {...x, ...y} = myRecord
+
+fn list{...x, ...y} = myList
+
+struct t { {...a}
+struct t { Foo({...a})
+struct t { option<foo, {...x}>
+

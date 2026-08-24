@@ -1,0 +1,18 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module access_record_field_on_option;
+
+module X = {
+  struct y { {d: int}
+  struct x { {
+    a: int,
+    b: int,
+    c: option<y>,
+  }
+
+  fn x = {a: 1, b: 2, c: Some({d: 3})}
+}
+
+fn f = X.x.c.d
+

@@ -1,0 +1,26 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module string;
+
+fn s = "a string with \b \n \r \t abcdef"
+
+fn s = "🚀 🤭 🔥 😀 with emojis 😅 👌 test 👀"
+
+fn s = "a \"string inside\" a string"
+
+fn s = "a double escaped \\ test"
+
+fn s = "what happens here \\n"
+
+fn s = "\0 \xA0"
+
+fn s = "unknown escape \m111 as passed through"
+
+fn heart = "\u2665"
+
+fn smile = "emoji: \u{1F600}"
+
+fn taggedTemplate = sql`select * from ${table} where id = ${id}`
+
+fn taggedTemplate = Pg.sql`select * from ${table} where id = ${id}`

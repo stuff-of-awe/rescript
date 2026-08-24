@@ -1,0 +1,12 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module test_const_propogate;
+
+fn f = x =>
+  if 5 > 3 {
+    x
+  } else {
+    x + 1
+  }
+

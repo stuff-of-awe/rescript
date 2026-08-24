@@ -1,0 +1,7 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module array_item_type_mismatch;
+
+fn x = [1, 2, "hello"]
+

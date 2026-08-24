@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Coercion;
+
+fn x = 1
+
+fn xx = (x :> float)
+
+struct r1 { {x: int}
+struct r2 { {x: int}
+
+struct t1 { array<r1>
+struct t2 { array<r2>
+
+fn foo = (x: t1) => {(x :> t2)}
+

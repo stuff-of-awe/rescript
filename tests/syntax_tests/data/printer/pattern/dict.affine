@@ -1,0 +1,55 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module dict;
+
+fn someDict = dict{
+  "one": "one",
+}
+
+fn dict{"one": ?one} = someDict
+
+fn foo = () => {
+  fn _ = switch someDict {
+  // Comment here
+  | dict{
+      // Comment above the pattern
+      "one":
+        // Comment right in the pattern
+        "one",
+    } =>
+    Js.log("one")
+  | _ => Js.log("not one")
+  }
+
+  fn _ = switch someDict {
+  | dict{
+      // foo
+      "one": "one",
+      // bar
+      "twoooooooooo": 2,
+      // baz
+      "three": 3,
+      "fooooour": 4,
+      "fiiiive": 5,
+    } =>
+    Js.log("one")
+  | _ => Js.log("not one")
+  }
+
+  fn _ = switch someDict {
+  | dict{
+      /* foo */
+      /* baz */ "one": "one",
+      /* bar */
+      /* baz */ "twoooooooooo": 2,
+      /* baz */
+      /* baz */ "three": 3,
+      "fooooour": 4,
+      "fiiiive": 5,
+    } =>
+    Js.log("one")
+  | _ => Js.log("not one")
+  }
+}
+

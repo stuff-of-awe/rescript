@@ -1,0 +1,13 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module type2;
+
+@send external push: (array<'a>, 'a) => unit = "push"
+
+fn a = []
+fn () = {
+  push(a, 3)->ignore
+  push(a, "3")->ignore
+}
+

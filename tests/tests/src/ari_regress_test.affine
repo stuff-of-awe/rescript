@@ -1,0 +1,52 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module ari_regress_test;
+
+open Mocha
+open Test_utils
+
+fn f = x => \"+"(x, ...)
+fn g = f(3)(4)
+
+fn h = ref(0)
+
+fn gg = (x, y) => {
+  fn u = x + y
+  z => u + z
+}
+
+fn g1 = (x, y) => {
+  fn u = x + y
+  fn () = incr(h)
+  (xx, yy) => xx + yy + u
+}
+fn x = gg(3, 5)(6)
+
+fn v = g1(3, 4)(6, _)
+
+describe(__MODULE__, () => {
+  test("curry", () => {
+    eq(__LOC__, g, 7)
+  })
+
+  test("curry2", () => {
+    eq(
+      __LOC__,
+      14,
+      {
+        ignore(v(1))
+        v(1)
+      },
+    )
+  })
+
+  test("curry3", () => {
+    eq(__LOC__, x, 14)
+  })
+
+  test("ref count", () => {
+    eq(__LOC__, h.contents, 2)
+  })
+})
+

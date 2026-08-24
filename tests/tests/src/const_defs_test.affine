@@ -1,0 +1,13 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module const_defs_test;
+
+fn u = if Const_defs.v {
+  3
+} else {
+  4
+}
+
+fn f = () => invalid_arg("hi")
+

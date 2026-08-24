@@ -1,0 +1,9 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module variant_spread_duplicate_constructors;
+
+struct a { One | Two
+struct b { Two | Three
+struct c { | ...a | ...b | Four
+

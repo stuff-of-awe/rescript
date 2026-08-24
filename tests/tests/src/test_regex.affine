@@ -1,0 +1,13 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module test_regex;
+
+fn v = /b/ig
+fn r = /Bucklescript是一个程序语言/
+
+/* Console.log(v);;
+ Console.log(r);; */
+
+fn c = v
+

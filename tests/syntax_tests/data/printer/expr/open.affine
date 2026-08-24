@@ -1,0 +1,15 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module open;
+
+fn element = {
+  open React
+  element
+}
+
+fn element = {
+  open! React
+  element
+}
+

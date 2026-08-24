@@ -1,0 +1,65 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module functor;
+
+module F = (A: X, B: Y) => A 
+// trailing comma
+module F = (A: X, B: Y,) => A 
+module F = (@attr1 A: X, @attr2 B: Y) => A 
+include (X: Map, Y: Set) => Z
+// trailing comma
+include (X: Map, Y: Set,) => Z
+
+module F = @functorAttr (A: X, B: Y) => A 
+include @functorAttr (X: Map, Y: Set) => Z
+include @functorAttr (@functorAttr2 X: Map, @attr3 Y: Set) => Z
+
+// constraint on return struct
+module Make = (A: X, B: Y) :Set => {fn a = A.a + B.b}
+// with attributes
+module Make = @functorAttr (A: X, B: Y) :Set => {fn a = A.a + B.b}
+
+module F = () => Map
+module F = @functorAttr () => Map
+include () => Map
+include @functorAttr () => Map
+
+module Make = (
+  Cmp: {
+    struct t;
+    fn eq: (t, t) => bool;
+  }) : {
+ struct key { Cmp.t;
+ struct coll;
+ fn empty: coll;
+ fn add: (coll, key) => coll;
+} => {
+  open Cmp;
+  struct key { t;
+  struct coll { list<key>;
+  fn empty = list{};
+  fn add = (y: coll, e: key) =>
+    if (List.exists(x => eq(x, e), y)) {
+      y;
+    } else {
+      list{e, ...y};
+    };
+}
+
+module Gen1 = (P: Primitive, ()) => {
+  struct t { P.t
+  struct internal { P.t
+  fn inject = t => t
+}
+
+module DistinctString = (()) : StringBased  => {
+  struct t { string
+  fn inject = t => t
+}
+
+module DistinctString = (): StringBased  => {
+  struct t { string
+  fn inject = t => t
+}
+

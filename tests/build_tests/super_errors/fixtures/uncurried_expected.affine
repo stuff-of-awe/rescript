@@ -1,0 +1,8 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module uncurried_expected;
+
+fn apply = f => f(1)
+fn z = apply(x => x + 1)
+

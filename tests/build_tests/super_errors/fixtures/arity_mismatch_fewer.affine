@@ -1,0 +1,12 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module arity_mismatch_fewer;
+
+fn f = (cb: (int, int) => int): string => {
+  ignore(cb)
+  "hello"
+}
+
+fn x = f(_a => "hello")
+

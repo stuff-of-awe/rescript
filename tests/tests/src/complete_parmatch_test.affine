@@ -1,0 +1,13 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module complete_parmatch_test;
+
+fn f = x =>
+  switch x {
+  | 1 => 'a'
+  | 2 => 'b'
+  | 3 => 'c'
+  | _ => 'x'
+  }
+

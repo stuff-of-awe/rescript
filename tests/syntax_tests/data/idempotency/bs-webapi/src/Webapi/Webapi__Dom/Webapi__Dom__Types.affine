@@ -1,0 +1,346 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Webapi__Dom__Types;
+
+/* ** enums, bitmaks and constants ** */
+struct compareHow {
+  | StartToStart
+  | StartToEnd
+  | EndToEnd
+  | EndToStart
+
+fn encodeCompareHow = x =>
+  /* internal */
+  switch x {
+  | StartToStart => 0
+  | StartToEnd => 1
+  | EndToEnd => 2
+  | EndToStart => 3
+  }
+
+struct compareResult {
+  | Before
+  | Equal
+  | After
+  | Unknown
+
+fn decodeCompareResult = x =>
+  /* internal */
+  switch x {
+  | -1 => Before
+  | 0 => Equal
+  | 1 => After
+  | _ => Unknown
+  }
+
+struct compatMode {
+  | BackCompat
+  | CSS1Compat
+  | Unknown
+
+fn decodeCompatMode = x =>
+  /* internal */
+  switch x {
+  | "BackCompat" => BackCompat
+  | "CSS1Compat" => CSS1Compat
+  | _ => Unknown
+  }
+
+struct contentEditable {
+  | True
+  | False
+  | Inherit
+  | Unknown
+
+fn encodeContentEditable = x =>
+  /* internal */
+  switch x {
+  | True => "true"
+  | False => "false"
+  | Inherit => "inherit"
+  | Unknown => ""
+  }
+
+fn decodeContentEditable = x =>
+  /* internal */
+  switch x {
+  | "true" => True
+  | "false" => False
+  | "inherit" => Inherit
+  | _ => Unknown
+  }
+
+struct deltaMode {
+  | Pixel
+  | Line
+  | Page
+
+fn decodeDeltaMode = x =>
+  /* internal */
+  switch x {
+  | 0 => Pixel
+  | 1 => Line
+  | 2 => Page
+  | _ => throw(Invalid_argument("invalid deltaMode"))
+  }
+
+struct designMode {
+  | On
+  | Off
+  | Unknown
+
+fn encodeDesignMode = x =>
+  /* internal */
+  switch x {
+  | On => "on"
+  | Off => "off"
+  | Unknown => ""
+  }
+
+fn decodeDesignMode = x =>
+  /* internal */
+  switch x {
+  | "on" => On
+  | "off" => Off
+  | _ => Unknown
+  }
+
+struct dir {
+  | Ltr
+  | Rtl
+  | Unknown
+
+fn encodeDir = x =>
+  /* internal */
+  switch x {
+  | Ltr => "ltr"
+  | Rtl => "rtl"
+  | Unknown => ""
+  }
+
+fn decodeDir = x =>
+  /* internal */
+  switch x {
+  | "ltr" => Ltr
+  | "rtl" => Rtl
+  | _ => Unknown
+  }
+
+struct eventPhase {
+  | None
+  | CapturingPhase
+  | AtTarget
+  | BubblingPhase
+  | Unknown
+
+fn decodeEventPhase = x =>
+  /* internal */
+  switch x {
+  | 0 => None
+  | 1 => CapturingPhase
+  | 2 => AtTarget
+  | 3 => BubblingPhase
+  | _ => Unknown
+  }
+
+struct filterAction {
+  | Accept
+  | Reject
+  | Skip
+
+fn encodeFilterAction = x =>
+  switch x {
+  | Accept => 1
+  | Reject => 2
+  | Skip => 3
+  }
+
+struct insertPosition {
+  | BeforeBegin
+  | AfterBegin
+  | BeforeEnd
+  | AfterEnd
+
+fn encodeInsertPosition = x =>
+  /* internal */
+  switch x {
+  | BeforeBegin => "beforebegin"
+  | AfterBegin => "afterbegin"
+  | BeforeEnd => "beforeend"
+  | AfterEnd => "afterend"
+  }
+
+struct modifierKey {
+  | Alt
+  | AltGraph
+  | CapsLock
+  | Control
+  | Fn
+  | FnLock
+  | Hyper
+  | Meta
+  | NumLock
+  | ScrollLock
+  | Shift
+  | Super
+  | Symbol
+  | SymbolLock
+
+fn encodeModifierKey = x =>
+  /* internal */
+  switch x {
+  | Alt => "Alt"
+  | AltGraph => "AltGraph"
+  | CapsLock => "CapsLock"
+  | Control => "Control"
+  | Fn => "Fn"
+  | FnLock => "FnLock"
+  | Hyper => "Hyper"
+  | Meta => "Meta"
+  | NumLock => "NumLock"
+  | ScrollLock => "ScrollLock"
+  | Shift => "Shift"
+  | Super => "Super"
+  | Symbol => "Symbol"
+  | SymbolLock => "SymbolLock"
+  }
+
+struct nodeType {
+  | Element
+  | Attribute /* deprecated */
+  | Text
+  | CDATASection /* deprecated */
+  | EntityReference /* deprecated */
+  | Entity /* deprecated */
+  | ProcessingInstruction
+  | Comment
+  | Document
+  | DocumentType
+  | DocumentFragment
+  | Notation /* deprecated */
+  | Unknown
+
+fn decodeNodeType = x =>
+  /* internal */
+  switch x {
+  | 1 => Element
+  | 2 => Attribute
+  | 3 => Text
+  | 4 => CDATASection
+  | 5 => EntityReference
+  | 6 => Entity
+  | 7 => ProcessingInstruction
+  | 8 => Comment
+  | 9 => Document
+  | 10 => DocumentType
+  | 11 => DocumentFragment
+  | 12 => Notation
+  | _ => Unknown
+  }
+
+struct pointerType {
+  | Mouse
+  | Pen
+  | Touch
+  | Unknown
+
+fn decodePointerType = x =>
+  /* itnernal */
+  switch x {
+  | "mouse" => Mouse
+  | "pen" => Pen
+  | "touch|" => Touch
+  | _ => Unknown
+  }
+
+struct readyState {
+  | Loading
+  | Interactive
+  | Complete
+  | Unknown
+
+fn decodeReadyState = x =>
+  /* internal */
+  switch x {
+  | "loading" => Loading
+  | "interactive" => Interactive
+  | "complete" => Complete
+  | _ => Unknown
+  }
+
+struct shadowRootMode {
+  | Open
+  | Closed
+
+fn decodeShadowRootMode = x =>
+  /* internal */
+  switch x {
+  | "open" => Open
+  | "closed" => Closed
+  | _ => throw(Invalid_argument("Unknown shadowRootMode"))
+  }
+
+struct visibilityState {
+  | Visible
+  | Hidden
+  | Prerender
+  | Unloaded
+  | Unknown
+
+fn decodeVisibilityState = x =>
+  /* internal */
+  switch x {
+  | "visible" => Visible
+  | "hidden" => Hidden
+  | "prerender" => Prerender
+  | "unloaded" => Unloaded
+  | _ => Unknown
+  }
+
+struct image
+
+module struct WhatToShowT { {
+  struct t
+
+  fn _All: t
+  fn _Element: t
+  fn _Attribute: t
+  fn _Text: t
+  fn _CDATASection: t
+  fn _EntityReference: t
+  fn _Entity: t
+  fn _ProcessingInstruction: t
+  fn _Comment: t
+  fn _Document: t
+  fn _DocumentType: t
+  fn _DocumentFragment: t
+  fn _Notation: t
+
+  fn many: list<t> => t
+}
+
+module WhatToShow: WhatToShowT = {
+  struct t { int
+
+  fn _All = -1
+  fn _Element = 1
+  fn _Attribute = 2
+  fn _Text = 4
+  fn _CDATASection = 8
+  fn _EntityReference = 16
+  fn _Entity = 32
+  fn _ProcessingInstruction = 64
+  fn _Comment = 128
+  fn _Document = 256
+  fn _DocumentType = 512
+  fn _DocumentFragment = 1024
+  fn _Notation = 2048
+
+  fn rec many = x =>
+    switch x {
+    | list{} => 0
+    | list{hd, ...rest} => lor(hd, many(rest))
+    }
+}
+

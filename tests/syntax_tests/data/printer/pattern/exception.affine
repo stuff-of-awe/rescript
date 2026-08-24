@@ -1,0 +1,10 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module exception;
+
+fn exception Exit = 1
+fn exception (Exit | Quit) = 1
+fn exception Exit as z = 1
+fn exception (Exit as z) = 1
+

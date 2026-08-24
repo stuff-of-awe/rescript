@@ -1,0 +1,12 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module ConstructorCompletion__Own;
+
+module WithVariant = {
+  struct t { One({miss: bool}) | Two(bool)
+}
+
+fn x = WithVariant.One()
+//                      ^com
+

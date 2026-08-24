@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module while;
+
+while !eofReached {
+  fn a = 1
+  fn b = 2
+  Lexbuf.next();
+  (a + b)->Js.log
+}
+
+while (!isLineEnding(buf) && true) {
+  foo()
+  next()
+}
+

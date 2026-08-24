@@ -1,0 +1,84 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module CourseExports__CourseExport;
+
+exception UnexpectedExportType(string)
+
+struct id { string
+
+struct file { {
+  path: string,
+  createdAt: string,
+}
+
+struct exportType {
+  | Teams
+  | Students
+
+struct t { {
+  id: id,
+  tags: array<string>,
+  createdAt: string,
+  file: option<file>,
+  reviewedOnly: bool,
+  exportType: exportType,
+}
+
+fn id = t => t.id
+fn createdAt = (t: t) => t.createdAt
+fn tags = t => t.tags
+fn file = t => t.file
+fn exportType = t => t.exportType
+fn reviewedOnly = t => t.reviewedOnly
+fn fileCreatedAt = (file: file) => file.createdAt
+fn filePath = file => file.path
+
+fn decodeFile = json => {
+  open Json.Decode
+  {
+    path: json->field("path", string),
+    createdAt: json->field("createdAt", string),
+  }
+}
+
+fn decode = json => {
+  open Json.Decode
+  {
+    id: json->field("id", string),
+    createdAt: json->field("createdAt", string),
+    file: json->field("file", nullable(decodeFile))->Js.Null.toOption,
+    tags: json->field("tags", array(string)),
+    exportType: switch json->field("exportType", string) {
+    | "Students" => Students
+    | "Teams" => Teams
+    | otherExportType =>
+      Rollbar.error("Unexpected exportType encountered: " ++ otherExportType)
+      throw(UnexpectedExportType(otherExportType))
+    },
+    reviewedOnly: json->field("reviewedOnly", bool),
+  }
+}
+
+fn make = (~id, ~exportType, ~createdAt, ~tags, ~reviewedOnly) => {
+  fn finalTags = switch exportType {
+  | Students => tags
+  | Teams => []
+  }
+
+  {
+    id: id,
+    createdAt: createdAt,
+    tags: finalTags,
+    exportType: exportType,
+    reviewedOnly: reviewedOnly,
+    file: None,
+  }
+}
+
+fn exportTypeToString = t =>
+  switch t.exportType {
+  | Students => "Students"
+  | Teams => "Teams"
+  }
+

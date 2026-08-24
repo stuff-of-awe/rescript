@@ -1,0 +1,136 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module asyncAwait;
+
+fn sequentialAwait = async () => {
+  fn result1 = await paused("first")
+  nodeJsAssert.equal(result1, "first")
+  
+  fn result2 = await paused("second")
+  nodeJsAssert.equal(result2, "second")
+}
+
+fn f = async () => ()
+fn f = async () => ()
+fn f = async f => f()
+fn f = async (a, b) => a + b
+fn f = async (a, b) => a + b
+
+
+fn maybeSomeValue = switch await fetchData(url) {    
+| data => Some(data)
+| exception JsExn(_) => None
+}
+
+(await f)(a, b) 
+-(await f)
+await 1 + await 2
+
+assert(await f())
+
+(await f).json()
+
+user.data = await fetch()
+
+<Navbar promise={await gc()}>{await weirdReactSuspenseApi}</Navbar>
+
+fn inBinaryExpression = await x->Js.Promise.resolve + 1
+fn inBinaryExpression = await x->Js.Promise.resolve + await y->Js.Promise.resolve
+
+fn withCallback = async (()) => {
+    async (x) => await (x->Js.promise.resolve) + 1
+}
+
+fn () = await (await fetch(url))->(await resolve)
+
+fn _ = await (1 + 1)
+fn _ = await 1 + 1
+fn _ = await (-1)
+fn _ = await - 1
+fn _ = await !ref 
+fn _ = await f
+fn _ = await %extension 
+fn _ = await "test"
+fn _ = await ((a, b) => a + b)
+fn _ = await (async (a, b) => a + b)
+fn _ = await (switch x { | A => () | B => ()})
+fn _ = await [1, 2, 3]
+fn _ = await (1, 2, 3)
+fn _ = await {name: "Steve", age: 32}
+fn _ = await (user.name = "Steve")
+fn _ = await (if 20 { true } else {false})
+fn _ = await (condition() ? true : false)
+fn _ = await f(x)
+fn _ = await f(x)
+fn _ = await (f(x) : Js.Promise.t<unit>)
+fn _ = await (while true { infiniteLoop() })
+fn _ = await (try ok() catch { | _  =>  logError() })
+fn _ = await (for i in 0 to 10 { sideEffect()})
+fn _ = await (assert(x))
+fn _ = await promises[0]
+fn _ = await promises["resolved"]
+fn _ = await (promises["resolved"] = sideEffect())
+fn _ = @outer await @inner expr
+fn _ = await module(Foo)
+fn _ = await module(Foo: Bar)
+fn _ = await Promise
+fn _ = await Promise(status)
+
+// braces are being dropped, because the ast only has space to record braces surrounding the await
+fn _ = await {x}
+// here braces stay, because of precedence
+fn _ = await {
+    fn x = 1
+    Js.Promise.resolve(x)
+}
+
+fn f1 = async (~x, ~y) => x + y
+fn f2 = async (@foo ~x, @bar ~y) => x + y
+fn f3 = @foo async (@bar ~x as @zz z, ~y) => x + y
+fn f4 = async x => x
+fn f5 = async x => async y => 3
+fn f6 = async (~x1, ~x2) => async y => 3
+fn f7 = async x => async (~y) => 3
+fn f8 = async (~x1, ~x2) => async (~y) => 3
+fn f9 = x => async (~y) => 3
+fn f10 = x => async y => 3
+fn f11 = (~x) => (~y) => 3
+
+fn f12 = @a (@b x) => 3
+fn f13 = @a @b (~x) => 3
+
+fn aw = (await (server->start))->foo
+fn aw = (@foo (server->start))->foo
+fn aw = (await (3**4))->foo
+
+fn foo = async(~a=34)
+fn bar = async(~a)=>a+1
+
+fn a1 = await 3 + await 4
+fn a2 = await 3 ** await 4
+fn a3 = await foo->bar(~arg)
+fn a4 = await foo.bar.baz
+
+fn b1  = await (3+4)
+fn b2 = await (3**4)
+fn b3 = await (foo->bar(~arg))
+fn b4 = await (foo.bar.baz)
+
+fn c1 = @foo x => @bar y => x + y
+fn c2 = (x) => y => x+y
+fn c3 = (x) => @foo y => x+y
+
+struct t1 { (int) => string => bool
+struct t2 { (int, string) => bool
+
+fn f = async (struct a, ()) => {
+  await Js.Promise.resolve(())
+}
+
+fn attr1 = @a async x => x+1
+fn attr2 =  @a async (struct a) => (struct b c, x) => 3
+fn attr3 =  @a  (struct a) => async (struct b c, x) => 3
+fn attr4 =  @a  (struct a) => @b async (struct b c, x) => 3
+fn attr5 : int => promise<int> =  @a @b async (struct a, struct b c) => (x:a) => x
+

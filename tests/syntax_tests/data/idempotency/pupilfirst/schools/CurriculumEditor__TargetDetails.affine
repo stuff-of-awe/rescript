@@ -1,0 +1,86 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module CurriculumEditor__TargetDetails;
+
+exception InvalidVisibilityValue(string)
+exception InvalidRoleValue(string)
+
+struct role {
+  | Student
+  | Team
+
+struct visibility {
+  | Draft
+  | Live
+  | Archived
+
+struct t { {
+  title: string,
+  role: role,
+  evaluationCriteria: array<string>,
+  prerequisiteTargets: array<string>,
+  targetGroupId: string,
+  quiz: array<CurriculumEditor__QuizQuestion.t>,
+  checklist: array<TargetChecklistItem.t>,
+  linkToComplete: option<string>,
+  visibility: visibility,
+  completionInstructions: option<string>,
+}
+
+fn title = t => t.title
+fn role = t => t.role
+
+fn targetGroupId = t => t.targetGroupId
+
+fn visibility = t => t.visibility
+
+fn quiz = t => t.quiz
+
+fn prerequisiteTargets = t => t.prerequisiteTargets
+
+fn evaluationCriteria = t => t.evaluationCriteria
+
+fn visibilityFromJs = visibilityString =>
+  switch visibilityString {
+  | "draft" => Draft
+  | "live" => Live
+  | "archived" => Archived
+  | _ => throw(InvalidVisibilityValue("Unknown Value"))
+  }
+
+fn visibilityAsString = visibility =>
+  switch visibility {
+  | Draft => "draft"
+  | Live => "live"
+  | Archived => "archived"
+  }
+
+fn roleAsString = role =>
+  switch role {
+  | Student => "student"
+  | Team => "team"
+  }
+
+fn roleFromJs = roleString =>
+  switch roleString {
+  | "student" => Student
+  | "team" => Team
+  | role => throw(InvalidRoleValue("Unknown Value :" ++ role))
+  }
+
+fn makeFromJs = targetData => {
+  title: targetData["title"],
+  role: roleFromJs(targetData["role"]),
+  targetGroupId: targetData["targetGroupId"],
+  evaluationCriteria: targetData["evaluationCriteria"],
+  prerequisiteTargets: targetData["prerequisiteTargets"],
+  quiz: targetData["quiz"]->Array.map(quizQuestion =>
+    quizQuestion->CurriculumEditor__QuizQuestion.makeFromJs
+  ),
+  linkToComplete: targetData["linkToComplete"],
+  completionInstructions: targetData["completionInstructions"],
+  checklist: targetData["checklist"]->Json.Decode.array(TargetChecklistItem.decode),
+  visibility: visibilityFromJs(targetData["visibility"]),
+}
+

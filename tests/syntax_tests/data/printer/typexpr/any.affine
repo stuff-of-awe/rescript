@@ -1,0 +1,23 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module any;
+
+struct t { _
+struct t { node<_>
+
+struct t { {name: _}
+struct t { {name: @attr _}
+
+struct t { Plant(_)
+struct t { Plant(@attr _)
+
+struct t { (_, _) => unit
+struct t { (@attr _, @attr _) => unit
+
+fn x: _ = ()
+fn x: @attr _ = ()
+
+external foo: _ = "foo_c_binding"
+external foo: @attr _ = "foo_c_binding"
+

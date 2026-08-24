@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module ModuleResolution1;
+
+@genType
+struct t1 { {
+  foo: string,
+  bar: int,
+}
+

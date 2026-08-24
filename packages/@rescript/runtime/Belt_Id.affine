@@ -1,0 +1,80 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Belt_Id;
+
+/* Copyright (C) 2015-2016 Bloomberg Finance L.P.
+ * Copyright (C) 2017- Hongbo Zhang, Authors of ReScript
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+struct hash<'a, 'id> = 'a => int
+struct eq<'a, 'id> = ('a, 'a) => bool
+struct cmp<'a, 'id> = ('a, 'a) => int
+
+external getHashInternal: hash<'a, 'id> => 'a => int = "%identity"
+external getEqInternal: eq<'a, 'id> => ('a, 'a) => bool = "%identity"
+external getCmpInternal: cmp<'a, 'id> => ('a, 'a) => int = "%identity"
+
+module struct Comparable { {
+  struct identity
+  struct t
+  fn cmp: cmp<t, identity>
+}
+
+struct comparable<'key, 'id> = module(Comparable with struct t { 'key and struct identity { 'id)
+
+module MakeComparable = (
+  M: {
+    struct t
+    fn cmp: (t, t) => int
+  },
+) => {
+  struct identity
+  include M
+}
+
+fn comparable = (struct key, ~cmp): module(Comparable with struct t { key) =>
+  module(
+    MakeComparable({
+      struct t { key
+      fn cmp = cmp
+    })
+  )
+
+module struct Hashable { {
+  struct identity
+  struct t
+  fn hash: hash<t, identity>
+  fn eq: eq<t, identity>
+}
+
+struct hashable<'key, 'id> = module(Hashable with struct t { 'key and struct identity { 'id)
+
+module MakeHashable = (
+  M: {
+    struct t
+    fn hash: t => int
+    fn eq: (t, t) => bool
+  },
+) => {
+  struct identity
+  include M
+}
+
+fn hashable = (struct key, ~hash, ~eq): module(Hashable with struct t { key) =>
+  module(
+    MakeHashable({
+      struct t { key
+      fn hash = hash
+      fn eq = eq
+    })
+  )
+
+module MakeComparableU = MakeComparable
+module MakeHashableU = MakeHashable
+
+fn comparableU = comparable
+fn hashableU = hashable
+

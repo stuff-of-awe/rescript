@@ -1,0 +1,13 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module index;
+
+open Utils
+
+registerServiceWorker()
+
+ReactDOMRe.renderToElementWithId(<App />, "root")
+
+ReasonReact.Router.push("")
+

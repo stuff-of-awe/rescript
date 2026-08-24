@@ -1,0 +1,9 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module CourseCoaches__Types;
+
+module CourseCoach = CourseCoaches__CourseCoach
+module SchoolCoach = CourseCoaches__SchoolCoach
+module Team = CourseCoaches__Team
+

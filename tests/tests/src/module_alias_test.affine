@@ -1,0 +1,37 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module module_alias_test;
+
+open Mocha
+open Test_utils
+open Belt
+
+module N = List
+
+module V = Ext_pervasives_test.LargeFile
+
+module J = Js.Json
+
+module struct X { module struct of List
+
+fn f = x => {
+  module L = List
+  Console.log(x)
+  Console.log(List.length(x))
+  module(L: X)
+}
+
+fn a = {
+  fn h = f(list{})
+  fn module(L: X) = h
+  L.length(list{1, 2, 3})
+}
+
+eq(__LOC__, a, 3)
+describe(__MODULE__, () => {
+  test("module_alias_test", () => {
+    eq(__LOC__, a, 3)
+  })
+})
+

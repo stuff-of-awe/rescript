@@ -1,0 +1,7 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module FastifyExt;
+
+fn doStuff = (t: Fastify.t) => Console.log(t)
+

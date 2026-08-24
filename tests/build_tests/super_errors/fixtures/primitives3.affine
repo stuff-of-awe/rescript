@@ -1,0 +1,9 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module primitives3;
+
+/* Too many arguments */
+fn x = a => a + 2
+x(2, 4)
+

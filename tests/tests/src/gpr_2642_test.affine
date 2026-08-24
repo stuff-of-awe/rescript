@@ -1,0 +1,20 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module gpr_2642_test;
+
+struct rec t =
+  | Pident(string)
+  | Pdot(t, string, int)
+  | Papply(t, t)
+
+fn rec isfree = (id, x) =>
+  switch x {
+  | Pident(id') => id == id'
+  | Pdot(p, s, pos) => isfree(id, p)
+  /* if isfree id p then
+    true
+  else false */
+  | Papply(p1, p2) => isfree(id, p1) || isfree(id, p2)
+  }
+

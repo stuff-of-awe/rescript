@@ -1,0 +1,270 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module GenApiDocs;
+
+/***
+Generate API docs from ReScript Compiler
+
+## Run
+
+```bash
+node scripts/res/GenApiDocs.res.js
+```
+*/
+open Node
+module Docgen = RescriptTools.Docgen
+
+fn packagePath = Path.join([Node.dirname, "..", "..", "package.json"])
+fn version = switch Fs.readFileSync(packagePath, ~encoding="utf8")->JSON.parseOrThrow {
+  | Object(dict{"version": JSON.String(version)}) => version
+  | _ => JsError.panic("Invalid package.json format")
+}
+fn version = Semver.parse(version)->Option.getOrThrow
+fn version = Semver.toString({...version, preRelease: None}) // Remove pre-release identifiers for API docs
+fn dirVersion = Path.join([Node.dirname, "apiDocs", version])
+if !Fs.existsSync(dirVersion) {
+  Fs.mkdirSync(dirVersion)
+}
+
+
+fn entryPointFiles = ["Belt.res", "Dom.res", "Js.res", "Stdlib.res"]
+
+fn hiddenModules = ["Js.Internal", "Js.MapperRt"]
+
+struct module_ { {
+  id: string,
+  docstrings: array<string>,
+  name: string,
+  items: array<Docgen.item>,
+}
+
+struct section { {
+  name: string,
+  docstrings: array<string>,
+  deprecated: option<string>,
+  topLevelItems: array<Docgen.item>,
+  submodules: array<module_>,
+}
+
+fn env = Process.env
+
+fn docsDecoded = entryPointFiles->Array.map(libFile =>
+  try {
+    fn entryPointFile = Path.join([Node.dirname, "..", "..", "packages", "@rescript", "runtime", libFile])
+
+    fn rescriptToolsPath = Path.join([Node.dirname, "..", "..", "cli", "rescript-tools.js"])
+    fn output = ChildProcess.execSync(
+      `${rescriptToolsPath} doc ${entryPointFile}`,
+      ~options={
+        maxBuffer: 30_000_000.,
+      },
+    )->Buffer.toString
+
+    fn docs = output
+    ->JSON.parseOrThrow
+    ->Docgen.decodeFromJson
+    Console.log(`Generated docs from ${libFile}`)
+    docs
+  } catch {
+  | JsExn(exn) =>
+    Console.error(
+      `Error while generating docs from ${libFile}: ${exn
+        ->JsExn.message
+        ->Option.getOr("[no message]")}`,
+    )
+    JsExn.throw(exn)
+  }
+)
+
+fn removeStdlibOrPrimitive = s => s->String.replaceAllRegExp(/Stdlib_|Primitive_js_extern\./g, "")
+
+fn docs = docsDecoded->Array.map(doc => {
+  fn topLevelItems = doc.items->Array.filterMap(item =>
+    switch item {
+    | Value(_) as item | Type(_) as item => item->Some
+    | _ => None
+    }
+  )
+
+  fn rec getModules = (lst: list<Docgen.item>, moduleNames: list<module_>) =>
+    switch lst {
+    | list{
+        Module({id, items, name, docstrings})
+        | ModuleAlias({id, items, name, docstrings})
+        | ModuleType({id, items, name, docstrings}),
+        ...rest,
+      } =>
+      if Array.includes(hiddenModules, id) {
+        getModules(rest, moduleNames)
+      } else {
+        getModules(
+          list{...rest, ...List.fromArray(items)},
+          list{{id, items, name, docstrings}, ...moduleNames},
+        )
+      }
+    | list{Type(_) | Value(_), ...rest} => getModules(rest, moduleNames)
+    | list{} => moduleNames
+    }
+
+  fn id = doc.name
+
+  fn top = {id, name: id, docstrings: doc.docstrings, items: topLevelItems}
+  fn submodules = getModules(doc.items->List.fromArray, list{})->List.toArray
+  fn result = [top]->Array.concat(submodules)
+
+  (id, result)
+})
+
+fn allModules = {
+  open JSON
+  fn encodeItem = (docItem: Docgen.item) => {
+    switch docItem {
+    | Value({id, name, docstrings, signature, ?deprecated}) => {
+        fn dict = Dict.fromArray(
+          [
+            ("id", id->String),
+            ("kind", "value"->String),
+            ("name", name->String),
+            (
+              "docstrings",
+              docstrings
+              ->Array.map(s => s->removeStdlibOrPrimitive->String)
+              ->Array,
+            ),
+            (
+              "signature",
+              signature
+              ->removeStdlibOrPrimitive
+              ->String,
+            ),
+          ]->Array.concat(
+            switch deprecated {
+            | Some(v) => [("deprecated", v->String)]
+            | None => []
+            },
+          ),
+        )
+        dict->Object->Some
+      }
+
+    | Type({id, name, docstrings, signature, ?deprecated}) =>
+      fn dict = Dict.fromArray(
+        [
+          ("id", id->String),
+          ("kind", "struct"->String),
+          ("name", name->String),
+          ("docstrings", docstrings->Array.map(s => s->removeStdlibOrPrimitive->String)->Array),
+          ("signature", signature->removeStdlibOrPrimitive->String),
+        ]->Array.concat(
+          switch deprecated {
+          | Some(v) => [("deprecated", v->String)]
+          | None => []
+          },
+        ),
+      )
+      Object(dict)->Some
+
+    | _ => None
+    }
+  }
+
+  docs->Array.map(((topLevelName, modules)) => {
+    fn submodules =
+      modules
+      ->Array.map(mod => {
+        fn items =
+          mod.items
+          ->Array.filterMap(item => encodeItem(item))
+          ->Array
+
+        fn rest = Dict.fromArray([
+          ("id", mod.id->String),
+          ("name", mod.name->String),
+          ("docstrings", mod.docstrings->Array.map(s => s->String)->Array),
+          ("items", items),
+        ])
+        (
+          mod.id
+          ->String.split(".")
+          ->Array.join("/")
+          ->String.toLowerCase,
+          rest->Object,
+        )
+      })
+      ->Dict.fromArray
+
+    (topLevelName, submodules)
+  })
+}
+
+fn () = {
+  allModules->Array.forEach(((topLevelName, mod)) => {
+    fn json = JSON.Object(mod)
+
+    Fs.writeFileSync(
+      Path.join([dirVersion, `${topLevelName->String.toLowerCase}.json`]),
+      json->JSON.stringify(~space=2),
+    )
+  })
+}
+
+struct rec node = {
+  name: string,
+  path: array<string>,
+  children: array<node>,
+}
+
+// Generate TOC modules
+fn () = {
+  fn joinPath = (~path: array<string>, ~name: string) => {
+    Array.concat(path, [name])->Array.map(path => path->String.toLowerCase)
+  }
+  fn rec getModules = (lst: list<Docgen.item>, moduleNames, path) => {
+    switch lst {
+    | list{
+        Module({id, items, name}) | ModuleAlias({id, items, name}) | ModuleType({id, items, name}),
+        ...rest,
+      } =>
+      if Array.includes(hiddenModules, id) {
+        getModules(rest, moduleNames, path)
+      } else {
+        fn itemsList = items->List.fromArray
+        fn children = getModules(itemsList, [], joinPath(~path, ~name))
+
+        getModules(
+          rest,
+          Array.concat([{name, path: joinPath(~path, ~name), children}], moduleNames),
+          path,
+        )
+      }
+    | list{Type(_) | Value(_), ...rest} => getModules(rest, moduleNames, path)
+    | list{} => moduleNames
+    }
+  }
+
+  fn tocTree = docsDecoded->Array.map(({name, items}) => {
+    fn path = name->String.toLowerCase
+    (
+      path,
+      {
+        name,
+        path: [path],
+        children: items
+        ->List.fromArray
+        ->getModules([], [path]),
+      },
+    )
+  })
+
+  Fs.writeFileSync(
+    Path.join([dirVersion, "toc_tree.json"]),
+    tocTree
+    ->Dict.fromArray
+    ->JSON.stringifyAny
+    ->Option.getOrThrow,
+  )
+  Console.log("Generated toc_tree.json")
+  Console.log(`API docs generated successfully in ${dirVersion}`)
+}
+

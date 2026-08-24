@@ -1,0 +1,47 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module RootProviderTypes;
+
+struct injectedType { {isAuthorized: unit => Promise.promise<bool>}
+struct web3reactContext { {
+  active: bool,
+  activate: (injectedType, unit => unit, bool) => Promise.promise<unit>,
+  account: option<Web3.ethAddress>,
+  library: option<Web3.web3Library>,
+  chainId: option<int>,
+}
+
+struct rec rootActions =
+  | NoAction
+  | GoToBuy(TokenId.t)
+  | GoToAuction(TokenId.t)
+  | GoToDepositUpdate
+  | GoToPriceUpdate(TokenId.t)
+  | GoToUserVerification
+  | ClearNonUrlState
+  | GoToWeb3Connect(rootActions)
+  | Logout
+  | LoadAddress(Web3.ethAddress, option<Eth.t>)
+struct nonUrlState {
+  | LoginScreen(rootActions)
+  | UserVerificationScreen
+  | UpdateDepositScreen
+  | UpdatePriceScreen(TokenId.t)
+  | BuyScreen(TokenId.t)
+  | AuctionScreen(TokenId.t)
+  | NoExtraState
+struct ethState {
+  | Disconnected
+  | Connected(Web3.ethAddress, option<Eth.t>)
+
+struct config { {
+  stewardContractAddress: option<Web3.ethAddress>,
+  stewardAbi: option<Web3.abi>,
+}
+struct state { {
+  nonUrlState: nonUrlState,
+  ethState: ethState,
+  config: config,
+}
+

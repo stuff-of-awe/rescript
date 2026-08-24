@@ -1,0 +1,16 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module sequence;
+
+fn () = {
+  foo()
+  bar()
+}
+
+
+fn () = {
+  (foo(): unit)
+  (bar(): unit)
+}
+

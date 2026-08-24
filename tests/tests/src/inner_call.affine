@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module inner_call;
+
+Console.log(Inner_define.N.add(1, 2))
+
+open Inner_define
+
+fn f = x => (N0.f1(x), N0.f2(x, x), N0.f3(x, x, x), N1.f2(x, x))
+

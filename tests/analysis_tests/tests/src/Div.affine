@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Div;
+
+fn q = <div />
+//        ^hov
+
+// <div dangerous
+//               ^com
+

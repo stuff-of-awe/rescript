@@ -1,0 +1,8 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module oldDerefOp;
+
+fn newVelocity = velocity +. a *. secondPerFrame^;
+fn newX = x +. newVelocity *. secondPerFrame^;
+

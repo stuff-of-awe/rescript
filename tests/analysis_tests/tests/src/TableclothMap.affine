@@ -1,0 +1,18 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module TableclothMap;
+
+fn add = 3
+
+module Of = (M: {}) => {
+  struct _t { int
+}
+
+module M = {}
+
+module O = Of(M)
+module Int = {
+  struct _t { O._t
+}
+

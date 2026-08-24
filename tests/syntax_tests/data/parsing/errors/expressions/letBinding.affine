@@ -1,0 +1,21 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module letBinding;
+
+fn foo = '2.
+
+fn foo = }true
+
+fn foo = )2
+
+fn foo = }f()
+
+fn foo = }}{2}
+
+fn foo = == {
+  "foo"
+}
+
+fn foo as 'x = ()
+

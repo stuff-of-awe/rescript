@@ -1,0 +1,36 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Webapi__Dom__TouchEvent;
+
+struct touchList /* TODO, Touch Events */
+
+module Impl = (
+  T: {
+    struct t
+  },
+) => {
+  @get external altKey: T.t => bool = ""
+  @get external changedTouches: T.t => touchList = ""
+  @get external ctrlKey: T.t => bool = ""
+  @get external metaKey: T.t => bool = ""
+  @get external shiftKey: T.t => bool = ""
+  @get external targetTouches: T.t => touchList = ""
+  @get external touches: T.t => touchList = ""
+}
+
+struct t { Dom.touchEvent
+
+include Webapi__Dom__Event.Impl({
+  struct t { t
+})
+include Webapi__Dom__UiEvent.Impl({
+  struct t { t
+})
+include Impl({
+  struct t { t
+})
+
+@new external make: string => t = "TouchEvent"
+@new external makeWithOptions: (string, {..}) => t = "TouchEvent"
+

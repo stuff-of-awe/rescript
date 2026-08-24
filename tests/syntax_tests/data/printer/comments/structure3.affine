@@ -1,0 +1,19 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module structure3;
+
+node.left->peekMinNode
+// same as the above
+(node.left)->peekMinNode
+
+// field access has higher precedence than unary -
+fn x = -a.bar
+
+fn a = 1
+
+/* test */
+fn b = 2
+// a
+// b
+

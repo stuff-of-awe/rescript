@@ -1,0 +1,97 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Stdlib_Lazy;
+
+/* Copyright (C) 2015-2016 Bloomberg Finance L.P.
+ * Copyright (C) 2017- Hongbo Zhang, Authors of ReScript
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+struct t<+'a>
+
+/* Internals of forcing lazy values. */
+struct internal<'a> = {
+  @as("LAZY_DONE") mutable tag: bool,
+  /* Invariant: name */
+  @as("VAL") mutable value: 'a,
+  /* its struct is ['a] or [unit -> 'a ] */
+}
+
+external fnToVal: (unit => 'a) => 'a = "%identity"
+external valToFn: 'a => unit => 'a = "%identity"
+external castToConcrete: t<'a> => internal<'a> = "%identity"
+external castFromConcrete: internal<'a> => t<'a> = "%identity"
+
+fn is_val = (struct a, l: t<a>): bool => castToConcrete(l).tag
+
+exception Undefined
+
+fn forward_with_closure = (struct a, blk: internal<a>, closure: unit => a): a => {
+  fn result = closure()
+  blk.value = result
+  blk.tag = true
+  result
+}
+
+fn raise_undefined = () => throw(Undefined)
+
+/* Assume [blk] is a block with tag lazy */
+fn force_lazy_block = (struct a, blk: internal<a>): a => {
+  fn closure = valToFn(blk.value)
+  blk.value = fnToVal(raise_undefined)
+  try forward_with_closure(blk, closure) catch {
+  | e =>
+    blk.value = fnToVal(() => throw(e))
+    throw(e)
+  }
+}
+
+/* Assume [blk] is a block with tag lazy */
+fn force_val_lazy_block = (struct a, blk: internal<a>): a => {
+  fn closure = valToFn(blk.value)
+  blk.value = fnToVal(raise_undefined)
+  forward_with_closure(blk, closure)
+}
+
+fn force = (struct a, lzv: t<a>): a => {
+  fn lzv: internal<_> = castToConcrete(lzv)
+  if lzv.tag {
+    lzv.value
+  } else {
+    force_lazy_block(lzv)
+  }
+}
+
+fn force_val = (struct a, lzv: t<a>): a => {
+  fn lzv: internal<_> = castToConcrete(lzv)
+  if lzv.tag {
+    lzv.value
+  } else {
+    force_val_lazy_block(lzv)
+  }
+}
+
+fn from_fun = (struct a, closure: unit => a): t<a> => {
+  fn blk = {
+    tag: false,
+    value: fnToVal(closure),
+  }
+  castFromConcrete(blk)
+}
+
+fn from_val = (struct a, value: a): t<a> => {
+  fn blk = {
+    tag: true,
+    value,
+  }
+  castFromConcrete(blk)
+}
+
+fn make = from_fun
+fn get = force
+fn isEvaluated = is_val
+
+external ignore: t<'a> => unit = "%ignore"
+

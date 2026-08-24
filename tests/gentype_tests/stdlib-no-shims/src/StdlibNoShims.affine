@@ -1,0 +1,121 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module StdlibNoShims;
+
+// Verify Stdlib.* structs map without TS shims
+
+@genType
+fn idInt = (x: int) => x
+
+@genType
+fn idFloat = (x: float) => x
+
+@genType
+fn idBool = (x: bool) => x
+
+@genType
+fn idString = (x: String.t) => x
+
+@genType
+fn idBigInt = (x: bigint) => x
+
+@genType
+fn idDate = (x: Date.t) => x
+
+@genType
+fn idRegExp = (x: RegExp.t) => x
+
+@genType
+fn idPromise = (x: Promise.t<string>) => x
+
+@genType
+fn idDict = (x: Dict.t<int>) => x
+
+@genType
+fn idMap = (x: Map.t<string, int>) => x
+
+@genType
+fn idWeakMap = (x: WeakMap.t<array<int>, int>) => x
+
+@genType
+fn idSet = (x: Set.t<string>) => x
+
+@genType
+fn idWeakSet = (x: WeakSet.t<array<int>>) => x
+
+@genType
+fn idArray = (x: array<int>) => x
+
+@genType
+fn idUndefined = (x: undefined<int>) => x
+
+@genType
+fn idNull = (x: Null.t<int>) => x
+
+@genType
+fn idNullable = (x: Nullable.t<int>) => x
+
+@genType
+fn idOption = (x: option<string>) => x
+
+@genType
+fn idJSON = (x: JSON.t) => x
+
+@genType
+fn idResult = (x: Result.t<int, string>) => x
+
+@genType
+fn idResultAlias = (x: result<int, string>) => x
+
+@genType
+fn idRef = (x: ref<int>) => x
+
+@genType
+fn returnsUnit = (): unit => ()
+@genType
+fn idTuple = (x: (int, string, float)) => x
+
+// Typed arrays and related JS interop structs
+@genType fn idArrayBuffer = (x: ArrayBuffer.t) => x
+@genType fn idDataView = (x: DataView.t) => x
+
+@genType fn idInt8Array = (x: Int8Array.t) => x
+@genType fn idUint8Array = (x: Uint8Array.t) => x
+@genType fn idUint8ClampedArray = (x: Uint8ClampedArray.t) => x
+@genType fn idInt16Array = (x: Int16Array.t) => x
+@genType fn idUint16Array = (x: Uint16Array.t) => x
+@genType fn idInt32Array = (x: Int32Array.t) => x
+@genType fn idUint32Array = (x: Uint32Array.t) => x
+@genType fn idFloat32Array = (x: Float32Array.t) => x
+@genType fn idFloat64Array = (x: Float64Array.t) => x
+@genType fn idBigInt64Array = (x: BigInt64Array.t) => x
+@genType fn idBigUint64Array = (x: BigUint64Array.t) => x
+
+// Additional stdlib structs
+@genType fn idSymbol = (x: Symbol.t) => x
+
+// More Stdlib exposed structs (add more as generator support grows)
+@genType fn idIterator = (x: Iterator.t<int>) => x
+@genType fn idAsyncIterator = (x: AsyncIterator.t<int>) => x
+@genType fn idOrdering = (x: Ordering.t) => x
+
+// Intl* structs
+@genType fn idIntlCollator = (x: Intl.Collator.t) => x
+@genType fn idIntlDateTimeFormat = (x: Intl.DateTimeFormat.t) => x
+@genType fn idIntlListFormat = (x: Intl.ListFormat.t) => x
+@genType fn idIntlLocale = (x: Intl.Locale.t) => x
+@genType fn idIntlNumberFormat = (x: Intl.NumberFormat.t) => x
+@genType fn idIntlPluralRules = (x: Intl.PluralRules.t) => x
+@genType fn idIntlRelativeTimeFormat = (x: Intl.RelativeTimeFormat.t) => x
+@genType fn idIntlSegmenter = (x: Intl.Segmenter.t) => x
+@genType fn idIntlSegments = (x: Intl.Segments.t) => x
+
+// Errors
+@genType fn idJsError = (x: JsError.t) => x
+
+// Dynamic object
+@genType fn idObj = (x: {..}) => x
+
+// dummy change to trigger rebuild
+

@@ -1,0 +1,77 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Actors;
+
+struct dir_1d {
+  | Left
+  | Right
+
+struct dir_2d {
+  | North
+  | South
+  | East
+  | West
+
+struct xy { {
+  mutable x: float,
+  mutable y: float,
+}
+
+struct controls {
+  | CLeft
+  | CRight
+  | CUp
+  | CDown
+
+struct pl_typ {
+  | BigM
+  | SmallM
+
+struct item_typ {
+  | Mushroom
+  | FireFlower
+  | Star
+  | Coin
+
+struct enemy_typ {
+  | Goomba
+  | GKoopa
+  | RKoopa
+  | GKoopaShell
+  | RKoopaShell
+
+struct block_typ {
+  | QBlock(item_typ)
+  | QBlockUsed
+  | Brick
+  | UnBBlock
+  | Cloud
+  | Panel
+  | Ground
+
+struct player_typ {
+  | Standing
+  | Jumping
+  | Running
+  | Crouching
+
+struct part_typ {
+  | GoombaSquish
+  | BrickChunkL
+  | BrickChunkR
+  | Score100
+  | Score200
+  | Score400
+  | Score800
+  | Score1000
+  | Score2000
+  | Score4000
+  | Score8000
+
+struct spawn_typ {
+  | SPlayer(pl_typ, player_typ)
+  | SEnemy(enemy_typ)
+  | SItem(item_typ)
+  | SBlock(block_typ)
+

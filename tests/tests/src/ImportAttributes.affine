@@ -1,0 +1,15 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module ImportAttributes;
+
+@module({from: "./myJson.json", with: {struct_: "json", \"some-identifier": "yep"}})
+external myJson: Js.Json.t = "default"
+
+Console.log(myJson)
+
+@module({from: "./myCss.css", with: {struct_: "css", \"some-identifier": "yep"}})
+external buttonCss: string = "button"
+
+Console.log(buttonCss)
+

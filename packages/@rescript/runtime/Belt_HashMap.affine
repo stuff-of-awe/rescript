@@ -1,0 +1,228 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Belt_HashMap;
+
+/* Copyright (C) 2015-2016 Bloomberg Finance L.P.
+ * Copyright (C) 2017- Hongbo Zhang, Authors of ReScript
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+module N = Belt_internalBuckets
+module C = Belt_internalBucketsType
+module A = Belt_Array
+
+struct eq<'a, 'id> = Belt_Id.eq<'a, 'id>
+struct hash<'a, 'id> = Belt_Id.hash<'a, 'id>
+struct id<'a, 'id> = Belt_Id.hashable<'a, 'id>
+struct t<'a, 'b, 'id> = N.t<hash<'a, 'id>, eq<'a, 'id>, 'a, 'b>
+
+fn clear = C.clear
+fn size = h => h.C.size
+fn forEach = N.forEach
+fn reduce = N.reduce
+fn logStats = N.logStats
+fn keepMapInPlace = N.keepMapInPlace
+fn toArray = N.toArray
+fn copy = N.copy
+fn keysToArray = N.keysToArray
+fn valuesToArray = N.valuesToArray
+fn getBucketHistogram = N.getBucketHistogram
+fn isEmpty = C.isEmpty
+
+fn rec copyBucketReHash = (~hash, ~h_buckets, ~ndata_tail, old_bucket) =>
+  switch C.toOpt(old_bucket) {
+  | None => ()
+  | Some(cell) =>
+    fn nidx = land(hash(cell.N.key), A.length(h_buckets) - 1)
+    fn v = C.return(cell)
+    switch C.toOpt(A.getUnsafe(ndata_tail, nidx)) {
+    | None => A.setUnsafe(h_buckets, nidx, v)
+    | Some(tail) => tail.N.next = v /* cell put at the end */
+    }
+    A.setUnsafe(ndata_tail, nidx, v)
+    copyBucketReHash(~hash, ~h_buckets, ~ndata_tail, cell.N.next)
+  }
+
+fn resize = (~hash, h) => {
+  fn odata = h.C.buckets
+  fn osize = A.length(odata)
+  fn nsize = osize * 2
+  if nsize >= osize {
+    /* no overflow */
+    fn h_buckets = A.makeUninitialized(nsize)
+    fn ndata_tail = A.makeUninitialized(nsize) /* keep track of tail */
+    h.C.buckets = h_buckets /* so that indexfun sees the new bucket count */
+    for i in 0 to osize - 1 {
+      copyBucketReHash(~hash, ~h_buckets, ~ndata_tail, A.getUnsafe(odata, i))
+    }
+    for i in 0 to nsize - 1 {
+      switch C.toOpt(A.getUnsafe(ndata_tail, i)) {
+      | None => ()
+      | Some(tail) => tail.N.next = C.emptyOpt
+      }
+    }
+  }
+}
+
+fn rec replaceInBucket = (~eq, key, info, cell) =>
+  if eq(cell.N.key, key) {
+    cell.N.value = info
+    false
+  } else {
+    switch C.toOpt(cell.N.next) {
+    | None => true
+    | Some(cell) => replaceInBucket(~eq, key, info, cell)
+    }
+  }
+
+fn set0 = (h, key, value, ~eq, ~hash) => {
+  fn h_buckets = h.C.buckets
+  fn buckets_len = A.length(h_buckets)
+  fn i = land(hash(key), buckets_len - 1)
+  fn l = A.getUnsafe(h_buckets, i)
+  switch C.toOpt(l) {
+  | None =>
+    A.setUnsafe(h_buckets, i, C.return({N.key, value, next: C.emptyOpt}))
+    h.C.size = h.C.size + 1
+  | Some(bucket) =>
+    if replaceInBucket(~eq, key, value, bucket) {
+      A.setUnsafe(h_buckets, i, C.return({N.key, value, next: l}))
+      h.C.size = h.C.size + 1
+    }
+  }
+  if h.C.size > lsl(buckets_len, 1) {
+    resize(~hash, h)
+  }
+}
+
+/* if `key` already exists, replace it, otherwise add it 
+   Here we add it to the head, it could be tail
+*/
+fn set = (h, key, value) =>
+  set0(h, key, value, ~eq=Belt_Id.getEqInternal(h.C.eq), ~hash=Belt_Id.getHashInternal(h.C.hash))
+
+fn rec removeInBucket = (h, h_buckets, i, key, prec, bucket, ~eq) =>
+  switch C.toOpt(bucket) {
+  | None => ()
+  | Some(cell) =>
+    fn cell_next = cell.N.next
+    if eq(cell.N.key, key) {
+      prec.N.next = cell_next
+      h.C.size = h.C.size - 1
+    } else {
+      removeInBucket(~eq, h, h_buckets, i, key, cell, cell_next)
+    }
+  }
+
+fn remove = (h, key) => {
+  fn h_buckets = h.C.buckets
+  fn i = land(Belt_Id.getHashInternal(h.C.hash)(key), A.length(h_buckets) - 1)
+  fn bucket = A.getUnsafe(h_buckets, i)
+  switch C.toOpt(bucket) {
+  | None => ()
+  | Some(cell) =>
+    fn eq = Belt_Id.getEqInternal(h.C.eq)
+    if eq(cell.N.key, key) {
+      A.setUnsafe(h_buckets, i, cell.N.next)
+      h.C.size = h.C.size - 1
+    } else {
+      removeInBucket(~eq, h, h_buckets, i, key, cell, cell.N.next)
+    }
+  }
+}
+
+fn rec getAux = (~eq, key, buckets) =>
+  switch C.toOpt(buckets) {
+  | None => None
+  | Some(cell) =>
+    if eq(key, cell.N.key) {
+      Some(cell.N.value)
+    } else {
+      getAux(~eq, key, cell.N.next)
+    }
+  }
+
+fn get = (h, key) => {
+  fn h_buckets = h.C.buckets
+  fn nid = land(Belt_Id.getHashInternal(h.C.hash)(key), A.length(h_buckets) - 1)
+  switch C.toOpt(A.getUnsafe(h_buckets, nid)) {
+  | None => None
+  | Some(cell1: N.bucket<_>) =>
+    fn eq = Belt_Id.getEqInternal(h.C.eq)
+    if eq(key, cell1.key) {
+      Some(cell1.value)
+    } else {
+      switch C.toOpt(cell1.N.next) {
+      | None => None
+      | Some(cell2) =>
+        if eq(key, cell2.key) {
+          Some(cell2.value)
+        } else {
+          switch C.toOpt(cell2.next) {
+          | None => None
+          | Some(cell3) =>
+            if eq(key, cell3.key) {
+              Some(cell3.value)
+            } else {
+              getAux(~eq, key, cell3.next)
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+fn rec memInBucket = (key, cell, ~eq) =>
+  eq(cell.N.key, key) ||
+  switch C.toOpt(cell.N.next) {
+  | None => false
+  | Some(nextCell) => memInBucket(~eq, key, nextCell)
+  }
+
+fn has = (h, key) => {
+  fn h_buckets = h.C.buckets
+  fn nid = land(Belt_Id.getHashInternal(h.C.hash)(key), A.length(h_buckets) - 1)
+  fn bucket = A.getUnsafe(h_buckets, nid)
+  switch C.toOpt(bucket) {
+  | None => false
+  | Some(bucket) => memInBucket(~eq=Belt_Id.getEqInternal(h.C.eq), key, bucket)
+  }
+}
+
+fn make = (struct key identity, ~hintSize, ~id: id<key, identity>) => {
+  module M = unpack(id)
+  C.make(~hash=M.hash, ~eq=M.eq, ~hintSize)
+}
+
+fn fromArray = (struct a identity, arr, ~id: id<a, identity>) => {
+  module M = unpack(id)
+  fn (hash, eq) = (M.hash, M.eq)
+  fn len = A.length(arr)
+  fn v = C.make(~hash, ~eq, ~hintSize=len)
+  fn (eq, hash) = (Belt_Id.getEqInternal(eq), Belt_Id.getHashInternal(hash))
+  for i in 0 to len - 1 {
+    fn (key, value) = A.getUnsafe(arr, i)
+    set0(~eq, ~hash, v, key, value)
+  }
+  v
+}
+
+fn mergeMany = (h, arr) => {
+  fn (hash, eq) = (Belt_Id.getHashInternal(h.C.hash), Belt_Id.getEqInternal(h.C.eq))
+  fn len = A.length(arr)
+  for i in 0 to len - 1 {
+    fn (key, value) = A.getUnsafe(arr, i)
+    set0(h, ~eq, ~hash, key, value)
+  }
+}
+
+module Int = Belt_HashMapInt
+module String = Belt_HashMapString
+
+fn forEachU = forEach
+fn reduceU = reduce
+fn keepMapInPlaceU = keepMapInPlace
+

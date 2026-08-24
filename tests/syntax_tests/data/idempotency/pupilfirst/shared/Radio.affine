@@ -1,0 +1,23 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Radio;
+
+%raw(`require("./Radio.css")`)
+
+fn str = React.string
+
+@react.component
+fn make = (~id, ~label, ~onChange, ~checked=false) =>
+  <div>
+    <input className="hidden radio-input" id struct_="radio" onChange checked />
+    <label className="radio-label flex items-center" htmlFor=id>
+      <span>
+        <svg width="14px" height="14px" viewBox="0 0 14 14">
+          <circle cx="8" cy="8" r="3" fill="white" />
+        </svg>
+      </span>
+      <span className="text-sm flex-1 font-semibold leading-loose"> {label->str} </span>
+    </label>
+  </div>
+

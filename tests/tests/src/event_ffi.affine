@@ -1,0 +1,72 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module event_ffi;
+
+/*
+struct process 
+
+external on : process -> 
+  [
+  `beforeExit 
+  | `exit 
+  ] ->  unit Js.fn -> unit = "on" [@@send]
+
+
+external p : process = "process" [@@val]
+
+
+external on_hi : process -> 
+  [
+  `hello
+  | `xx
+  ] ->  (unit*unit) Js.fn -> unit = "on" [@@send]
+
+struct 'a t 
+
+external (!) : 'a t -> 'a = "identity"
+
+fn f x = 
+  !x # hey 3  + !x # v
+
+fn () = 
+  on p `exit (Js.Internal.fn_mk0 (fun _ -> prerr_endline "hello world"));
+  on_hi p `xx (Js.Internal.fn_mk1 (fun _ -> prerr_endline "hello world"))
+
+*/
+
+fn h0 = x => x()
+/* {[
+     function h0 (x){
+         return x ()
+       }
+   ]}
+*/
+fn h00 = x => x()
+
+fn h1 = (x, y) => x(y) /* weird case */
+fn h10 = x => x(3)
+
+fn h30 = x => a => x(3, 3, a)
+fn h33 = x => x(1, 2, 3)
+fn h34 = x => x(1, 2, 3)(4)
+
+fn ocaml_run = (b, c) => ((x, y, z) => x + y + z)(1, b, c)
+
+fn a0 = () => Console.log("hi")
+fn a1 = () => x => x
+fn a2 = (x, y) => x + y
+fn a3 = (x, y, z) => x + y + z
+/* fn a4 = Js.Internal.fn_mk4 (fun x y z -> fn u = x * x + y * y + z * z in fun d -> u + d) */
+
+/* fn a44 = Js.Internal.fn_mk4 (fun x y z d -> fn u = x * x + y * y + z * z in  u + d) */
+
+/* fn b44 () = Js.Internal.fn_mk4 (fun x y z d -> (x,y,z,d)) */
+/* polymoprhic restriction */
+
+fn test_as: (_ as 'b, 'a => 'a) => 'b = Belt.List.map
+
+fn xx: unit => _ => unit = () => _ => Console.log(3)
+
+/* fn test_hihi = hihi _ [@bs] */
+

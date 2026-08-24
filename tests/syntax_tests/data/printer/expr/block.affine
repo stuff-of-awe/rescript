@@ -1,0 +1,78 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module block;
+
+fn x = {
+  module Foo = Bar
+  exception Exit
+  open Belt
+  fn a = 1
+  fn b = 2
+  sideEffect()
+  sideEffect2()
+  ()
+}
+
+fn () = {
+  fn () = foo() // don't print unit on the next line
+}
+
+fn reifyStyle = (struct a, x: 'a): (style<a>, a) => {
+  module Internal = {
+    struct rec constructor
+    @val external canvasGradient: constructor = "CanvasGradient" /* internal */
+    @val external canvasPattern: constructor = "CanvasPattern" /* internal */
+    fn instanceOf = (
+      %raw(`function(x,y) {return +(x instanceof y)}`): ('a, constructor) => bool
+    ) /* internal */
+  }
+
+  (
+    if Js.structof(x) == "string" {
+      Obj.magic(String)
+    } else if Internal.instanceOf(x, Internal.canvasGradient) {
+      Obj.magic(Gradient)
+    } else if Internal.instanceOf(x, Internal.canvasPattern) {
+      Obj.magic(Pattern)
+    } else {
+      throw(
+        Invalid_argument(
+          "Unknown canvas style kind. Known values are: String, CanvasGradient, CanvasPattern",
+        ),
+      )
+    },
+    Obj.magic(x),
+  )
+}
+
+React.useEffect0(() => {
+  fn watcherId = watchUrl(url => setUrl(_ => url));
+
+   @ocaml.doc(
+    "\n      * check for updates that may have occured between\n      * the initial state and the subscribe above\n      "
+  )
+  fn newUrl = dangerouslyGetInitialUrl();
+  if (urlNotEqual(newUrl, url)) {
+    setUrl(_ => newUrl);
+  };
+
+  Some(() => unwatchUrl(watcherId));
+});
+
+<div
+  onClick={event => {
+    switch videoContainerRect {
+    | Some(videoContainerRect) =>
+      fn newChapter = ({startTime: percent *. duration}: Video.chapter)
+      {a, b}->onChange
+    | _ => ()
+    }
+  }}
+/>
+
+fn calc_fps = (t0, t1) => {
+  fn delta = (t1 -. t0) /. 1000.
+  1. /. delta
+}
+

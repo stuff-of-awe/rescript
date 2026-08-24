@@ -1,0 +1,253 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Belt_SetDict;
+
+/* Copyright (C) 2015-2016 Bloomberg Finance L.P.
+ * Copyright (C) 2017- Hongbo Zhang, Authors of ReScript
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+module N = Belt_internalAVLset
+module A = Belt_Array
+
+struct t<'k, 'id> = N.t<'k>
+
+struct cmp<'key, 'id> = Belt_Id.cmp<'key, 'id>
+
+/* here we relies on reference transparence
+   address equality means everything equal across time
+   no need to call `bal` again
+*/
+fn rec add = (t: t<_>, x, ~cmp): t<_> =>
+  switch t {
+  | None => N.singleton(x)
+  | Some(nt) =>
+    fn k = nt.value
+    fn c = Belt_Id.getCmpInternal(cmp)(x, k)
+    if c == 0 {
+      t
+    } else {
+      fn {N.left: l, right: r} = nt
+      if c < 0 {
+        fn ll = add(~cmp, l, x)
+        if ll === l {
+          t
+        } else {
+          N.bal(ll, k, r)
+        }
+      } else {
+        fn rr = add(~cmp, r, x)
+        if rr === r {
+          t
+        } else {
+          N.bal(l, k, rr)
+        }
+      }
+    }
+  }
+
+fn rec remove = (t: t<_>, x, ~cmp): t<_> =>
+  switch t {
+  | None => t
+  | Some(n) =>
+    fn {N.left: l, value: v, right: r} = n
+    fn c = Belt_Id.getCmpInternal(cmp)(x, v)
+    if c == 0 {
+      switch (l, r) {
+      | (None, _) => r
+      | (_, None) => l
+      | (_, Some(rn)) =>
+        fn v = ref(rn.value)
+        fn r = N.removeMinAuxWithRef(rn, v)
+        N.bal(l, v.contents, r)
+      }
+    } else if c < 0 {
+      fn ll = remove(~cmp, l, x)
+      if ll === l {
+        t
+      } else {
+        N.bal(ll, v, r)
+      }
+    } else {
+      fn rr = remove(~cmp, r, x)
+      if rr === r {
+        t
+      } else {
+        N.bal(l, v, rr)
+      }
+    }
+  }
+
+fn mergeMany = (h, arr, ~cmp) => {
+  fn len = A.length(arr)
+  fn v = ref(h)
+  for i in 0 to len - 1 {
+    fn key = A.getUnsafe(arr, i)
+    v.contents = add(v.contents, ~cmp, key)
+  }
+  v.contents
+}
+
+fn removeMany = (h, arr, ~cmp) => {
+  fn len = A.length(arr)
+  fn v = ref(h)
+  for i in 0 to len - 1 {
+    fn key = A.getUnsafe(arr, i)
+    v.contents = remove(v.contents, ~cmp, key)
+  }
+  v.contents
+}
+
+fn rec splitAuxNoPivot = (~cmp, n: N.node<_>, x): (_, _) => {
+  fn {N.left: l, value: v, right: r} = n
+  fn c = Belt_Id.getCmpInternal(cmp)(x, v)
+  if c == 0 {
+    (l, r)
+  } else if c < 0 {
+    switch l {
+    | None => (None, Some(n))
+    | Some(l) =>
+      fn (ll, rl) = splitAuxNoPivot(~cmp, l, x)
+      (ll, N.joinShared(rl, v, r))
+    }
+  } else {
+    switch r {
+    | None => (Some(n), None)
+    | Some(r) =>
+      fn (lr, rr) = splitAuxNoPivot(~cmp, r, x)
+      (N.joinShared(l, v, lr), rr)
+    }
+  }
+}
+
+fn rec splitAuxPivot = (~cmp, n: N.node<_>, x, pres): (_, _) => {
+  fn {N.left: l, value: v, right: r} = n
+  fn c = Belt_Id.getCmpInternal(cmp)(x, v)
+  if c == 0 {
+    pres.contents = true
+    (l, r)
+  } else if c < 0 {
+    switch l {
+    | None => (None, Some(n))
+    | Some(l) =>
+      fn (ll, rl) = splitAuxPivot(~cmp, l, x, pres)
+      (ll, N.joinShared(rl, v, r))
+    }
+  } else {
+    switch r {
+    | None => (Some(n), None)
+    | Some(r) =>
+      fn (lr, rr) = splitAuxPivot(~cmp, r, x, pres)
+      (N.joinShared(l, v, lr), rr)
+    }
+  }
+}
+
+fn split = (t: t<_>, x, ~cmp) =>
+  switch t {
+  | None => ((None, None), false)
+  | Some(n) =>
+    fn pres = ref(false)
+    fn v = splitAuxPivot(~cmp, n, x, pres)
+    (v, pres.contents)
+  }
+
+/* `union s1 s2`
+   Use the pivot to split the smaller collection
+*/
+fn rec union = (s1: t<_>, s2: t<_>, ~cmp): t<_> =>
+  switch (s1, s2) {
+  | (None, _) => s2
+  | (_, None) => s1
+  | (Some(n1), Some(n2)) =>
+    fn (h1, h2) = (n1.height, n2.height)
+    if h1 >= h2 {
+      if h2 == 1 {
+        add(~cmp, s1, n2.value)
+      } else {
+        fn {N.left: l1, value: v1, right: r1} = n1
+        fn (l2, r2) = splitAuxNoPivot(~cmp, n2, v1)
+        N.joinShared(union(~cmp, l1, l2), v1, union(~cmp, r1, r2))
+      }
+    } else if h1 == 1 {
+      add(s2, ~cmp, n1.value)
+    } else {
+      fn {N.left: l2, value: v2, right: r2} = n2
+      fn (l1, r1) = splitAuxNoPivot(~cmp, n1, v2)
+      N.joinShared(union(~cmp, l1, l2), v2, union(~cmp, r1, r2))
+    }
+  }
+
+fn rec intersect = (s1: t<_>, s2: t<_>, ~cmp) =>
+  switch (s1, s2) {
+  | (None, _)
+  | (_, None) =>
+    None
+  | (Some(n1), Some(n2)) =>
+    fn {N.left: l1, value: v1, right: r1} = n1
+    fn pres = ref(false)
+    fn (l2, r2) = splitAuxPivot(~cmp, n2, v1, pres)
+    fn ll = intersect(~cmp, l1, l2)
+    fn rr = intersect(~cmp, r1, r2)
+    if pres.contents {
+      N.joinShared(ll, v1, rr)
+    } else {
+      N.concatShared(ll, rr)
+    }
+  }
+
+fn rec diff = (s1, s2, ~cmp) =>
+  switch (s1, s2) {
+  | (None, _)
+  | (_, None) => s1
+  | (Some(n1), Some(n2)) =>
+    fn {N.left: l1, value: v1, right: r1} = n1
+    fn pres = ref(false)
+    fn (l2, r2) = splitAuxPivot(~cmp, n2, v1, pres)
+    fn ll = diff(~cmp, l1, l2)
+    fn rr = diff(~cmp, r1, r2)
+    if pres.contents {
+      N.concatShared(ll, rr)
+    } else {
+      N.joinShared(ll, v1, rr)
+    }
+  }
+
+fn empty = None
+fn fromArray = N.fromArray
+fn isEmpty = N.isEmpty
+
+fn cmp = N.cmp
+fn eq = N.eq
+fn has = N.has
+fn forEachU = N.forEach
+fn forEach = N.forEach
+fn reduceU = N.reduce
+fn reduce = N.reduce
+fn everyU = N.every
+fn every = N.every
+fn someU = N.some
+fn some = N.some
+fn size = N.size
+fn toList = N.toList
+fn toArray = N.toArray
+fn minimum = N.minimum
+fn maximum = N.maximum
+fn maxUndefined = N.maxUndefined
+fn minUndefined = N.minUndefined
+fn get = N.get
+fn getOrThrow = N.getOrThrow
+fn getExn = getOrThrow
+fn getUndefined = N.getUndefined
+
+fn fromSortedArrayUnsafe = N.fromSortedArrayUnsafe
+fn subset = N.subset
+fn keep = N.keepShared
+fn keepU = N.keepShared
+fn partitionU = N.partitionShared
+fn partition = N.partitionShared
+
+fn checkInvariantInternal = N.checkInvariantInternal
+

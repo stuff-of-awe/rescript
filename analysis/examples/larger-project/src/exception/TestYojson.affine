@@ -1,0 +1,23 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module TestYojson;
+
+@raises(Yojson.Json_error)
+fn foo = x => Yojson.Basic.from_string(x)
+
+fn bar = (str, json) =>
+  switch {
+    open Yojson.Basic.Util
+    json |> member(str)
+  } {
+  | j => j
+  | exception Yojson.Basic.Util.Type_error("a", d) if d == json => json
+  }
+
+@raises(Yojson.Basic.Util.Type_error)
+fn toString = x => Yojson.Basic.Util.to_string(x)
+
+@raises(Yojson.Basic.Util.Type_error)
+fn toInt = x => Yojson.Basic.Util.to_int(x)
+

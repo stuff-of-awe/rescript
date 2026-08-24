@@ -1,0 +1,89 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module CoachesSchoolIndex__Coach;
+
+struct t { {
+  id: int,
+  name: string,
+  imageUrl: string,
+  email: string,
+  title: string,
+  linkedinUrl: option<string>,
+  public: bool,
+  exited: bool,
+  connectLink: option<string>,
+  imageFileName: option<string>,
+  affiliation: option<string>,
+}
+
+fn name = t => t.name
+
+fn id = t => t.id
+
+fn email = t => t.email
+
+fn imageUrl = t => t.imageUrl
+
+fn title = t => t.title
+
+fn linkedinUrl = t => t.linkedinUrl
+
+fn public = t => t.public
+
+fn connectLink = t => t.connectLink
+
+fn exited = t => t.exited
+
+fn imageFileName = t => t.imageFileName
+
+fn affiliation = t => t.affiliation
+
+fn decode = json => {
+  open Json.Decode
+  {
+    name: json->field("name", string),
+    id: json->field("id", int),
+    imageUrl: json->field("imageUrl", string),
+    email: json->field("email", string),
+    title: json->field("title", string),
+    linkedinUrl: json->field("linkedinUrl", nullable(string))->Js.Null.toOption,
+    public: json->field("public", bool),
+    connectLink: json->field("connectLink", nullable(string))->Js.Null.toOption,
+    exited: json->field("exited", bool),
+    imageFileName: json->field("imageFileName", nullable(string))->Js.Null.toOption,
+    affiliation: json->field("affiliation", nullable(string))->Js.Null.toOption,
+  }
+}
+
+fn make = (
+  ~id,
+  ~name,
+  ~imageUrl,
+  ~email,
+  ~title,
+  ~linkedinUrl,
+  ~public,
+  ~connectLink,
+  ~exited,
+  ~imageFileName,
+  ~affiliation,
+) => {
+  id: id,
+  name: name,
+  imageUrl: imageUrl,
+  email: email,
+  title: title,
+  linkedinUrl: linkedinUrl,
+  public: public,
+  connectLink: connectLink,
+  exited: exited,
+  imageFileName: imageFileName,
+  affiliation: affiliation,
+}
+
+fn updateList = (coaches, coach) => {
+  fn oldList = coaches->List.filter(t => t.id !== coach.id)
+  oldList->List.rev->List.append(list{coach})->List.rev->List.sort((x, y) => x.id - y.id)
+}
+

@@ -1,0 +1,39 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Webapi__Dom__Selection__test;
+
+open Webapi.Dom
+open Selection
+
+fn node = document->Document.createElement("strong")
+fn sel =
+  document
+  ->Document.asHtmlDocument
+  ->TestHelpers.unsafelyUnwrapOption
+  ->HtmlDocument.getSelection
+
+fn range = Range.make()
+
+fn _ = anchorNode(sel)
+fn _ = anchorOffset(sel)
+fn _ = focusNode(sel)
+fn _ = focusOffset(sel)
+fn _ = isCollapsed(sel)
+fn _ = rangeCount(sel)
+fn _ = getRangeAt(0, sel)
+
+collapse(node, 0, sel)
+extend(node, 0, sel)
+collapseToStart(sel)
+collapseToEnd(sel)
+selectAllChildren(node, sel)
+addRange(range, sel)
+removeRange(range, sel)
+removeAllRanges(sel)
+deleteFromDocument(sel)
+setBaseAndExtent(node, 0, node, 0, sel)
+fn _ = toString(sel)
+fn _ = containsNode(node, sel)
+fn _ = containsNodePartly(node, sel)
+

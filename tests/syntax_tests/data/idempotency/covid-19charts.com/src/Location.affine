@@ -1,0 +1,12 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Location;
+
+struct t { {
+  primaryColor: string,
+  secondaryColor: string,
+  text: string,
+  id: Data.countryId,
+}
+

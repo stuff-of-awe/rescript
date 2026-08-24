@@ -1,0 +1,12 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Webapi__Dom__NodeList__test;
+
+open Webapi.Dom
+open NodeList
+
+fn items = document->Document.querySelectorAll(".item")
+
+forEach((item, _) => Js.log(item), items)
+

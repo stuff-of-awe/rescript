@@ -1,0 +1,25 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Warp_Header;
+
+open Warp_Types_Client
+
+fn add = (client, key, value) => {
+  ...client,
+  headers: list{(key, value), ...client.headers},
+}
+
+fn set = (client, headers) => {
+  ...client,
+  headers: headers,
+}
+
+fn remove = (client, headerToRemove) => {
+  ...client,
+  headers: Belt.List.keep(client.headers, header => {
+    fn (key, _value) = header
+    key !== headerToRemove
+  }),
+}
+

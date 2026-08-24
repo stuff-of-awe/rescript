@@ -1,0 +1,9 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module multiple_tag_1;
+
+struct ambiguous1 {
+  | @as("x") A(int)
+  | @as("x") B(int)
+

@@ -1,0 +1,28 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module CompletionPipeProperty;
+
+module ObservablePoint = {
+  struct op { {
+    mutable x: int,
+    mutable y: int,
+  }
+
+  @send
+  external setBoth: (op, float) => unit = "set"
+
+  @send
+  external set: (op, float, float) => unit = "set"
+}
+
+module Sprite = {
+  struct s { {
+    anchor: ObservablePoint.op,
+  }
+}
+
+fn sprite : Sprite.s = %todo
+
+// sprite.anchor.
+//               ^com

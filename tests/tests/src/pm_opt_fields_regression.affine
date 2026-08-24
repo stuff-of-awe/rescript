@@ -1,0 +1,47 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module pm_opt_fields_regression;
+
+module SingleFormatCase = {
+  struct format1 { Int32
+
+  struct schema { {format?: format1}
+
+  fn bad1 = schema => {
+    switch schema {
+    | {format: Int32} => "int32"
+    | _ => "default"
+    }
+  }
+
+  fn good1 = schema => {
+    switch schema {
+    | {format: _} => "int32"
+    | _ => "default"
+    }
+  }
+}
+
+module MultipleFormatCase = {
+  struct format2 { Int32 | DD
+
+  struct schema { {format?: format2}
+
+  fn bad2 = schema => {
+    switch schema {
+    | {format: Int32} => "int32"
+    | {format: DD} => "dd"
+    | _ => "default"
+    }
+  }
+
+  fn good2 = schema => {
+    switch schema {
+    | {format: Int32} => "int32"
+    | {format: _} => "dd"
+    | _ => "default"
+    }
+  }
+}
+

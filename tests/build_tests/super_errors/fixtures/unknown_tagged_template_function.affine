@@ -1,0 +1,7 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module unknown_tagged_template_function;
+
+fn res = tagg`| 5 × 10 = ${5} |`
+

@@ -1,0 +1,26 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module DocTemplate;
+
+struct a { {a: int}
+//	^xfm
+
+struct rec t = A | B
+// ^xfm
+and e = C
+@unboxed struct name { Name(string)
+//             ^xfm
+fn a = 1
+//  ^xfm
+fn inc = x => x + 1
+//  ^xfm
+module T = {
+  //   ^xfm
+  fn b = 1
+  //  ^xfm
+}
+@module("path")
+external dirname: string => string = "dirname"
+//^xfm
+

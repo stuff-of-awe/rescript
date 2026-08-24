@@ -1,0 +1,52 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module ViewingList;
+
+struct t {
+  | ForTrade
+  | CanCraft
+  | Wishlist
+  | Catalog
+
+fn viewingListToUrl = viewingList =>
+  switch viewingList {
+  | Wishlist => "wishlist"
+  | ForTrade => "for-trade"
+  | CanCraft => "can-craft"
+  | Catalog => "catalog"
+  }
+fn urlToViewingList = url =>
+  switch url {
+  | "for-trade" => Some(ForTrade)
+  | "can-craft" => Some(CanCraft)
+  | "wishlist" => Some(Wishlist)
+  | "catalog" => Some(Catalog)
+  | _ => None
+  }
+fn viewingListToEmoji = viewingList =>
+  switch viewingList {
+  | Wishlist => `🙏`
+  | ForTrade => `🤝`
+  | CanCraft => `🔨`
+  | Catalog => `📖`
+  }
+fn viewingListToString = viewingList =>
+  switch viewingList {
+  | Wishlist => "Wishlist"
+  | ForTrade => "For Trade"
+  | CanCraft => "Can Craft"
+  | Catalog => "Catalog"
+  }
+
+fn doesUserItemStatusMatchViewingList = (userItemStatus: User.itemStatus, viewingList: t) =>
+  switch (userItemStatus, viewingList) {
+  | (ForTrade, ForTrade)
+  | (CanCraft, CanCraft)
+  | (Wishlist, Wishlist)
+  | (ForTrade, Catalog)
+  | (CanCraft, Catalog)
+  | (CatalogOnly, Catalog) => true
+  | _ => false
+  }
+

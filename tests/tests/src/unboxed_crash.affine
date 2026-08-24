@@ -1,0 +1,27 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module unboxed_crash;
+
+@@config({
+  flags: [
+    "-w",
+    "@A",
+    /* "-drawlambda"; */
+    /* "-dstructdtree"; */
+    /* "-bs-diagnose" */
+    /* "-dparsetree"; */
+    /* "-dsource"; */
+    /* "-bs-no-builtin-ppx"; */
+  ],
+})
+
+@unboxed struct rec t = A(t => int)
+
+fn g = x =>
+  switch x {
+  | A(v) => v(x)
+  }
+
+fn loop = g(A(g))
+

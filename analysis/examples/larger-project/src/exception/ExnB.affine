@@ -1,0 +1,8 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module ExnB;
+
+@raises(Not_found)
+fn foo = () => throw(Not_found)
+

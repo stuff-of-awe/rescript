@@ -1,0 +1,77 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module CommunityLayout;
+
+module Link = Next.Link
+
+// Structure defined by `scripts/extract-tocs.js`
+fn tocData: dict<{
+  "title": string,
+  "headers": array<{
+    "name": string,
+    "href": string,
+  }>,
+}> = %raw("require('../index_data/community_toc.json')")
+
+module UrlPath = DocsLayout.UrlPath
+module NavItem = DocsLayout.NavItem
+module Category = DocsLayout.Category
+module Toc = DocsLayout.Toc
+
+fn overviewNavs = [
+  {
+    open NavItem
+    {name: "Overview", href: "/community"}
+  },
+  {name: "Code of Conduct", href: "/community/code-of-conduct"},
+  {name: "Events & Meetups", href: "/community/events"},
+  {name: "Articles & Videos", href: "/community/articles-and-videos"},
+  {name: "Get involved", href: "/community/get-involved"},
+]
+
+fn categories = [
+  {
+    open Category
+    {name: "Resources", items: overviewNavs}
+  },
+]
+
+@react.component
+fn make = (~components=Markdown.default, ~children) => {
+  fn router = Next.Router.useRouter()
+  fn route = router.route
+
+  fn activeToc: option<Toc.t> = {
+    open Belt.Option
+    Js.Dict.get(tocData, route)->map(data => {
+      fn title = data["title"]
+      fn entries = Belt.Array.map(data["headers"], header => {
+        Toc.header: header["name"],
+        href: "#" ++ header["href"],
+      })
+      {Toc.title: title, entries: entries}
+    })
+  }
+
+  fn urlPath = UrlPath.parse(~base="/docs/reason-react", route)
+
+  // Todo: improve this bit (UrlPath should go away at some point)
+  fn breadcrumbs = if route === "/community" {
+    Some({
+      open UrlPath
+      list{{name: "Community", href: "/community"}, {name: "Overview", href: ""}}
+    })
+  } else {
+    Belt.Option.map(urlPath, v => UrlPath.toBreadCrumbs(~prefix=list{}, v))
+  }
+
+  Js.log(breadcrumbs)
+
+  fn title = "Community"
+
+  <DocsLayout theme=#Reason components categories title ?activeToc ?breadcrumbs>
+    children
+  </DocsLayout>
+}
+

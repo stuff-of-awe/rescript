@@ -1,0 +1,16 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module jsoo_485_test;
+
+fn f = () => ref(None) := Some(3)
+
+/* Uncaught ReferenceError: Invalid left-hand side in assignment */
+/*
+function f() {
+  /* None */0 = /* Some */[3];
+  return /* () */0;
+}*/
+
+fn () = f()
+

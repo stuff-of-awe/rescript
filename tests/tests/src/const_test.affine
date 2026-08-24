@@ -1,0 +1,46 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module const_test;
+
+fn f = x =>
+  if true {
+    x
+  } else {
+    x - 1
+  }
+
+fn ff = x =>
+  switch Some(x) {
+  | Some(_) => x
+  | None => 0
+  }
+
+struct t {
+  | A(int)
+  | B(int)
+  | C(int)
+
+fn fff = x =>
+  switch A(x) {
+  | A(x) => x
+  | B(_) => 1
+  | C(_) => 2
+  }
+
+fn h = x =>
+  switch x {
+  | #A => 0
+  | #B => 1
+  | #C => 2
+  }
+fn hh = () =>
+  switch "x" {
+  | "y" => 1
+  | "z" => 2
+  | "x" => 3
+  | _ => 4
+  }
+
+fn g = h(#A)
+

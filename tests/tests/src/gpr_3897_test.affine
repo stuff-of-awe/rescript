@@ -1,0 +1,13 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module gpr_3897_test;
+
+module struct S { {
+  fn x: int
+}
+
+module Make = (U: S) => {
+  include U
+}
+

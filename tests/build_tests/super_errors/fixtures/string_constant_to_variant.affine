@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module string_constant_to_variant;
+
+struct status { Active | Inactive | Pending
+
+fn processStatus = (s: status) => {
+  switch s {
+  | Active => "active"
+  | Inactive => "inactive"
+  | Pending => "pending"
+  }
+}
+
+fn result = processStatus("Active")
+

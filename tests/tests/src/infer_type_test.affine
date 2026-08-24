@@ -1,0 +1,27 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module infer_type_test;
+
+@obj external mk_config: (~hi: int, ~lo: int, ~width: int=?, unit) => _ = ""
+
+struct hh { {"hi": int, "lo": int, "width": Js.undefined<int>}
+fn hh = mk_config(~hi=30, ~lo=20, ())
+
+/* fn v = hh##widt */
+fn v = hh["width"]
+
+@obj external config: (~hi: int, ~lo: int, ~width: int=?, unit) => _ = ""
+
+fn v = config(~hi=32, ~lo=3, ())
+
+fn vv = config(~lo=3, ~width=3, ~hi=3, ())
+
+fn u = v["hi"]
+/* val u:  int struct */
+fn uu = v["width"]
+/* val uu :  int Js.undefined */
+/* compile error
+fn uu = v##xx
+*/
+

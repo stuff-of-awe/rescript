@@ -1,0 +1,16 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module extension;
+
+// here
+%%raw(` eval(
+__gc,
+1,
+0
+)
+  `)
+
+fn x = %raw("10")
+fn y = %raw("20")
+

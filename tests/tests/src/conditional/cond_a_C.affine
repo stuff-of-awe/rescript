@@ -1,0 +1,12 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module cond_a_C;
+
+module C = {
+  fn value = 3
+}
+module A = {
+  fn u = C.value
+}
+

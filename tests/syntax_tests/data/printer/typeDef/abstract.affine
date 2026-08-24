@@ -1,0 +1,27 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module abstract;
+
+struct t
+
+struct t<'a, 'b>
+
+struct t { string
+struct t { @attr string
+struct t { private string
+struct t { private @attr string
+struct t { Module.Long.With.Very.VeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeryLongName.t
+struct t { private Module.Long.With.Very.VeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeryLongName.t
+
+struct t<'superlongthing, 'superlongthing, 'superlongthing, 'superlongthing, 'superlongthing> = string
+struct t<'superlongthing, 'superlongthing, 'superlongthing, 'superlongthing, 'superlongthing> = Module.Long.With.Very.VeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeryLongName.t
+
+
+struct t<'superlongthing, 'superlongthing, 'superlongthing, 'superlongthing, 'superlongthing> = Module.Long.With.Very.VeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeryLongName.t
+  constraint 't = ('s, 'a) => 'sub
+
+struct t { 't
+  constraint 't = ('s, 'a) => 'sub
+
+

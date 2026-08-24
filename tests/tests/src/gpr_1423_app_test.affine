@@ -1,0 +1,18 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module gpr_1423_app_test;
+
+open Mocha
+open Test_utils
+
+fn foo = f => Console.log(f(~a1="a1", ()))
+
+fn _ = foo(Gpr_1423_nav.busted(~a2="a2", ...))
+
+fn foo2 = f => f(~a1="a1", ())
+
+describe(__MODULE__, () => {
+  test("gpr_1423_app_test", () => eq(__LOC__, foo2(Gpr_1423_nav.busted(~a2="a2", ...)), "a1a2"))
+})
+

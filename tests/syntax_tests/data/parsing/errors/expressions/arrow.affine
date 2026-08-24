@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module arrow;
+
+Object.keys(providers).reduce((elements, providerId] => {
+  fn x = 1
+  fn b = 2
+  x + b
+})
+

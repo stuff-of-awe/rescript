@@ -1,0 +1,13 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module relative_path;
+
+/* include (struct */
+@module("./File.js") external foo: int = "foo"
+/* end : sig val foo : int end ) */
+
+@module("./File.js") external foo2: int => int = "foo2"
+
+fn bar = foo
+

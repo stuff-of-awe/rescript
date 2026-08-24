@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module meth_annotation;
+
+struct person { {"say": (string, string) => unit}
+
+@val external john: person = "john"
+
+john["say"]("hey", "jude")
+

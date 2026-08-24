@@ -1,0 +1,19 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module FirstClassModulesInterface;
+
+struct record { {
+  x: int,
+  y: string,
+}
+
+fn r = {x: 3, y: "hello"}
+
+module struct MT { {
+  fn x: int
+}
+
+struct firstClassModule { module(MT)
+
+

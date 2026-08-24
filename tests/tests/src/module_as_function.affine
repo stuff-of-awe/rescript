@@ -1,0 +1,9 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module module_as_function;
+
+@module external nightmare: {"show": bool} => int = "nightmare"
+
+fn v = nightmare({"show": true})
+

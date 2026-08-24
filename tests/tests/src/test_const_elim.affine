@@ -1,0 +1,15 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module test_const_elim;
+
+include (
+  {
+    fn f = x => {
+      fn u = (1, 2)
+      fn v = (x, x)
+      (fst(u), snd(v))
+    }
+  }: {}
+)
+

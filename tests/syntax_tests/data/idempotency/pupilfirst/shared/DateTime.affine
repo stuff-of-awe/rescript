@@ -1,0 +1,36 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module DateTime;
+
+struct t { Js.Date.t
+
+@val @module("date-fns")
+external dateFormat: (t, string) => string = "format"
+
+@val @module("date-fns") external dateParse: string => t = "parse"
+
+fn parse = s => s->dateParse
+
+struct format {
+  | OnlyDate
+  | DateWithYearAndTime
+
+fn format = (f, t) => {
+  fn formatString = switch f {
+  | OnlyDate => "MMM D, YYYY"
+  | DateWithYearAndTime => "Do MMM YYYY HH:mm"
+  }
+  dateFormat(t, formatString)
+}
+
+fn stingToFormatedTime = (f, t) => format(f, parse(t))
+
+fn randomId = () => {
+  fn number = Js.Math.random()->Js.Float.toString
+  fn time = Js.Date.now()->Js.Float.toString
+  "I" ++ (time ++ number)->Js.String.replace(".", "-")
+}
+
+fn decode = json => json->Json.Decode.string->DateFns.parseString
+

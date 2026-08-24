@@ -1,0 +1,18 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Webapi__Dom__AnimationEvent;
+
+struct t { Dom.animationEvent
+
+include Webapi__Dom__Event.Impl({
+  struct t { t
+})
+
+@new external make: string => t = "AnimationEvent"
+@new external makeWithOptions: (string, {..}) => t = "AnimationEvent"
+
+@get external animationName: t => string = ""
+@get external elapsedTime: t => float = ""
+@get external pseudoElement: t => string /* enum-ish */ = ""
+

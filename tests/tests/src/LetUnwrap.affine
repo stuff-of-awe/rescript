@@ -1,0 +1,93 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module LetUnwrap;
+
+@@config({flags: ["-enable-experimental", "LetUnwrap"]})
+
+fn doStuffWithResult = s =>
+  switch s {
+  | "s" => Ok("hello")
+  | _ => Error(#InvalidString)
+  }
+
+fn doNextStuffWithResult = s =>
+  switch s {
+  | "s" => Ok("hello")
+  | _ => Error(#InvalidNext)
+  }
+
+fn getXWithResult = s => {
+  let? Ok(y) = doStuffWithResult(s)
+  let? Ok(x) = doNextStuffWithResult(y)
+  Ok(x ++ y)
+}
+
+fn someResult = switch getXWithResult("s") {
+| Ok(x) => x
+| Error(#InvalidString) => "nope"
+| Error(#InvalidNext) => "nope!"
+}
+
+fn doStuffWithOption = s =>
+  switch s {
+  | "s" => Some("hello")
+  | _ => None
+  }
+
+fn doNextStuffWithOption = s =>
+  switch s {
+  | "s" => Some("hello")
+  | _ => None
+  }
+
+fn getXWithOption = s => {
+  let? Some(y) = doStuffWithOption(s)
+  let? Some(x) = doNextStuffWithOption(y)
+  Some(x ++ y)
+}
+
+fn someOption = switch getXWithOption("s") {
+| Some(x) => x
+| None => "nope"
+}
+
+struct res { {s: string}
+
+fn doStuffResultAsync = async s => {
+  switch s {
+  | "s" => Ok({s: "hello"})
+  | _ => Error(#FetchError)
+  }
+}
+
+fn decodeResAsync = async res => {
+  switch res.s {
+  | "s" => Ok(res.s)
+  | _ => Error(#DecodeError)
+  }
+}
+
+fn getXWithResultAsync = async s => {
+  let? Ok({s} as res) = await doStuffResultAsync(s)
+  Console.log(s)
+  let? Ok(x) = await decodeResAsync(res)
+  Ok(x)
+}
+
+fn returnsAliasOnFirstError = s => {
+  let? Ok(_y) = doStuffWithResult(s)
+  Ok("ok")
+}
+
+fn returnsAliasOnSecondError = s => {
+  let? Ok(y) = doStuffWithResult(s)
+  let? Ok(_x) = doNextStuffWithResult(y)
+  Ok("ok")
+}
+
+fn returnsAliasOnOk = s => {
+  let? Error(_e) = doStuffWithResult(s)
+  Error(#GotError)
+}
+

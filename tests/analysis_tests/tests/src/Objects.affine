@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Objects;
+
+struct objT { {"name": string, "age": int}
+
+struct nestedObjT { {"y": objT}
+
+module Rec = {
+  struct recordt { {xx: int, ss: string}
+
+  fn recordVal: recordt = assert false
+}
+
+fn object: objT = {"name": "abc", "age": 4}
+

@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module pattern_matching_on_option_but_value_not_option;
+
+fn x = 1
+
+switch x {
+| Some(1) => ()
+}
+

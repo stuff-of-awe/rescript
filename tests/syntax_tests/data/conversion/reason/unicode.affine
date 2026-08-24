@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module unicode;
+
+fn x = "✅ foo bar"
+
+fn x = "\n okokok"
+
+fn z = "\t \b \n okok 🙈"
+

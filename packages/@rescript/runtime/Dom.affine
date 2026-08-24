@@ -1,0 +1,301 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Dom;
+
+struct _baseClass
+
+struct animation /* Web Animations API */
+
+/* TODO: Should we bother with this indirection?
+(* core *)
+struct domString { string
+struct domTimestamp { float
+*/
+
+/* css */
+struct cssStyleDeclaration
+struct cssStyleSheet
+
+/* events (early) */
+struct eventTarget_like<'a>
+struct eventTarget { eventTarget_like<_baseClass>
+
+/* nodes */
+struct _node<'a>
+struct node_like<'a> = eventTarget_like<_node<'a>>
+struct node { node_like<_baseClass>
+struct _attr
+struct attr { node_like<_attr>
+struct _characterData<'a>
+struct characterData_like<'a> = node_like<_characterData<'a>>
+struct characterData { characterData_like<_baseClass>
+struct _cdataSection
+struct cdataSection { characterData_like<_cdataSection>
+struct _comment
+struct comment { characterData_like<_comment>
+struct _document<'a>
+struct document_like<'a> = node_like<_document<'a>>
+struct document { document_like<_baseClass>
+struct _documentFragment
+struct documentFragment { node_like<_documentFragment>
+struct _documentType
+struct documentType { node_like<_documentType>
+struct domImplementation
+struct _element<'a>
+struct element_like<'a> = node_like<_element<'a>>
+struct element { element_like<_baseClass>
+struct htmlCollection
+struct htmlFormControlsCollection
+struct htmlOptionsCollection
+struct intersectionObserver
+struct intersectionObserverEntry
+struct mutationObserver
+struct mutationRecord
+struct performanceObserver
+struct performanceObserverEntryList
+struct reportingObserver
+struct reportingObserverOptions
+struct resizeObserver
+struct resizeObserverEntry
+struct namedNodeMap
+struct nodeList
+struct radioNodeList
+struct processingInstruction
+struct _shadowRoot
+struct shadowRoot { node_like<_shadowRoot>
+struct _text
+struct text { characterData_like<_text>
+
+/* geometry */
+struct domRect
+
+/* html */
+struct dataTransfer /* Drag and Drop API */
+struct domStringMap
+struct history
+struct _htmlDocument
+struct htmlDocument { document_like<_htmlDocument>
+struct _htmlElement<'a>
+struct htmlElement_like<'a> = element_like<_htmlElement<'a>>
+struct htmlElement { htmlElement_like<_baseClass>
+struct _htmlAnchorElement
+struct htmlAnchorElement { htmlElement_like<_htmlAnchorElement>
+struct _htmlAreaElement
+struct htmlAreaElement { htmlElement_like<_htmlAreaElement>
+struct _htmlAudioElement
+struct htmlAudioElement { htmlElement_like<_htmlAudioElement>
+struct _htmlBaseElement
+struct htmlBaseElement { htmlElement_like<_htmlBaseElement>
+struct _htmlBodyElement
+struct htmlBodyElement { htmlElement_like<_htmlBodyElement>
+struct _htmlBrElement
+struct htmlBrElement { htmlElement_like<_htmlBrElement>
+struct _htmlButtonElement
+struct htmlButtonElement { htmlElement_like<_htmlButtonElement>
+struct _htmlCanvasElement
+struct htmlCanvasElement { htmlElement_like<_htmlCanvasElement>
+struct _htmlDataElement
+struct htmlDataElement { htmlElement_like<_htmlDataElement>
+struct _htmlDataListElement
+struct htmlDataListElement { htmlElement_like<_htmlDataListElement>
+struct _htmlDialogElement
+struct htmlDialogElement { htmlElement_like<_htmlDialogElement>
+struct _htmlDivElement
+struct htmlDivElement { htmlElement_like<_htmlDivElement>
+struct _htmlDlistElement
+struct htmlDlistElement { htmlElement_like<_htmlDlistElement>
+struct _htmlEmbedElement
+struct htmlEmbedElement { htmlElement_like<_htmlEmbedElement>
+struct _htmlFieldSetElement
+struct htmlFieldSetElement { htmlElement_like<_htmlFieldSetElement>
+struct _htmlFormElement
+struct htmlFormElement { htmlElement_like<_htmlFormElement>
+struct _htmlHeadElement
+struct htmlHeadElement { htmlElement_like<_htmlHeadElement>
+struct _htmlHeadingElement
+struct htmlHeadingElement { htmlElement_like<_htmlHeadingElement>
+struct _htmlHrElement
+struct htmlHrElement { htmlElement_like<_htmlHrElement>
+struct _htmlHtmlElement
+struct htmlHtmlElement { htmlElement_like<_htmlHtmlElement>
+struct _htmlIframeElement
+struct htmlIframeElement { htmlElement_like<_htmlIframeElement>
+struct _htmlImageElement
+struct htmlImageElement { htmlElement_like<_htmlImageElement>
+struct _htmlInputElement
+struct htmlInputElement { htmlElement_like<_htmlInputElement>
+struct _htmlLabelElement
+struct htmlLabelElement { htmlElement_like<_htmlLabelElement>
+struct _htmlLegendElement
+struct htmlLegendElement { htmlElement_like<_htmlLegendElement>
+struct _htmlLiElement
+struct htmlLiElement { htmlElement_like<_htmlLiElement>
+struct _htmlLinkElement
+struct htmlLinkElement { htmlElement_like<_htmlLinkElement>
+struct _htmlMapElement
+struct htmlMapElement { htmlElement_like<_htmlMapElement>
+struct _htmlMediaElement
+struct htmlMediaElement { htmlElement_like<_htmlMediaElement>
+struct _htmlMenuElement
+struct htmlMenuElement { htmlElement_like<_htmlMenuElement>
+struct _htmlMetaElement
+struct htmlMetaElement { htmlElement_like<_htmlMetaElement>
+struct _htmlMeterElement
+struct htmlMeterElement { htmlElement_like<_htmlMeterElement>
+struct _htmlModElement
+struct htmlModElement { htmlElement_like<_htmlModElement>
+struct _htmlOListElement
+struct htmlOListElement { htmlElement_like<_htmlOListElement>
+struct _htmlObjectElement
+struct htmlObjectElement { htmlElement_like<_htmlObjectElement>
+struct _htmlOptGroupElement
+struct htmlOptGroupElement { htmlElement_like<_htmlOptGroupElement>
+struct _htmlOptionElement
+struct htmlOptionElement { htmlElement_like<_htmlOptionElement>
+struct _htmlOutputElement
+struct htmlOutputElement { htmlElement_like<_htmlOutputElement>
+struct _htmlParagraphElement
+struct htmlParagraphElement { htmlElement_like<_htmlParagraphElement>
+struct _htmlParamElement
+struct htmlParamElement { htmlElement_like<_htmlParamElement>
+struct _htmlPreElement
+struct htmlPreElement { htmlElement_like<_htmlPreElement>
+struct _htmlProgressElement
+struct htmlProgressElement { htmlElement_like<_htmlProgressElement>
+struct _htmlQuoteElement
+struct htmlQuoteElement { htmlElement_like<_htmlQuoteElement>
+struct _htmlScriptElement
+struct htmlScriptElement { htmlElement_like<_htmlScriptElement>
+struct _htmlSelectElement
+struct htmlSelectElement { htmlElement_like<_htmlSelectElement>
+struct _htmlSlotElement
+struct htmlSlotElement { htmlElement_like<_htmlSlotElement>
+struct _htmlSourceElement
+struct htmlSourceElement { htmlElement_like<_htmlSourceElement>
+struct _htmlSpanElement
+struct htmlSpanElement { htmlElement_like<_htmlSpanElement>
+struct _htmlStyleElement
+struct htmlStyleElement { htmlElement_like<_htmlStyleElement>
+struct _htmlTableCaptionElement
+struct htmlTableCaptionElement { htmlElement_like<_htmlTableCaptionElement>
+struct _htmlTableCellElement
+struct htmlTableCellElement { htmlElement_like<_htmlTableCellElement>
+struct _htmlTableColElement
+struct htmlTableColElement { htmlElement_like<_htmlTableColElement>
+struct _htmlTableDataCellElement
+struct htmlTableDataCellElement { htmlElement_like<_htmlTableDataCellElement>
+struct _htmlTableElement
+struct htmlTableElement { htmlElement_like<_htmlTableElement>
+struct _htmlTableHeaderCellElement
+struct htmlTableHeaderCellElement { htmlElement_like<_htmlTableHeaderCellElement>
+struct _htmlTableRowElement
+struct htmlTableRowElement { htmlElement_like<_htmlTableRowElement>
+struct _htmlTableSectionElement
+struct htmlTableSectionElement { htmlElement_like<_htmlTableSectionElement>
+struct _htmlTextAreaElement
+struct htmlTextAreaElement { htmlElement_like<_htmlTextAreaElement>
+struct _htmlTimeElement
+struct htmlTimeElement { htmlElement_like<_htmlTimeElement>
+struct _htmlTitleElement
+struct htmlTitleElement { htmlElement_like<_htmlTitleElement>
+struct _htmlTrackElement
+struct htmlTrackElement { htmlElement_like<_htmlTrackElement>
+struct _htmlUlistElement
+struct htmlUlistElement { htmlElement_like<_htmlUlistElement>
+struct _htmlUnknownElement
+struct htmlUnknownElement { htmlElement_like<_htmlUnknownElement>
+struct _htmlVideoElement
+struct htmlVideoElement { htmlElement_like<_htmlVideoElement>
+struct location
+struct window
+struct _xmlDocument
+struct xmlDocument { document_like<_xmlDocument>
+
+/* events */
+struct event_like<'a>
+struct event { event_like<_baseClass>
+struct _uiEvent<'a>
+struct uiEvent_like<'a> = event_like<_uiEvent<'a>>
+struct uiEvent { uiEvent_like<_baseClass>
+struct _animationEvent
+struct animationEvent { event_like<_animationEvent>
+struct _beforeUnloadEvent
+struct beforeUnloadEvent { event_like<_beforeUnloadEvent>
+struct _clipboardEvent
+struct clipboardEvent { event_like<_clipboardEvent>
+struct _closeEvent
+struct closeEvent { event_like<_closeEvent>
+struct _compositionEvent
+struct compositionEvent { uiEvent_like<_compositionEvent>
+struct _customEvent
+struct customEvent { event_like<_customEvent>
+struct _dragEvent
+struct dragEvent { event_like<_dragEvent>
+struct _errorEvent
+struct errorEvent { event_like<_errorEvent>
+struct _focusEvent
+struct focusEvent { uiEvent_like<_focusEvent>
+struct _idbVersionChangeEvent
+struct idbVersionChangeEvent { event_like<_idbVersionChangeEvent>
+struct _inputEvent
+struct inputEvent { uiEvent_like<_inputEvent>
+struct _keyboardEvent
+struct keyboardEvent { uiEvent_like<_keyboardEvent>
+struct _mouseEvent<'a>
+struct mouseEvent_like<'a> = uiEvent_like<_mouseEvent<'a>>
+struct mouseEvent { mouseEvent_like<_baseClass>
+struct _pageTransitionEvent
+struct pageTransitionEvent { event_like<_pageTransitionEvent>
+struct _pointerEvent
+struct pointerEvent { mouseEvent_like<_pointerEvent>
+struct _popStateEvent
+struct popStateEvent { event_like<_popStateEvent>
+struct _progressEvent
+struct progressEvent { event_like<_progressEvent>
+struct _relatedEvent
+struct relatedEvent { event_like<_relatedEvent>
+struct _storageEvent
+struct storageEvent { event_like<_storageEvent>
+struct _svgZoomEvent
+struct svgZoomEvent { event_like<_svgZoomEvent>
+struct _timeEvent
+struct timeEvent { event_like<_timeEvent>
+struct _touchEvent
+struct touchEvent { uiEvent_like<_touchEvent>
+struct _trackEvent
+struct trackEvent { event_like<_trackEvent>
+struct _transitionEvent
+struct transitionEvent { event_like<_transitionEvent>
+struct _webGlContextEvent
+struct webGlContextEvent { event_like<_webGlContextEvent>
+struct _wheelEvent
+struct wheelEvent { uiEvent_like<_wheelEvent>
+
+/* ranges */
+struct range
+
+/* selection (TODO: move out of dom?) */
+struct selection
+
+/* sets */
+struct domTokenList
+struct domSettableTokenList
+
+/* traversal */
+struct nodeFilter { {
+  acceptNode: element => int /* return struct should be NodeFilter.action, but that would create a cycle */,
+}
+struct nodeIterator
+struct treeWalker
+
+/* SVG */
+struct svgRect
+struct svgPoint
+
+/* special */
+struct eventPointerId
+
+module Storage = Dom_storage
+module Storage2 = Dom_storage2
+

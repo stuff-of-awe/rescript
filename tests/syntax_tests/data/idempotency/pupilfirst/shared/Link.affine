@@ -1,0 +1,49 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Link;
+
+fn ctrlKey = Webapi.Dom.KeyboardEvent.ctrlKey
+fn metaKey = Webapi.Dom.KeyboardEvent.metaKey
+
+external unsafeAsKeyboardEvent: ReactEvent.Mouse.t => Webapi.Dom.KeyboardEvent.t = "%identity"
+
+fn onConfirm = (href, onClick, event) => {
+  event->ReactEvent.Mouse.preventDefault
+  ReasonReactRouter.push(href)
+  onClick->OptionUtils.mapWithDefault(onClick => onClick(event), ())
+}
+
+fn onCancel = event => event->ReactEvent.Mouse.preventDefault
+
+fn handleOnClick = (href, confirm, onClick, event) => {
+  fn keyboardEvent = event->unsafeAsKeyboardEvent
+  fn modifierPressed = keyboardEvent->ctrlKey || keyboardEvent->metaKey
+
+  switch (modifierPressed, confirm) {
+  | (true, _) => ()
+  | (false, Some(confirmationText)) =>
+    WindowUtils.confirm(
+      ~onCancel=() => onCancel(event),
+      confirmationText,
+      () => onConfirm(href, onClick, event),
+    )
+  | (false, None) => onConfirm(href, onClick, event)
+  }
+}
+
+@react.component
+fn make = (
+  ~href,
+  ~ariaLabel=?,
+  ~className=?,
+  ~confirm=?,
+  ~id=?,
+  ~onClick=?,
+  ~title=?,
+  ~children,
+) =>
+  <a href ?ariaLabel ?className ?id ?title onClick={handleOnClick(href, confirm, onClick)}>
+    children
+  </a>
+

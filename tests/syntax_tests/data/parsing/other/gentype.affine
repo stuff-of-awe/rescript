@@ -1,0 +1,13 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module gentype;
+
+module M: {
+  export struct t { int
+  export x: int
+} = {
+  struct t { int
+  fn x = 34
+}
+

@@ -1,0 +1,15 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module extension;
+
+struct t { %typ
+
+struct t { %raw.typ
+
+struct t { %raw.typ("existential")
+
+fn t: %typ = x
+fn t: %raw.typ = x
+fn t: %raw.typ("ex") = x
+

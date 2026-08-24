@@ -1,0 +1,10 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module external_ppx2;
+
+external f: (@as("\h\e\l\lo") _, int) => unit = "f"
+
+fn x = "\h\e\l\lo"
+fn y = f(42)
+

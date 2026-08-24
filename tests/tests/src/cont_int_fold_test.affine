@@ -1,0 +1,9 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module cont_int_fold_test;
+
+fn a = (a0, a1, a2, a3, a4) => 1 + a0 + a1 + a2 + a3 + a4 + 2
+
+fn b = (a0, a1, a2, a3, a4) => 1 + a0 + a1 + a2 + a3 + a4 + (1 + a0 + a1 + a2 + a3 + a4)
+

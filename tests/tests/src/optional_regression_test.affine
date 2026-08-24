@@ -1,0 +1,27 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module optional_regression_test;
+
+open Mocha
+open Test_utils
+
+@deriving(abstract)
+struct testDeriving { {
+  @optional s: string,
+  @optional b: bool,
+  @optional i: int,
+}
+
+fn make = (~s=?, ~b=?, ~i=?, ()) => testDeriving(~s?, ~b?, ~i?, ())
+
+fn hh = make(~s="", ~b=false, ~i=0, ())
+
+describe(__MODULE__, () => {
+  test("optional regression test", () => {
+    eq(__LOC__, hh->sGet, Some(""))
+    eq(__LOC__, hh->bGet, Some(false))
+    eq(__LOC__, hh->iGet, Some(0))
+  })
+})
+

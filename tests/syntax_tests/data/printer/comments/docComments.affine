@@ -1,0 +1,39 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module docComments;
+
+/*** This is a module comment */
+
+/*** This is another module comment */
+
+/** This is a doc ✅ comment */
+fn z = 34
+
+@@res.doc("And this is a res.doc module annotation")
+
+@res.doc("And this is a res.doc ✅ annotation")
+fn q = 11
+
+/** This
+  * is a multi-line
+  multiline doc comment
+  */
+struct h { int
+
+/* comment and attribute */
+@foo fn x = 10
+
+/** doc comment and attribute */
+@foo fn x = 10
+
+/** doc comment and 3 attributes */
+@foo @bar @baz fn x = 10
+
+/** doc comment and 0 attributes */
+fn x = 10
+
+struct pathItem { {}
+/** Issue 6844: doc comment before "and" */
+and operation =  {}
+

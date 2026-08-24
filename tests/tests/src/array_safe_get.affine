@@ -1,0 +1,12 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module array_safe_get;
+
+fn x = [1, 2]
+fn y = try x->Array.getUnsafe(3) catch {
+| Invalid_argument(msg) =>
+  Console.log(msg)
+  0
+}
+

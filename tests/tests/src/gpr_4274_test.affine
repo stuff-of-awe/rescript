@@ -1,0 +1,26 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module gpr_4274_test;
+
+module N = {
+  struct t { {x: int}
+}
+
+module struct X { {
+  struct f<'a> = {i: 'a}
+  fn forEach: (array<'a>, f<'a => unit>) => unit
+}
+
+/* struct annotation here interferes.. */
+fn f = (module(X: X), xs: array<N.t>) => X.forEach(xs, {X.i: x => Console.log(x.x)})
+
+Belt.List.forEach(list{{N.x: 3}}, x => Console.log(x.x))
+
+module Foo = {
+  struct record { {foo: string}
+}
+fn bar = [{Foo.foo: @reason.raw_literal("bar") "bar"}]
+
+fn _ = Belt.Array.map(bar, b => b.foo)
+

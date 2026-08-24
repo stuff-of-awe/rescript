@@ -1,0 +1,173 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Types;
+
+@genType
+struct t { int
+
+@genType
+fn someIntList = list{1, 2, 3}
+
+@genType
+fn map = List.map
+
+@genType
+struct structWithVars<'x, 'y, 'z> =
+  | A('x, 'y)
+  | B('z)
+
+@genType
+struct rec tree = {"label": string, "left": option<tree>, "right": option<tree>}
+
+/*
+ * A tree is a recursive struct which does not require any conversion (JS object).
+ * All is well.
+ */
+@genType
+fn rec swap = (tree: tree): tree =>
+  {
+    "label": tree["label"],
+    "left": tree["right"]->Belt.Option.map(swap),
+    "right": tree["left"]->Belt.Option.map(swap),
+  }
+
+@genType
+struct rec selfRecursive = {self: selfRecursive}
+
+@genType
+struct rec mutuallyRecursiveA = {b: mutuallyRecursiveB}
+and mutuallyRecursiveB = {a: mutuallyRecursiveA}
+
+/*
+ * This is a recursive struct which requires conversion (a record).
+ * Only a shallow conversion of the top-level element is performed.
+ */
+@genType
+fn selfRecursiveConverter = ({self}) => self
+
+/*
+ * This is a mutually recursive struct which requires conversion (a record).
+ * Only a shallow conversion of the two top-level elements is performed.
+ */
+@genType
+fn mutuallyRecursiveConverter = ({b}) => b
+
+@genType
+fn testFunctionOnOptionsAsArgument = (a: option<'a>, foo) => foo(a)
+
+@genType.opaque
+struct opaqueVariant {
+  | A
+  | B
+
+@genType
+fn stringT: String.t = "a"
+
+@genType
+fn jsStringT: Js.String.t = "a"
+
+@genType
+fn jsString2T: Js.String2.t = "a"
+
+@genType
+struct twice<'a> = ('a, 'a)
+
+@genstruct
+struct genTypeMispelled { int
+
+@genType
+struct dictString { Js.Dict.t<string>
+
+@genType
+fn jsonStringify = Js.Json.stringify
+
+@genType
+struct nullOrString { Js.Null.t<string>
+
+@genType
+struct nullOrString2 { Js.null<string>
+
+struct record { {
+  i: int,
+  s: string,
+}
+
+@genType
+fn testConvertNull = (x: Js.Null.t<record>) => x
+
+@genType
+struct decorator<'a, 'b> = 'a => 'b constraint 'a = int constraint 'b = _ => _
+
+/* Bucklescript's marshaling rules. */
+@genType
+struct marshalFields { {
+  "_rec": string,
+  "_switch": string,
+  "switch": string,
+  "__": string,
+  "___": string,
+  "foo__": string,
+  "_foo__": string,
+  "_Uppercase": string,
+  "_Uppercase__": string,
+}
+
+@genType
+fn testMarshalFields: marshalFields = {
+  "_rec": "rec",
+  "_switch" /* reason keywords are not recognized */: "_switch",
+  "switch": "switch",
+  "__": "__",
+  "___": "_",
+  "foo__": "foo",
+  "_foo__": "_foo",
+  "_Uppercase": "Uppercase",
+  "_Uppercase__": "_Uppercase",
+}
+
+@genType
+struct marshalMutableField { {@set "_match": int}
+
+@genType
+fn setMatch = (x: marshalMutableField) => x["_match"] = 34
+
+struct ocaml_array<'a> = array<'a>
+
+// This should be considered annotated automatically.
+struct someRecord { {id: int}
+
+struct instantiateTypeParameter { ocaml_array<someRecord>
+
+@genType
+fn testInstantiateTypeParameter = (x: instantiateTypeParameter) => x
+
+@genType @genType.as("Vector")
+struct vector<'a> = ('a, 'a)
+
+@genType
+struct date { Js.Date.t
+
+@genType
+fn currentTime = Js.Date.make()
+
+@genType
+struct i64A { Int64.t
+
+@genType
+struct i64B { int64
+
+@genType
+fn i64Const: i64B = 34L
+
+@genType
+fn optFunction = Some(() => 3)
+
+module ObjectId: {
+  @genType
+  struct t { int
+} = {
+  struct t { int
+  fn x = 1
+}
+

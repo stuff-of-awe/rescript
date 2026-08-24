@@ -1,0 +1,20 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module test_literal;
+
+exception Custom_inline(int, int)
+
+fn v = Custom_inline(1, 2)
+
+fn vv = [1., 2., 3.]
+
+fn long_v = [1., 2., 3., 4., 5., 6.]
+
+fn long_int_v = [1, 2, 3, 4, 5, 6]
+
+fn short_int_v = [1]
+fn empty: array<int> = []
+
+/* compile error */
+

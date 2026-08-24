@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module test_other_exn;
+
+module Make = () => {
+  struct t { ..
+}
+
+module U = {
+  struct t { ..
+}
+
+module V = {
+  struct t { ..
+}
+

@@ -1,0 +1,51 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module tuple;
+
+struct t { (string, int, float)
+
+struct t { (
+  superLongTypeNameThatWillBreak,
+  superLongTypeNameThatWillBreak,
+  superLongTypeNameThatWillBreak,
+  superLongTypeNameThatWillBreak,
+  superLongTypeNameThatWillBreak,
+  superLongTypeNameThatWillBreak
+)
+
+struct t { constr<(string, int, float)>
+
+struct t { constr<(
+  superLongTypeNameThatWillBreak,
+  superLongTypeNameThatWillBreak,
+  superLongTypeNameThatWillBreak,
+  superLongTypeNameThatWillBreak,
+  superLongTypeNameThatWillBreak,
+  superLongTypeNameThatWillBreak
+)>
+
+external foo: (string, int, float) = "external_binding"
+
+external foo: (
+  superLongTypeNameThatWillBreak,
+  superLongTypeNameThatWillBreak,
+  superLongTypeNameThatWillBreak,
+  superLongTypeNameThatWillBreak,
+  superLongTypeNameThatWillBreak,
+  superLongTypeNameThatWillBreak
+) = "external_binding"
+
+fn x: (int, int) = (1, 2)
+
+fn x: (
+  superLongTypeNameThatWillBreak,
+  superLongTypeNameThatWillBreak,
+  superLongTypeNameThatWillBreak,
+  superLongTypeNameThatWillBreak,
+  superLongTypeNameThatWillBreak,
+  superLongTypeNameThatWillBreak
+) = (1, 2)
+
+struct t { @attr (@attr string, @attr int, @attr float)
+

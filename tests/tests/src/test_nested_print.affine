@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module test_nested_print;
+
+fn u = (x, x) => x + x
+fn f = (g, x) => {
+  fn u = g(x)
+  u + u
+}
+

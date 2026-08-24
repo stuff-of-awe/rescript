@@ -1,0 +1,15 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Webapi__Dom__DomStringMap__test;
+
+open Webapi.Dom
+open Webapi.Dom.DomStringMap
+
+fn dataset =
+  document->Document.createElement("div")->Element.unsafeAsHtmlElement->HtmlElement.dataset
+
+fn () = set("fooKey", "barValue", dataset)
+fn _ = get("fooKey", dataset)
+fn () = unsafeDeleteKey("fooKey", dataset)
+

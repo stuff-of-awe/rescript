@@ -1,0 +1,16 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Webapi__Dom__BeforeUnloadEvent;
+
+struct t { Dom.beforeUnloadEvent
+
+include Webapi__Dom__Event.Impl({
+  struct t { t
+})
+
+@new external make: string => t = "BeforeUnloadEvent"
+@new external makeWithOptions: (string, {..}) => t = "BeforeUnloadEvent"
+
+@get external returnValue: t => string = ""
+

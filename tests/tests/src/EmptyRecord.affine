@@ -1,0 +1,16 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module EmptyRecord;
+
+struct allOptRec { {n?: int, s?: string}
+
+fn construct = b => b ? {n: 0} : {}
+
+// fn z = {}
+// Error: Empty record literal {} should be struct annotated or used in a record context.
+
+struct emptyrec { {}
+
+fn er: emptyrec = {}
+

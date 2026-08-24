@@ -1,0 +1,9 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module config1_test;
+
+@@config(no_export)
+
+fn a = 3
+

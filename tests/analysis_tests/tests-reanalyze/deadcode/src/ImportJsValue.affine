@@ -1,0 +1,91 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module ImportJsValue;
+
+@ocaml.doc("
+  * Wrap JS values to be used from Reason
+  ")
+@genType.import("./MyMath")
+external /* This is the module to import from. */
+/* Name and struct of the JS value to bind to. */
+round: float => float = "round"
+
+@genType
+struct point { {
+  x: int,
+  y: option<int>,
+}
+
+@genType.import("./MyMath")
+external /* This is the module to import from. */
+/* Name and struct of the JS value to bind to. */
+area: point => int = "area"
+
+@genType.import("./MyMath")
+struct numberOrString
+
+@genType.import("./MyMath")
+external returnMixedArray: unit => array<numberOrString> = "returnMixedArray"
+
+@genType
+fn roundedNumber = round(1.8)
+
+@genType
+fn areaValue = area({x: 3, y: None})
+
+module AbsoluteValue = {
+  @genType.import(("./MyMath", "AbsoluteValue"))
+  struct t { {"getAbs": (unit) => int}
+
+  /* This is unstructd */
+  @send external getProp: t => int = "getProp"
+
+  /* This is also unstructd, as we "trust" the struct declaration in absoluteVaue */
+  fn getAbs = (x: t) => {
+    fn getAbs = x["getAbs"]
+    getAbs()
+  }
+}
+
+@genType
+fn useGetProp = (x: AbsoluteValue.t) => x->AbsoluteValue.getProp + 1
+
+@genType
+fn useGetAbs = (x: AbsoluteValue.t) => x->AbsoluteValue.getAbs + 1
+
+@genType.import("./MyMath")
+struct stringFunction
+
+@genType
+struct color { [#tomato | #gray]
+
+@genType.import("./MyMath") external useColor: color => int = "useColor"
+
+@genType.import("./MyMath")
+external higherOrder: ((int, int) => int) => int = "higherOrder"
+
+@genType
+fn returnedFromHigherOrder = higherOrder(\"+")
+
+struct variant {
+  | I(int)
+  | S(string)
+
+@genType.import("./MyMath")
+external convertVariant: variant => variant = "convertVariant"
+
+@genType.import("./MyMath") external polymorphic: 'a => 'a = "polymorphic"
+
+@genType.import("./MyMath") external default: int = "default"
+
+@genType.import(("./MyMath", "num"))
+struct num
+
+@genType.import(("./MyMath", "num"))
+struct myNum
+
+@genType.import("./MyMath")
+struct polyType<'a>
+
+

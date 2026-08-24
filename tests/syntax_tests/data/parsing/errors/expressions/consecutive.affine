@@ -1,0 +1,20 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module consecutive;
+
+fn f = (a,b) => a + 3b;
+
+fn f = (g, h) => {
+ a + 3b
+}
+
+fn () = {
+  sideEffect1() sideEffect2()
+}
+
+fn () = {
+  open Foo exception End
+  x()
+}
+

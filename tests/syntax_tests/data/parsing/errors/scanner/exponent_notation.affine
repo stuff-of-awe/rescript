@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module exponent_notation;
+
+fn x = 1e1
+
+fn x = 1e_1
+
+fn x = 1_e_1
+
+fn x = 1e
+
+fn x = 1_e_
+
+fn x = 1.
+

@@ -1,0 +1,22 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module StudentTopNav__NavLink;
+
+struct t { {
+  title: string,
+  url: string,
+}
+
+fn title = t => t.title
+
+fn url = t => t.url
+
+fn decode = json => {
+  open Json.Decode
+  {
+    title: json->field("title", string),
+    url: json->field("url", string),
+  }
+}
+

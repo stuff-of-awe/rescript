@@ -1,0 +1,12 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module TransitiveType1;
+
+@genType
+fn convert = (x: TransitiveType2.t2) => x
+
+@genType
+fn convertAlias = (x: TransitiveType2.t2Alias) => x
+
+

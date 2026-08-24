@@ -1,0 +1,14 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module interface;
+
+module A = {
+  @react.component
+  fn make = (~x) => React.string(x)
+}
+
+module NoProps = {
+  @react.component
+  fn make = () => <div />
+}

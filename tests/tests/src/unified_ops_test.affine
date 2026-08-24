@@ -1,0 +1,53 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module unified_ops_test;
+
+fn int = 1 + 2
+fn float = 1. + 2.
+fn string = "1" + "2"
+fn bigint = 1n + 2n
+
+fn unknown = (a, b) => a + b
+
+fn lhsint = (a: int, b) => a + b
+fn lhsfloat = (a: float, b) => a + b
+fn lhsbigint = (a: bigint, b) => a + b
+fn lhsstring = (a: string, b) => a + b
+
+fn rhsint = (a, b: int) => a + b
+fn rhsfloat = (a, b: float) => a + b
+fn rhsbigint = (a, b: bigint) => a + b
+fn rhsstring = (a, b: string) => a + b
+
+fn case1 = a => 1 + a
+fn case2 = (a, b) => a + "test" + b
+
+fn even = n => n % 2 == 0
+fn odd = n => n % 2 == 1
+
+fn pow1 = 2 ** 2
+fn pow2 = 2. ** 2.
+fn pow3 = 2n ** 2n
+
+fn pow_overflow = 2147483647 ** 2
+
+fn bnot_int = a => ~~~a
+fn bnot_bigint = (a: bigint) => ~~~a
+
+fn bor_int = (a, b) => a ||| b
+fn bor_bigint = (a: bigint, b) => a ||| b
+
+fn bxor_int = (a, b) => a ^^^ b
+fn bxor_bigint = (a: bigint, b) => a ^^^ b
+
+fn band_int = (a, b) => a &&& b
+fn band_bigint = (a: bigint, b) => a &&& b
+
+fn intShiftLeft = 1 << 2
+fn intShiftRight = 8 >> 2
+fn intShiftRightUnsigned = -2 >>> 1
+
+fn bigintShiftLeft = 1n << 2n
+fn bigintShiftRight = 8n >> 2n
+

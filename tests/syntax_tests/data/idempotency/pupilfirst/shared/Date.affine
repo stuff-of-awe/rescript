@@ -1,0 +1,7 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Date;
+
+fn iso8601 = t => t->DateFns.format("YYYY-MM-DD")
+

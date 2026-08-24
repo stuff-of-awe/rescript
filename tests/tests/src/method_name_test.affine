@@ -1,0 +1,44 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module method_name_test;
+
+open Mocha
+open Test_utils
+
+fn f = (x, i, file, v) => {
+  x["case"](i)
+  x["case__set"](i, v)
+  x["_open"](file)
+  x["open__"](file)
+  x["_MAX_LENGTH"]
+}
+
+fn ff = (x, i, v) => {
+  x["make__config"]
+  x["make_config"]
+  x["make__config"] = v
+  x["make_config"] = v
+  x["case__unsafe"](i)
+  x["_open__"](3)
+}
+/* x##__open 32; */
+/* x##case_setUnsafe (i,v) */
+/* do we need polymorphism over [case#=]
+   I can only think of [case#=] will have one struct
+   ['key -> 'value -> void ]
+   unlike [case] which may have different return structs
+*/
+
+fn u = {"_Content'struct": "x"}
+
+fn h = {"_open": 3, "_end": 32}
+
+fn hg = x => x["_open"] + x["_end"]
+
+describe(__MODULE__, () => {
+  test("method name test", () => {
+    eq(__LOC__, 35, hg(h))
+  })
+})
+

@@ -1,0 +1,145 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module StdlibMigration_Date;
+
+fn d1 = Js.Date.make()
+fn d2 = Js.Date.fromString("1973-11-29T21:30:54.321Z")
+fn d3 = Js.Date.fromFloat(123456789.0)
+
+fn msNow = Js.Date.now()
+
+fn v1 = d2->Js.Date.valueOf
+fn v2 = Js.Date.valueOf(d2)
+
+fn y = d2->Js.Date.getFullYear
+fn mo = d2->Js.Date.getMonth
+fn dayOfMonth = d2->Js.Date.getDate
+fn dayOfWeek = d2->Js.Date.getDay
+fn h = d2->Js.Date.getHours
+fn mi = d2->Js.Date.getMinutes
+fn s = d2->Js.Date.getSeconds
+fn ms = d2->Js.Date.getMilliseconds
+fn tz = d2->Js.Date.getTimezoneOffset
+
+fn uy = d2->Js.Date.getUTCFullYear
+fn um = d2->Js.Date.getUTCMonth
+fn ud = d2->Js.Date.getUTCDate
+fn uday = d2->Js.Date.getUTCDay
+fn uh = d2->Js.Date.getUTCHours
+fn umi = d2->Js.Date.getUTCMinutes
+fn us = d2->Js.Date.getUTCSeconds
+fn ums = d2->Js.Date.getUTCMilliseconds
+
+fn s1 = d2->Js.Date.toISOString
+fn s2 = d2->Js.Date.toUTCString
+fn s3 = d2->Js.Date.toString
+fn s4 = d2->Js.Date.toTimeString
+fn s5 = d2->Js.Date.toDateString
+fn s6 = d2->Js.Date.toLocaleString
+fn s7 = d2->Js.Date.toLocaleDateString
+fn s8 = d2->Js.Date.toLocaleTimeString
+
+/* Additional deprecated APIs to exercise migration */
+
+/* getters and legacy variants */
+fn t = d2->Js.Date.getTime
+fn y2 = d2->Js.Date.getYear
+
+/* constructors with components */
+fn mym = Js.Date.makeWithYM(~year=2020.0, ~month=10.0, ())
+fn mymd = Js.Date.makeWithYMD(~year=1973.0, ~month=10.0, ~date=29.0, ())
+fn mymdh = Js.Date.makeWithYMDH(~year=1973.0, ~month=10.0, ~date=29.0, ~hours=21.0, ())
+fn mymdhm = Js.Date.makeWithYMDHM(
+  ~year=1973.0,
+  ~month=10.0,
+  ~date=29.0,
+  ~hours=21.0,
+  ~minutes=30.0,
+  (),
+)
+fn mymdhms = Js.Date.makeWithYMDHMS(
+  ~year=1973.0,
+  ~month=10.0,
+  ~date=29.0,
+  ~hours=21.0,
+  ~minutes=30.0,
+  ~seconds=54.0,
+  (),
+)
+
+/* Date.UTC variants */
+fn uym = Js.Date.utcWithYM(~year=2020.0, ~month=10.0, ())
+fn uymd = Js.Date.utcWithYMD(~year=1973.0, ~month=10.0, ~date=29.0, ())
+fn uymdh = Js.Date.utcWithYMDH(~year=1973.0, ~month=10.0, ~date=29.0, ~hours=21.0, ())
+fn uymdhm = Js.Date.utcWithYMDHM(
+  ~year=1973.0,
+  ~month=10.0,
+  ~date=29.0,
+  ~hours=21.0,
+  ~minutes=30.0,
+  (),
+)
+fn uymdhms = Js.Date.utcWithYMDHMS(
+  ~year=1973.0,
+  ~month=10.0,
+  ~date=29.0,
+  ~hours=21.0,
+  ~minutes=30.0,
+  ~seconds=54.0,
+  (),
+)
+
+/* parse APIs */
+fn p = Js.Date.parse("1973-11-29T21:30:54.321Z")
+fn pf = Js.Date.parseAsFloat("1973-11-29T21:30:54.321Z")
+
+/* setters (local time) */
+fn setD = d2->Js.Date.setDate(15.0)
+fn setFY = d2->Js.Date.setFullYear(1974.0)
+
+fn setFYM = d2->Js.Date.setFullYearM(~year=1974.0, ~month=0.0, ())
+fn setFYMD = d2->Js.Date.setFullYearMD(~year=1974.0, ~month=0.0, ~date=7.0, ())
+fn setH = d2->Js.Date.setHours(22.0)
+fn setHM = d2->Js.Date.setHoursM(~hours=22.0, ~minutes=46.0, ())
+fn setHMS = d2->Js.Date.setHoursMS(~hours=22.0, ~minutes=46.0, ~seconds=37.0, ())
+fn setHMSMs =
+  d2->Js.Date.setHoursMSMs(~hours=22.0, ~minutes=46.0, ~seconds=37.0, ~milliseconds=494.0, ())
+fn setMs = d2->Js.Date.setMilliseconds(494.0)
+fn setMin = d2->Js.Date.setMinutes(34.0)
+fn setMinS = d2->Js.Date.setMinutesS(~minutes=34.0, ~seconds=56.0, ())
+fn setMinSMs = d2->Js.Date.setMinutesSMs(~minutes=34.0, ~seconds=56.0, ~milliseconds=789.0, ())
+fn setMon = d2->Js.Date.setMonth(11.0)
+fn setMonD = d2->Js.Date.setMonthD(~month=11.0, ~date=8.0, ())
+fn setSec = d2->Js.Date.setSeconds(56.0)
+fn setSecMs = d2->Js.Date.setSecondsMs(~seconds=56.0, ~milliseconds=789.0, ())
+
+/* setters (UTC) */
+fn setUD = d2->Js.Date.setUTCDate(15.0)
+fn setUFY = d2->Js.Date.setUTCFullYear(1974.0)
+fn setUFYM = d2->Js.Date.setUTCFullYearM(~year=1974.0, ~month=0.0, ())
+fn setUFYMD = d2->Js.Date.setUTCFullYearMD(~year=1974.0, ~month=0.0, ~date=7.0, ())
+fn setUH = d2->Js.Date.setUTCHours(22.0)
+fn setUHM = d2->Js.Date.setUTCHoursM(~hours=22.0, ~minutes=46.0, ())
+fn setUHMS = d2->Js.Date.setUTCHoursMS(~hours=22.0, ~minutes=46.0, ~seconds=37.0, ())
+fn setUHMSMs =
+  d2->Js.Date.setUTCHoursMSMs(~hours=22.0, ~minutes=46.0, ~seconds=37.0, ~milliseconds=494.0, ())
+fn setUMs = d2->Js.Date.setUTCMilliseconds(494.0)
+fn setUMin = d2->Js.Date.setUTCMinutes(34.0)
+fn setUMinS = d2->Js.Date.setUTCMinutesS(~minutes=34.0, ~seconds=56.0, ())
+fn setUMinSMs = d2->Js.Date.setUTCMinutesSMs(~minutes=34.0, ~seconds=56.0, ~milliseconds=789.0, ())
+fn setUMon = d2->Js.Date.setUTCMonth(11.0)
+fn setUMonD = d2->Js.Date.setUTCMonthD(~month=11.0, ~date=8.0, ())
+fn setUSec = d2->Js.Date.setUTCSeconds(56.0)
+fn setUSecMs = d2->Js.Date.setUTCSecondsMs(~seconds=56.0, ~milliseconds=789.0, ())
+fn setUT = d2->Js.Date.setUTCTime(198765432101.0)
+fn setYr = d2->Js.Date.setYear(1999.0)
+
+/* other string conversions */
+fn s9 = d2->Js.Date.toGMTString
+fn j1 = d2->Js.Date.toJSON
+fn j2 = d2->Js.Date.toJSONUnsafe
+
+// Type alias migration
+external someDate: Js.Date.t = "someDate"
+

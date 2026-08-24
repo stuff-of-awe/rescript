@@ -1,0 +1,7 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module test_array_append;
+
+fn const_v = Belt.Array.concat([1, 2], [3])
+

@@ -1,0 +1,98 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module CoursesCurriculum__TargetDetails;
+
+struct navigation { {
+  previous: option<string>,
+  next: option<string>,
+}
+
+struct t { {
+  pendingUserIds: list<string>,
+  submissions: list<CoursesCurriculum__Submission.t>,
+  feedback: list<CoursesCurriculum__Feedback.t>,
+  quizQuestions: list<CoursesCurriculum__QuizQuestion.t>,
+  contentBlocks: list<ContentBlock.t>,
+  communities: list<CoursesCurriculum__Community.t>,
+  linkToComplete: option<string>,
+  evaluated: bool,
+  grading: list<CoursesCurriculum__Grade.t>,
+  completionInstructions: option<string>,
+  navigation: navigation,
+  checklist: array<TargetChecklistItem.t>,
+}
+
+fn submissions = t => t.submissions
+
+fn pendingUserIds = t => t.pendingUserIds
+fn feedback = t => t.feedback
+fn navigation = t => (t.navigation.previous, t.navigation.next)
+fn checklist = t => t.checklist
+
+struct completionType {
+  | Evaluated
+  | TakeQuiz
+  | LinkToComplete
+  | MarkAsComplete
+
+fn decodeNavigation = json => {
+  open Json.Decode
+  {
+    previous: json->optional(field("previous", string)),
+    next: json->optional(field("next", string)),
+  }
+}
+
+fn decode = json => {
+  open Json.Decode
+  {
+    pendingUserIds: json->field("pendingUserIds", list(string)),
+    submissions: json->field("submissions", list(CoursesCurriculum__Submission.decode)),
+    feedback: json->field("feedback", list(CoursesCurriculum__Feedback.decode)),
+    quizQuestions: json->field("quizQuestions", list(CoursesCurriculum__QuizQuestion.decode)),
+    contentBlocks: json->field("contentBlocks", list(ContentBlock.decode)),
+    communities: json->field("communities", list(CoursesCurriculum__Community.decode)),
+    linkToComplete: json->field("linkToComplete", nullable(string))->Js.Null.toOption,
+    evaluated: json->field("evaluated", bool),
+    grading: json->field("grading", list(CoursesCurriculum__Grade.decode)),
+    completionInstructions: json
+    ->field("completionInstructions", nullable(string))
+    ->Js.Null.toOption,
+    navigation: json->field("navigation", decodeNavigation),
+    checklist: json->field("checklist", array(TargetChecklistItem.decode)),
+  }
+}
+
+fn computeCompletionType = targetDetails => {
+  fn evaluated = targetDetails.evaluated
+  fn hasQuiz = targetDetails.quizQuestions->ListUtils.isNotEmpty
+  fn hasLinkToComplete = switch targetDetails.linkToComplete {
+  | Some(_) => true
+  | None => false
+  }
+  switch (evaluated, hasQuiz, hasLinkToComplete) {
+  | (true, _, _) => Evaluated
+  | (false, true, _) => TakeQuiz
+  | (false, false, true) => LinkToComplete
+  | (_, _, _) => MarkAsComplete
+  }
+}
+
+fn contentBlocks = t => t.contentBlocks
+fn quizQuestions = t => t.quizQuestions
+fn communities = t => t.communities
+fn linkToComplete = t => t.linkToComplete
+
+fn completionInstructions = t => t.completionInstructions
+
+fn grades = (submissionId, t) =>
+  t.grading->List.filter(grade => grade->CoursesCurriculum__Grade.submissionId == submissionId)
+
+fn addSubmission = (submission, t) => {
+  ...t,
+  submissions: list{submission, ...t->submissions},
+}
+
+fn clearPendingUserIds = t => {...t, pendingUserIds: list{}}
+

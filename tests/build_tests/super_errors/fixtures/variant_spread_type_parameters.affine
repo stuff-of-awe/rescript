@@ -1,0 +1,8 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module variant_spread_type_parameters;
+
+struct a<'a> = One | Two('a)
+struct b { | ...a<int> | Three
+

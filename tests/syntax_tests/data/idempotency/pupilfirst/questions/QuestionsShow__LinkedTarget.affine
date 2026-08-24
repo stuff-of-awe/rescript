@@ -1,0 +1,22 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module QuestionsShow__LinkedTarget;
+
+struct t { {
+  id: string,
+  title: string,
+}
+
+fn decode = json => {
+  open Json.Decode
+  {
+    id: json->field("id", string),
+    title: json->field("title", string),
+  }
+}
+
+fn id = t => t.id
+
+fn title = t => t.title
+

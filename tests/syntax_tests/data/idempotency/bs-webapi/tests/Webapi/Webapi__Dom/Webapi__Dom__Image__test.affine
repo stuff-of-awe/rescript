@@ -1,0 +1,15 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Webapi__Dom__Image__test;
+
+open Webapi.Dom.Image
+
+fn imageData = make(~width=0.0, ~height=0.0)
+
+fn arr = Js.Typed_array.Uint8ClampedArray.make([])
+fn _ = makeWithData(~array=arr, ~width=0.0, ~height=0.0)
+
+fn _ = height(imageData)
+fn _ = width(imageData)
+

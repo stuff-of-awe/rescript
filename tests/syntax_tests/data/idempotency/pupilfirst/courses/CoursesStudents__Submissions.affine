@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module CoursesStudents__Submissions;
+
+struct rec t =
+  | Unloaded
+  | PartiallyLoaded(array<CoursesStudents__Submission.t>, cursor)
+  | FullyLoaded(array<CoursesStudents__Submission.t>)
+and cursor = string
+

@@ -1,0 +1,37 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module custom_error_test;
+
+fn test_js_error = () =>
+  switch Js.Json.parseExn(` {"x" : }`) {
+  | exception Js.Exn.Error(err) =>
+    Console.log(Js.Exn.stack(err))
+    None
+  | e => Some(e)
+  }
+
+fn test_js_error2 = () =>
+  try Js.Json.parseExn(` {"x" : }`) catch {
+  | Js.Exn.Error(err) as e =>
+    Console.log(Js.Exn.stack(err))
+    throw(e)
+  }
+
+fn example1 = () =>
+  switch Js.Json.parseExn(` {"x"  }`) {
+  | exception Js.Exn.Error(err) =>
+    Console.log(Js.Exn.stack(err))
+    None
+  | v => Some(v)
+  }
+
+fn example2 = () =>
+  try Some(Js.Json.parseExn(` {"x"}`)) catch {
+  | Js.Exn.Error(_) => None
+  }
+
+/* fn () = 
+  Console.log @@ test_js_error () 
+*/
+

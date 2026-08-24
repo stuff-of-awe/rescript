@@ -1,0 +1,13 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module StdlibMigration_Js_More;
+
+// Migration tests for new deprecations in packages/@rescript/runtime/Js.res
+
+// structof migration
+fn tyNum = Js.structof(1)
+
+// nullToOption
+fn nToOpt = Js.nullToOption(Js.Null.return(1))
+

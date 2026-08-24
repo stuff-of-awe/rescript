@@ -1,0 +1,15 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module exoticIdent;
+
+struct \""
+
+struct \"" = int
+
+fn \""
+
+fn \"a
+b
+c" = 1
+

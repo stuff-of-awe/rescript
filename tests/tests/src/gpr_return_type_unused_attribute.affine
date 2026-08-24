@@ -1,0 +1,15 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module gpr_return_type_unused_attribute;
+
+/* [@@@warning "-101"] */
+
+@val
+external mk: int => [#a | #b] = "mk"
+/* [@string] */
+
+fn v = mk(2)
+
+/* fn h () = v = "x" */
+

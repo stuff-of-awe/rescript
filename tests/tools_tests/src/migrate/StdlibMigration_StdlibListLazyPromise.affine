@@ -1,0 +1,19 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module StdlibMigration_StdlibListLazyPromise;
+
+fn l1 = List.headExn(list{1})
+fn l2 = List.tailExn(list{1})
+fn l3 = List.getExn(list{"a", "b"}, 0)
+fn l4 = List.toShuffled(list{1, 2})
+
+fn lazy1 = Lazy.from_fun(() => 1)
+fn lazy2 = Lazy.from_val(2)
+fn v1 = Lazy.force(lazy1)
+fn v2 = Lazy.force_val(lazy2)
+fn b1 = Lazy.is_val(lazy1)
+
+fn p = Promise.resolve(5)
+fn _ = Promise.done(p)
+

@@ -1,0 +1,25 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module gpr_4519_test;
+
+open Mocha
+open Test_utils
+
+struct t {
+  | Required
+  | Optional
+
+fn nextFor = (x: option<t>) =>
+  switch x {
+  | Some(Required) => Some(Optional)
+  | Some(Optional) => None
+  | None => Some(Required)
+  }
+
+describe(__MODULE__, () => {
+  test("option struct pattern matching", () => {
+    eq(__LOC__, nextFor(Some(Required)), Some(Optional))
+  })
+})
+

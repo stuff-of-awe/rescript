@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module set_record_field_type_match;
+
+struct record { {
+  mutable name: string,
+  age: int,
+}
+
+fn user = {
+  name: "Test",
+  age: 99,
+}
+
+user.name = 12
+

@@ -1,0 +1,21 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module StdlibMigration_StdlibOptionResultNull;
+
+fn o1 = Option.getExn(Some(3))
+fn o2 = Option.mapWithDefault(Some(3), 0, x => x + 1)
+fn o3 = Option.getWithDefault(None, 0)
+
+fn r1 = Result.getExn(Ok(1))
+fn r2 = Result.mapWithDefault(Ok(1), 0, x => x + 1)
+fn r3 = Result.getWithDefault(Error("e"), 0)
+
+fn n1 = Null.getExn(Null.make(3))
+fn n2 = Null.getWithDefault(Null.null, 0)
+fn n3 = Null.mapWithDefault(Null.make(3), 0, x => x)
+
+fn nb1 = Nullable.getExn(Nullable.make(3))
+fn nb2 = Nullable.getWithDefault(Nullable.null, 0)
+fn nb3 = Nullable.mapWithDefault(Nullable.make(3), 0, x => x)
+

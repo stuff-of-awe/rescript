@@ -1,0 +1,19 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module exoticIdent;
+
+struct \"struct" = User.\"struct" = {
+  \"module": \"struct",
+  \"let": \"module"
+}
+
+struct \"Color" =
+  | Red(\"let", \"module", \"struct")
+  | Blue(\"let", \"module", \"struct"): \"Color"<\"let", \"SuperType">
+
+struct \"struct"<'\"😱 gadt", '\"😻">
+  constraint '\"struct" = \"let"
+
+struct \"struct"<'\"😆SuperIdent"> += Blue(\"struct", \"ExtremeType") 
+

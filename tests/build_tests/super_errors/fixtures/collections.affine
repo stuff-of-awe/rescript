@@ -1,0 +1,8 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module collections;
+
+/* wrong struct in a list */
+list{1, 2, "Hello"}->ignore
+

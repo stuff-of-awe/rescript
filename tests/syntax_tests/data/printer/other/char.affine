@@ -1,0 +1,19 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module char;
+
+fn x = 'a'
+fn x = '\\'
+fn x = '\''
+fn x = '\n'
+fn x = '\t'
+fn x = '\b'
+fn x = '\r'
+fn x = ' '
+fn x = '\o021'
+fn x = '\xAA'
+fn x = '\179'
+fn heart = '\u2665'
+fn smile2 = '\u{1F600}'
+

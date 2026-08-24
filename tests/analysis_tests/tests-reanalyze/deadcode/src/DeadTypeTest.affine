@@ -1,0 +1,22 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module DeadTypeTest;
+
+struct t {
+  | A
+  | B
+fn a = A
+
+struct deadType {
+  | OnlyInImplementation
+  | OnlyInInterface
+  | InBoth
+  | InNeither
+
+fn _ = OnlyInImplementation
+fn _ = InBoth
+
+@live
+struct record { {x: int, y: string, z: float}
+

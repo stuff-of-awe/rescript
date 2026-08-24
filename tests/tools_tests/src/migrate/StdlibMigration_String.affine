@@ -1,0 +1,135 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module StdlibMigration_String;
+
+fn make1 = 1->Js.String2.make
+fn make2 = Js.String2.make(1)
+
+fn fromCharCode1 = 65->Js.String2.fromCharCode
+fn fromCharCode2 = Js.String2.fromCharCode(65)
+
+fn fromCharCodeMany1 = [65, 66, 67]->Js.String2.fromCharCodeMany
+fn fromCharCodeMany2 = Js.String2.fromCharCodeMany([65, 66, 67])
+
+fn fromCodePoint1 = 65->Js.String2.fromCodePoint
+fn fromCodePoint2 = Js.String2.fromCodePoint(65)
+
+fn fromCodePointMany1 = [65, 66, 67]->Js.String2.fromCodePointMany
+fn fromCodePointMany2 = Js.String2.fromCodePointMany([65, 66, 67])
+
+fn length1 = "abcde"->Js.String2.length
+fn length2 = Js.String2.length("abcde")
+
+fn get1 = "abcde"->Js.String2.get(2)
+fn get2 = Js.String2.get("abcde", 2)
+
+fn charAt1 = "abcde"->Js.String2.charAt(2)
+fn charAt2 = Js.String2.charAt("abcde", 2)
+
+fn charCodeAt1 = "abcde"->Js.String2.charCodeAt(2)
+fn charCodeAt2 = Js.String2.charCodeAt("abcde", 2)
+
+fn codePointAt1 = "abcde"->Js.String2.codePointAt(2)
+fn codePointAt2 = Js.String2.codePointAt("abcde", 2)
+
+fn concat1 = "abcde"->Js.String2.concat("fghij")
+fn concat2 = Js.String2.concat("abcde", "fghij")
+
+fn concatMany1 = "abcde"->Js.String2.concatMany(["fghij", "klmno"])
+fn concatMany2 = Js.String2.concatMany("abcde", ["fghij", "klmno"])
+
+fn endsWith1 = "abcde"->Js.String2.endsWith("de")
+fn endsWith2 = Js.String2.endsWith("abcde", "de")
+
+fn endsWithFrom1 = "abcde"->Js.String2.endsWithFrom("d", 2)
+fn endsWithFrom2 = Js.String2.endsWithFrom("abcde", "d", 2)
+
+fn includes1 = "abcde"->Js.String2.includes("de")
+fn includes2 = Js.String2.includes("abcde", "de")
+
+fn includesFrom1 = "abcde"->Js.String2.includesFrom("d", 2)
+fn includesFrom2 = Js.String2.includesFrom("abcde", "d", 2)
+
+fn indexOf1 = "abcde"->Js.String2.indexOf("de")
+fn indexOf2 = Js.String2.indexOf("abcde", "de")
+
+fn indexOfFrom1 = "abcde"->Js.String2.indexOfFrom("d", 2)
+fn indexOfFrom2 = Js.String2.indexOfFrom("abcde", "d", 2)
+
+fn lastIndexOf1 = "abcde"->Js.String2.lastIndexOf("de")
+fn lastIndexOf2 = Js.String2.lastIndexOf("abcde", "de")
+
+fn lastIndexOfFrom1 = "abcde"->Js.String2.lastIndexOfFrom("d", 2)
+fn lastIndexOfFrom2 = Js.String2.lastIndexOfFrom("abcde", "d", 2)
+
+fn localeCompare1 = "abcde"->Js.String2.localeCompare("fghij")
+fn localeCompare2 = Js.String2.localeCompare("abcde", "fghij")
+
+fn match1 = "abcde"->Js.String2.match_(/d/)
+fn match2 = Js.String2.match_("abcde", /d/)
+
+fn normalize1 = "abcde"->Js.String2.normalize
+fn normalize2 = Js.String2.normalize("abcde")
+
+fn repeat1 = "abcde"->Js.String2.repeat(2)
+fn repeat2 = Js.String2.repeat("abcde", 2)
+
+fn replace1 = "abcde"->Js.String2.replace("d", "f")
+fn replace2 = Js.String2.replace("abcde", "d", "f")
+
+fn replaceByRe1 = "abcde"->Js.String2.replaceByRe(/d/, "f")
+fn replaceByRe2 = Js.String2.replaceByRe("abcde", /d/, "f")
+
+fn search1 = "abcde"->Js.String2.search(/d/)
+fn search2 = Js.String2.search("abcde", /d/)
+
+fn slice1 = "abcde"->Js.String2.slice(~from=1, ~to_=3)
+fn slice2 = Js.String2.slice("abcde", ~from=1, ~to_=3)
+
+fn sliceToEnd1 = "abcde"->Js.String2.sliceToEnd(~from=1)
+fn sliceToEnd2 = Js.String2.sliceToEnd("abcde", ~from=1)
+
+fn split1 = "abcde"->Js.String2.split("d")
+fn split2 = Js.String2.split("abcde", "d")
+
+fn splitAtMost1 = "abcde"->Js.String2.splitAtMost("d", ~limit=2)
+fn splitAtMost2 = Js.String2.splitAtMost("abcde", "d", ~limit=2)
+
+fn splitByRe1 = "abcde"->Js.String2.splitByRe(/d/)
+fn splitByRe2 = Js.String2.splitByRe("abcde", /d/)
+
+fn splitByReAtMost1 = "abcde"->Js.String2.splitByReAtMost(/d/, ~limit=2)
+fn splitByReAtMost2 = Js.String2.splitByReAtMost("abcde", /d/, ~limit=2)
+
+fn startsWith1 = "abcde"->Js.String2.startsWith("ab")
+fn startsWith2 = Js.String2.startsWith("abcde", "ab")
+
+fn startsWithFrom1 = "abcde"->Js.String2.startsWithFrom("b", 1)
+fn startsWithFrom2 = Js.String2.startsWithFrom("abcde", "b", 1)
+
+fn substring1 = "abcde"->Js.String2.substring(~from=1, ~to_=3)
+fn substring2 = Js.String2.substring("abcde", ~from=1, ~to_=3)
+
+fn substringToEnd1 = "abcde"->Js.String2.substringToEnd(~from=1)
+fn substringToEnd2 = Js.String2.substringToEnd("abcde", ~from=1)
+
+fn toLowerCase1 = "abcde"->Js.String2.toLowerCase
+fn toLowerCase2 = Js.String2.toLowerCase("abcde")
+
+fn toLocaleLowerCase1 = "abcde"->Js.String2.toLocaleLowerCase
+fn toLocaleLowerCase2 = Js.String2.toLocaleLowerCase("abcde")
+
+fn toUpperCase1 = "abcde"->Js.String2.toUpperCase
+fn toUpperCase2 = Js.String2.toUpperCase("abcde")
+
+fn toLocaleUpperCase1 = "abcde"->Js.String2.toLocaleUpperCase
+fn toLocaleUpperCase2 = Js.String2.toLocaleUpperCase("abcde")
+
+fn trim1 = "abcde"->Js.String2.trim
+fn trim2 = Js.String2.trim("abcde")
+
+// Type alias migrations
+fn sT: Js.String.t = "abc"
+fn s2T: Js.String2.t = "def"
+

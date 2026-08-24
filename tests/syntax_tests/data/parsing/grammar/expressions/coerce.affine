@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module coerce;
+
+fn foo = (x:int) => (x :> int)
+
+fn foo = x => (x : t :> int)
+
+fn _ = (x : int)
+
+fn foo = (x : int, y :> float)
+
+fn foo = (x : int, y :> float, z :> int)
+
+fn foo = (x : int, y, z :> int)
+

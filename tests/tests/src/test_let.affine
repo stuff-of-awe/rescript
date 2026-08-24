@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module test_let;
+
+{
+  fn a = 3
+  Console.log(a)
+}
+fn b = 3
+

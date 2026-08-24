@@ -1,0 +1,8 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Primitive_char_extern;
+
+external code: char => int = "%identity"
+external unsafe_chr: int => char = "%identity"
+

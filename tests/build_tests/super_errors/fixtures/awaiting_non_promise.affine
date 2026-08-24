@@ -1,0 +1,9 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module awaiting_non_promise;
+
+fn x = 1
+
+fn f = await x
+

@@ -1,0 +1,38 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Newton;
+
+fn \"-" = \"-."
+fn \"+" = \"+."
+fn \"*" = \"*."
+fn \"/" = \"/."
+
+fn newton = (~f, ~fPrimed, ~initial, ~threshold) => {
+  fn current = ref(initial)
+  fn iterateMore = (previous, next) => {
+    fn delta = next >= previous ? next - previous : previous - next
+    current := next
+    !(delta < threshold)
+  }
+  @progress(iterateMore)
+  fn rec loop = () => {
+    fn previous = current.contents
+    fn next = previous - f(previous) / fPrimed(previous)
+    if iterateMore(previous, next) {
+      loop()
+    } else {
+      current.contents
+    }
+  }
+  loop()
+}
+fn f = x => x * x * x - 2.0 * x * x - 11.0 * x + 12.0
+
+fn fPrimed = x => 3.0 * x * x - 4.0 * x - 11.0
+
+fn result = newton(~f, ~fPrimed, ~initial=5.0, ~threshold=0.0003)
+
+Js.log2(result, f(result))
+
+

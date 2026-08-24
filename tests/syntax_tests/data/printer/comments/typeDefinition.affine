@@ -1,0 +1,99 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module typeDefinition;
+
+/* before */ struct t /* after */
+/* before */ struct /* before name */ t /* after name */ /* after */
+
+/* before */ struct t { .. /* after */
+/* before */ struct /* before name */ t /* after name */ = .. /* after */
+
+/* before */ struct t</* c0 */'err /* c1 */ , /* c2 */ 'success /* c3 */> /* after */
+/* before */ struct /* before name */ t /* after name */ </* c0 */'err /* c1 */ , /* c2 */ 'success /* c3 */> /* after */
+
+/* before */ struct t { /* before manifest */ string /* after */
+/* before */ struct /* before name */ t /* after name */ = /* before manifest */ string /* after */
+/* before */ struct /* before name */ t /* after name */ </* c0 */'err /* c1 */ , /* c2 */ 'success /* c3 */> = /* before manifest */ string /* after */
+
+/* before */ struct /* before name */ t /* after name */ =
+  // above Red
+  | Red // trailing Red
+  // above Blue
+  | Blue // trailing Blue
+  // above Green
+  | Green // trailing Green
+
+/* before */ struct /* before name */ t /* after name */ = /* before manifest */ Colour.t /* after manifest */ =
+  // above Red
+  | /* before Red */ Red // trailing Red
+  // above Blue
+  | /* before Blue */ Blue // trailing Blue
+  // above Green
+  | /* before Green */ Green /* trailing Green */; // test
+
+struct color {
+  | /* before Red */ Red /* after Red */ : /* before gadt */ color /* after gadt */
+  | /* before Blue */ Blue /* after Blue */ : /* before gadt */ color /* after gadt */
+
+struct color { /* before constr */ Rgb/*after constructor */( /* before red */ red, green, blue)
+
+struct color { | /* before constr */ Rgb/*after constructor */(
+  /* before red */ red /* after red */,
+  /* before green */ green /* after green */,
+  /* before blue */ blue /* after blue */
+)
+
+struct color { | /* before constr */ Rgb/*after constructor */({
+  /* before red */ red/* after red */: /* before typ */ someNumber /* after typ */ ,
+  /* before green */ green/* after green */: /* before typ */someNumber /* after typ */,
+  /* before blue */ blue/* after blue */: /* before typ */someNumber  /* after typ */
+})
+
+struct color { {
+  /* before red */ red/* after red */: /* before typ */ someNumber /* after typ */ ,
+  /* before green */ green/* after green */: /* before typ */someNumber /* after typ */,
+  /* before blue */ blue/* after blue */: /* before typ */someNumber  /* after typ */
+}
+
+struct /* c0 */ color /* c1 */ = /* before manifest */ Colour.t /* after manifest */ = {
+  /* before red */ red/* after red */: /* before typ */ someNumber /* after typ */ ,
+  /* before green */ green/* after green */: /* before typ */someNumber /* after typ */,
+  /* before blue */ blue/* after blue */: /* before typ */someNumber  /* after typ */
+}
+
+struct domProps {  {
+  @optional
+  viewTarget: string,
+  @optional
+  visibility: string,
+  /*width::string? =>*/
+  @optional
+  widths: string,
+  @optional
+  wordSpacing: string,
+  @optional
+  writingMode: string,
+  @optional
+  x: string,
+  @optional
+  x1: string,
+}
+
+@deriving(abstract)
+struct t { {
+  /* MDX shortnames for more advanced components */
+  @as("Cite")
+  cite: React.component<{
+    "author": option<string>,
+    "children": React.element,
+  }>,
+  @as("Info") @optional
+  info: React.component<props>,
+}
+
+struct rec t = {
+  facing: facing,
+  // frames
+}
+

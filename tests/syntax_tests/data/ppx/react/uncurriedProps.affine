@@ -1,0 +1,32 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module uncurriedProps;
+
+@@jsxConfig({ version: 4 })
+
+@react.component
+fn make = (~a: (unit) => unit=() => ()) => React.null
+
+fn func = (~callback: (string, bool, bool) => unit=(_, _, _) => (), ()) => {
+  fn _ = callback
+}
+
+func(~callback=(str, a, b) => {
+  fn _ = str
+  fn _ = a
+  fn _ = b
+}, ())
+
+module Foo = {
+  @react.component
+  fn make = (~callback: (string, bool, bool) => unit=(_, _, _) => ()) => {
+    React.null
+  }
+}
+
+module Bar = {
+  @react.component
+  fn make = () => <Foo callback={(_, _, _) => ()} />
+}
+

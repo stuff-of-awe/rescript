@@ -1,0 +1,718 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module TranslateTypeExprFromTypes;
+
+open GenTypeCommon
+
+struct translation { {
+  dependencies: list<dep>,
+  struct_: struct_,
+}
+
+fn rec removeOption = (~label: Aststructs.arg_label, structExpr: Types.struct_expr) =>
+  switch (structExpr.desc, label) {
+  | (Tconstr(Path.Pident(id), list{t}, _), Optional(lbl)) if Ident.name(id) == "option" =>
+    Some((lbl, t))
+  | (Tconstr(Pdot(Path.Pident(nameSpace), id, _), list{t}, _), Optional(lbl))
+    if Ident.name(nameSpace) == "FB" && id == "option" =>
+    Some((lbl, t))
+  | (Tlink(t), _) => t->removeOption(~label)
+  | _ => None
+  }
+
+fn rec pathToList = path =>
+  switch path {
+  | Path.Pident(id) => list{id->Ident.name}
+  | Path.Pdot(p, s, _) => list{s, ...p->pathToList}
+  | Path.Papply(_) => list{}
+  }
+
+fn translateConstr = (
+  ~config,
+  ~fieldsTranslations,
+  ~closedFlag,
+  ~paramsTranslation,
+  ~path: Path.t,
+  ~structEnv,
+) => {
+  fn defaultCase = () => {
+    fn structArgs = paramsTranslation->List.map(({struct_}: translation) => struct_)
+    fn structParamDeps =
+      paramsTranslation->List.map(({dependencies}) => dependencies)->List.concat
+
+    switch structEnv->TypeEnv.applyTypeEquations(~config, ~path) {
+    | Some(struct_) => {dependencies: structParamDeps, struct_: struct_}
+    | None =>
+      fn dep = path->Dependencies.fromPath(~config, ~structEnv)
+      {
+        dependencies: list{dep, ...structParamDeps},
+        struct_: Ident({builtin: false, name: dep->depToString, structArgs: structArgs}),
+      }
+    }
+  }
+  switch (path->pathToList->List.rev, paramsTranslation) {
+  | (list{"FB", "bool"} | list{"bool"}, list{}) => {dependencies: list{}, struct_: booleanT}
+
+  | (list{"FB", "int"} | list{"int"}, list{}) => {dependencies: list{}, struct_: numberT}
+
+  | (list{"Int64", "t"} | list{"int64"}, list{}) => {dependencies: list{}, struct_: int64T}
+
+  | (list{"FB", "float"} | list{"float"}, list{}) => {dependencies: list{}, struct_: numberT}
+
+  | (
+      list{"FB", "string"}
+      | list{"string"}
+      | list{"String", "t"}
+      | list{"Js", "String" | "String2", "t"},
+      list{},
+    ) => {
+      dependencies: list{},
+      struct_: stringT,
+    }
+
+  | (list{"Js", "Date", "t"}, list{}) => {dependencies: list{}, struct_: dateT}
+
+  | (list{"FB", "unit"} | list{"unit"}, list{}) => {dependencies: list{}, struct_: unitT}
+
+  | (
+      list{"FB", "array"} | list{"array"} | list{"Js", "Array" | "Array2", "t"},
+      list{paramTranslation},
+    ) => {
+      ...paramTranslation,
+      struct_: Array(paramTranslation.struct_, Mutable),
+    }
+
+  | (list{"ImmutableArray", "t"}, list{paramTranslation}) => {
+      ...paramTranslation,
+      struct_: Array(paramTranslation.struct_, Immutable),
+    }
+
+  | (list{"Pervasives", "ref"}, list{paramTranslation}) => {
+      dependencies: paramTranslation.dependencies,
+      struct_: Tuple(list{paramTranslation.struct_}),
+    }
+
+  | (
+      list{"Pervasives", "result"} | list{"Belt", "Result", "t"},
+      list{paramTranslation1, paramTranslation2},
+    ) =>
+    fn case = (n, name, struct_) => ({label: string_of_int(n), labelJS: StringLabel(name)}, 1, struct_)
+    fn variant = createVariant(
+      ~noPayloads=list{},
+      ~payloads=list{
+        case(0, "Ok", paramTranslation1.struct_),
+        case(1, "Error", paramTranslation2.struct_),
+      },
+      ~polymorphic=false,
+    )
+    {
+      dependencies: \"@"(paramTranslation1.dependencies, paramTranslation2.dependencies),
+      struct_: variant,
+    }
+
+  | (list{"React", "callback"}, list{fromTranslation, toTranslation}) => {
+      dependencies: \"@"(fromTranslation.dependencies, toTranslation.dependencies),
+      struct_: Function({
+        argTypes: list{{aName: "", aType: fromTranslation.struct_}},
+        componentName: None,
+        retType: toTranslation.struct_,
+        structVars: list{},
+        uncurried: false,
+      }),
+    }
+
+  | (list{"React", "componentLike"}, list{propsTranslation, retTranslation}) => {
+      dependencies: \"@"(propsTranslation.dependencies, retTranslation.dependencies),
+      struct_: Function({
+        argTypes: list{{aName: "", aType: propsTranslation.struct_}},
+        componentName: None,
+        retType: retTranslation.struct_,
+        structVars: list{},
+        uncurried: false,
+      }),
+    }
+
+  | (list{"React", "component"}, list{propsTranslation}) => {
+      dependencies: propsTranslation.dependencies,
+      struct_: Function({
+        argTypes: list{{aName: "", aType: propsTranslation.struct_}},
+        componentName: None,
+        retType: EmitType.structReactElement(~config),
+        structVars: list{},
+        uncurried: false,
+      }),
+    }
+
+  | (list{"React", "Context", "t"}, list{paramTranslation}) => {
+      dependencies: paramTranslation.dependencies,
+      struct_: EmitType.structReactContext(~config, ~struct_=paramTranslation.struct_),
+    }
+
+  | (list{"React", "Ref", "t"}, list{paramTranslation}) => {
+      dependencies: paramTranslation.dependencies,
+      struct_: EmitType.structReactRef(~struct_=paramTranslation.struct_),
+    }
+
+  | (list{"ReactDOMRe", "domRef"}, list{}) => {
+      dependencies: list{},
+      struct_: EmitType.structReactDOMReDomRef(~config),
+    }
+
+  | (list{"ReactDOMRe", "Ref", "currentDomRef"}, list{}) => {
+      dependencies: list{},
+      struct_: EmitType.structAny(~config),
+    }
+
+  | (list{"React", "element"} | list{"ReasonReact", "reactElement"}, list{}) => {
+      dependencies: list{},
+      struct_: EmitType.structReactElement(~config),
+    }
+
+  | (list{"FB", "option"} | list{"option"}, list{paramTranslation}) => {
+      ...paramTranslation,
+      struct_: Option(paramTranslation.struct_),
+    }
+
+  | (list{"Js", "Null", "t"} | list{"Js", "null"}, list{paramTranslation}) => {
+      ...paramTranslation,
+      struct_: Null(paramTranslation.struct_),
+    }
+
+  | (
+      list{"Js", "Nullable", "t"}
+      | list{"Js", "nullable"}
+      | list{"Js", "Null_undefined", "t"}
+      | list{"Js", "null_undefined"},
+      list{paramTranslation},
+    ) => {
+      ...paramTranslation,
+      struct_: Nullable(paramTranslation.struct_),
+    }
+  | (list{"Js", "Promise", "t"}, list{paramTranslation}) => {
+      ...paramTranslation,
+      struct_: Promise(paramTranslation.struct_),
+    }
+  | (
+      list{"Js", "Internal", "fn"},
+      list{{dependencies: argsDependencies, struct_: Tuple(ts)}, ret},
+    ) => {
+      dependencies: \"@"(argsDependencies, ret.dependencies),
+      struct_: Function({
+        argTypes: ts->List.map(struct_ => {aName: "", aType: struct_}),
+        componentName: None,
+        retType: ret.struct_,
+        structVars: list{},
+        uncurried: true,
+      }),
+    }
+
+  | (
+      list{"Js", "Internal", "fn"},
+      list{
+        {dependencies: argsDependencies, struct_: Variant({noPayloads: list{{label: "Arity_0"}}})},
+        ret,
+      },
+    ) => {
+      dependencies: \"@"(argsDependencies, ret.dependencies),
+      struct_: Function({
+        argTypes: list{},
+        componentName: None,
+        retType: ret.struct_,
+        structVars: list{},
+        uncurried: true,
+      }),
+    }
+  | (list{"Js", "Fn", "arity0"}, list{ret}) => {
+      dependencies: ret.dependencies,
+      struct_: Function({
+        argTypes: list{},
+        componentName: None,
+        retType: ret.struct_,
+        structVars: list{},
+        uncurried: true,
+      }),
+    }
+  | (
+      list{
+        "Js" | "Js_OO",
+        "Fn" | "Meth",
+        "arity1"
+        | "arity2"
+        | "arity3"
+        | "arity4"
+        | "arity5"
+        | "arity6"
+        | "arity7"
+        | "arity8"
+        | "arity9"
+        | "arity10"
+        | "arity11"
+        | "arity12"
+        | "arity13"
+        | "arity14"
+        | "arity15"
+        | "arity16"
+        | "arity17"
+        | "arity18"
+        | "arity19"
+        | "arity20"
+        | "arity21"
+        | "arity22",
+      },
+      list{arg},
+    ) => {
+      dependencies: arg.dependencies,
+      struct_: switch arg.struct_ {
+      | Function(function_) => Function({...function_, uncurried: true})
+      | _ => arg.struct_
+      },
+    }
+  | (list{"Js", "Internal", "fn"}, list{{dependencies: argsDependencies, struct_: singleT}, ret}) =>
+    fn argTypes = switch singleT {
+    | Variant({payloads: list{(_, _, Tuple(argTypes))}}) => argTypes
+    | Variant({payloads: list{(_, _, struct_)}}) => list{struct_}
+    | _ => list{singleT}
+    }->List.map(struct_ => {aName: "", aType: struct_})
+    {
+      dependencies: \"@"(argsDependencies, ret.dependencies),
+      struct_: Function({
+        argTypes: argTypes,
+        componentName: None,
+        retType: ret.struct_,
+        structVars: list{},
+        uncurried: true,
+      }),
+    }
+  | (
+      list{"Js", "Internal", "meth"} | list{"Js_internalOO", "meth"},
+      list{
+        {
+          dependencies: argsDependencies,
+          struct_: Variant({payloads: list{({label: "Arity_1"}, _, struct_)}}),
+        },
+        ret,
+      },
+    ) => {
+      dependencies: \"@"(argsDependencies, ret.dependencies),
+      struct_: Function({
+        argTypes: list{{aName: "", aType: struct_}},
+        componentName: None,
+        retType: ret.struct_,
+        structVars: list{},
+        uncurried: true,
+      }),
+    }
+  | (
+      list{"Js", "Internal", "meth"} | list{"Js_internalOO", "meth"},
+      list{
+        {dependencies: argsDependencies, struct_: Variant({payloads: list{(_, _, Tuple(ts))}})},
+        ret,
+      },
+    ) => {
+      dependencies: \"@"(argsDependencies, ret.dependencies),
+      struct_: Function({
+        argTypes: ts->List.map(struct_ => {aName: "", aType: struct_}),
+        componentName: None,
+        retType: ret.struct_,
+        structVars: list{},
+        uncurried: true,
+      }),
+    }
+  | (list{"Js", "t"}, _) =>
+    fn dependencies =
+      fieldsTranslations->List.map(((_, {dependencies})) => dependencies)->List.concat
+    fn rec checkMutableField = (~acc=list{}, fields) =>
+      switch fields {
+      | list{(previousName, {struct_: _}), (name, {struct_}), ...rest}
+        if Runtime.checkMutableObjectField(~previousName, ~name) =>
+        /* The field was annotated "@set" */
+        rest->checkMutableField(~acc=list{(name, struct_, Mutable), ...acc})
+      | list{(name, {struct_}), ...rest} =>
+        rest->checkMutableField(~acc=list{(name, struct_, Immutable), ...acc})
+      | list{} => acc->List.rev
+      }
+    fn fields =
+      fieldsTranslations
+      ->checkMutableField
+      ->List.map(((name, t, mutable_)) => {
+        fn (optional, struct_) = switch t {
+        | Option(t) => (Optional, t)
+        | _ => (Mandatory, t)
+        }
+        fn name = name->Runtime.mangleObjectField
+        {mutable_: mutable_, nameJS: name, nameRE: name, optional: optional, struct_: struct_}
+      })
+    fn struct_ = Object(closedFlag, fields)
+    {dependencies: dependencies, struct_: struct_}
+
+  | _ => defaultCase()
+  }
+}
+
+struct processVariant { {
+  noPayloads: list<string>,
+  payloads: list<(string, Types.struct_expr)>,
+  unknowns: list<string>,
+}
+
+fn processVariant = rowFields => {
+  fn rec loop = (~noPayloads, ~payloads, ~unknowns, fields) =>
+    switch fields {
+    | list{
+        (
+          label,
+          Types.Rpresent(/* no payload */ None)
+          | Reither(/* constant constructor */ true, _, _, _),
+        ),
+        ...otherFields,
+      } =>
+      otherFields->loop(~noPayloads=list{label, ...noPayloads}, ~payloads, ~unknowns)
+    | list{(label, Rpresent(Some(payload))), ...otherFields} =>
+      otherFields->loop(~noPayloads, ~payloads=list{(label, payload), ...payloads}, ~unknowns)
+    | list{(label, Rabsent | Reither(false, _, _, _)), ...otherFields} =>
+      otherFields->loop(~noPayloads, ~payloads, ~unknowns=list{label, ...unknowns})
+    | list{} => {
+        noPayloads: noPayloads->List.rev,
+        payloads: payloads->List.rev,
+        unknowns: unknowns->List.rev,
+      }
+    }
+  rowFields->loop(~noPayloads=list{}, ~payloads=list{}, ~unknowns=list{})
+}
+
+fn rec translateArrowType = (
+  ~config,
+  ~structVarsGen,
+  ~noFunctionReturnDependencies=false,
+  ~structEnv,
+  ~revArgDeps,
+  ~revArgs,
+  structExpr: Types.struct_expr,
+) =>
+  switch structExpr.desc {
+  | Tlink(t) =>
+    translateArrowType(
+      ~config,
+      ~structVarsGen,
+      ~noFunctionReturnDependencies,
+      ~structEnv,
+      ~revArgDeps,
+      ~revArgs,
+      t,
+    )
+  | Tarrow(Nolabel, structExpr1, structExpr2, _) =>
+    fn {dependencies, struct_} =
+      structExpr1->translateTypeExprFromTypes_(~config, ~structVarsGen, ~structEnv, _)
+    fn nextRevDeps = List.rev_append(dependencies, revArgDeps)
+    structExpr2->translateArrowType(
+      ~config,
+      ~structVarsGen,
+      ~noFunctionReturnDependencies,
+      ~structEnv,
+      ~revArgDeps=nextRevDeps,
+      ~revArgs=list{(Nolabel, struct_), ...revArgs},
+    )
+  | Tarrow((Labelled(lbl) | Optional(lbl)) as label, structExpr1, structExpr2, _) =>
+    switch structExpr1->removeOption(~label) {
+    | None =>
+      fn {dependencies, struct_: struct1} =
+        structExpr1->translateTypeExprFromTypes_(~config, ~structVarsGen, ~structEnv)
+      fn nextRevDeps = List.rev_append(dependencies, revArgDeps)
+      structExpr2->translateArrowType(
+        ~config,
+        ~structVarsGen,
+        ~noFunctionReturnDependencies,
+        ~structEnv,
+        ~revArgDeps=nextRevDeps,
+        ~revArgs=list{(Label(lbl->Runtime.mangleObjectField), struct1), ...revArgs},
+      )
+    | Some((lbl, t1)) =>
+      fn {dependencies, struct_: struct1} =
+        t1->translateTypeExprFromTypes_(~config, ~structVarsGen, ~structEnv)
+      fn nextRevDeps = List.rev_append(dependencies, revArgDeps)
+      structExpr2->translateArrowType(
+        ~config,
+        ~structVarsGen,
+        ~noFunctionReturnDependencies,
+        ~structEnv,
+        ~revArgDeps=nextRevDeps,
+        ~revArgs=list{(OptLabel(lbl->Runtime.mangleObjectField), struct1), ...revArgs},
+      )
+    }
+  | _ =>
+    fn {dependencies, struct_: retType} =
+      structExpr->translateTypeExprFromTypes_(~config, ~structVarsGen, ~structEnv)
+    fn allDeps = List.rev_append(revArgDeps, noFunctionReturnDependencies ? list{} : dependencies)
+
+    fn labeledConvertableTypes = revArgs->List.rev
+    fn argTypes = labeledConvertableTypes->NamedArgs.group
+
+    fn functionType = Function({
+      argTypes: argTypes,
+      componentName: None,
+      retType: retType,
+      structVars: list{},
+      uncurried: false,
+    })
+
+    {dependencies: allDeps, struct_: functionType}
+  }
+and translateTypeExprFromTypes_ = (
+  ~config,
+  ~structVarsGen,
+  ~noFunctionReturnDependencies=false,
+  ~structEnv,
+  structExpr: Types.struct_expr,
+) =>
+  switch structExpr.desc {
+  | Tvar(None) =>
+    fn structName = GenIdent.jsTypeNameForAnonymousTypeID(~structVarsGen, structExpr.id)
+    {dependencies: list{}, struct_: TypeVar(structName)}
+
+  | Tvar(Some(s)) => {dependencies: list{}, struct_: TypeVar(s)}
+
+  | Tconstr(Pdot(Pident({name: "Js"}), "t", _) as path, list{{desc: Tobject(tObj, _)}}, _) =>
+    fn rec getFieldTypes = (texp: Types.struct_expr) =>
+      switch texp.desc {
+      | Tfield(name, _, t1, t2) =>
+        fn (closedFlafg, fields) = t2->getFieldTypes
+        (
+          closedFlafg,
+          list{
+            (
+              name,
+              name->Runtime.isMutableObjectField
+                ? {dependencies: list{}, struct_: ident("")}
+                : t1->translateTypeExprFromTypes_(~config, ~structVarsGen, ~structEnv),
+            ),
+            ...fields,
+          },
+        )
+      | Tlink(te) => te->getFieldTypes
+      | Tvar(None) => (Open, list{})
+      | _ => (Closed, list{})
+      }
+    fn (closedFlag, fieldsTranslations) = tObj->getFieldTypes
+    translateConstr(
+      ~config,
+      ~fieldsTranslations,
+      ~closedFlag,
+      ~paramsTranslation=list{},
+      ~path,
+      ~structEnv,
+    )
+
+  | Tconstr(path, list{{desc: Tlink(te)}}, r) =>
+    {...structExpr, desc: Types.Tconstr(path, list{te}, r)}->translateTypeExprFromTypes_(
+      ~config,
+      ~structVarsGen,
+      ~noFunctionReturnDependencies=false,
+      ~structEnv,
+    )
+
+  | Tconstr(path, structParams, _) =>
+    fn paramsTranslation =
+      structParams->translateTypeExprsFromTypes_(~config, ~structVarsGen, ~structEnv)
+    translateConstr(
+      ~config,
+      ~fieldsTranslations=list{},
+      ~closedFlag=Closed,
+      ~paramsTranslation,
+      ~path,
+      ~structEnv,
+    )
+
+  | Tpoly(t, list{}) =>
+    t->translateTypeExprFromTypes_(~config, ~structVarsGen, ~noFunctionReturnDependencies, ~structEnv)
+
+  | Tarrow(_) =>
+    structExpr->translateArrowType(
+      ~config,
+      ~structVarsGen,
+      ~noFunctionReturnDependencies,
+      ~structEnv,
+      ~revArgDeps=list{},
+      ~revArgs=list{},
+    )
+  | Ttuple(listExp) =>
+    fn innerTypesTranslation =
+      listExp->translateTypeExprsFromTypes_(~config, ~structVarsGen, ~structEnv)
+    fn innerTypes = innerTypesTranslation->List.map(({struct_}) => struct_)
+    fn innerTypesDeps =
+      innerTypesTranslation->List.map(({dependencies}) => dependencies)->List.concat
+
+    fn tupleType = Tuple(innerTypes)
+
+    {dependencies: innerTypesDeps, struct_: tupleType}
+
+  | Tlink(t) =>
+    t->translateTypeExprFromTypes_(~config, ~structVarsGen, ~noFunctionReturnDependencies, ~structEnv)
+
+  | Tvariant(rowDesc) =>
+    switch rowDesc.row_fields->processVariant {
+    | {noPayloads, payloads: list{}, unknowns: list{}} =>
+      fn noPayloads = noPayloads->List.map(label => {label: label, labelJS: StringLabel(label)})
+      fn struct_ = createVariant(~noPayloads, ~payloads=list{}, ~polymorphic=true)
+      {dependencies: list{}, struct_: struct_}
+
+    | {noPayloads: list{}, payloads: list{(_label, t)}, unknowns: list{}} =>
+      /* Handle ReScript's "Arity_" encoding in first argument of Js.Internal.fn(_,_) for uncurried functions.
+       Return the argument tuple. */
+      t->translateTypeExprFromTypes_(
+        ~config,
+        ~structVarsGen,
+        ~noFunctionReturnDependencies,
+        ~structEnv,
+      )
+
+    | {noPayloads, payloads, unknowns: list{}} =>
+      fn noPayloads = noPayloads->List.map(label => {label: label, labelJS: StringLabel(label)})
+      fn payloadTranslations =
+        payloads->List.map(((label, payload)) => (
+          label,
+          payload->translateTypeExprFromTypes_(~config, ~structVarsGen, ~structEnv),
+        ))
+      fn payloads = payloadTranslations->List.map(((label, translation)) => {
+        fn numArgs = 1
+        ({label: label, labelJS: StringLabel(label)}, numArgs, translation.struct_)
+      })
+      fn struct_ = createVariant(~noPayloads, ~payloads, ~polymorphic=true)
+      fn dependencies =
+        payloadTranslations->List.map(((_, {dependencies})) => dependencies)->List.concat
+      {dependencies: dependencies, struct_: struct_}
+
+    | {unknowns: list{_, ..._}} => {
+        dependencies: list{},
+        struct_: mixedOrUnknown(~config),
+      }
+    }
+
+  | Tpackage(path, ids, structs) =>
+    switch structEnv->TypeEnv.lookupModuleTypeSignature(~path) {
+    | Some((signature, structEnv)) =>
+      fn structEquationsTranslation =
+        List.combine(ids, structs)->List.map(((x, t)) => (
+          x,
+          t->translateTypeExprFromTypes_(~config, ~structVarsGen, ~structEnv),
+        ))
+      fn structEquations =
+        structEquationsTranslation->List.map(((x, translation)) => (x, translation.struct_))
+      fn dependenciesFromTypeEquations =
+        structEquationsTranslation
+        ->List.map(((_, translation)) => translation.dependencies)
+        ->List.flatten
+      fn structEnv1 = structEnv->TypeEnv.addTypeEquations(~structEquations)
+      fn (dependenciesFromRecordType, struct_) =
+        signature.sig_struct->signatureToModuleRuntimeRepresentation(
+          ~config,
+          ~structVarsGen,
+          ~structEnv=structEnv1,
+        )
+      {
+        dependencies: \"@"(dependenciesFromTypeEquations, dependenciesFromRecordType),
+        struct_: struct_,
+      }
+    | None => {dependencies: list{}, struct_: mixedOrUnknown(~config)}
+    }
+
+  | Tfield(_)
+  | Tnil
+  | Tobject(_)
+  | Tpoly(_)
+  | Tsubst(_)
+  | Tunivar(_) => {dependencies: list{}, struct_: mixedOrUnknown(~config)}
+  }
+and translateTypeExprsFromTypes_ = (~config, ~structVarsGen, ~structEnv, structExprs): list<
+  translation,
+> => structExprs->List.map(translateTypeExprFromTypes_(~config, ~structVarsGen, ~structEnv))
+and signatureToModuleRuntimeRepresentation = (~config, ~structVarsGen, ~structEnv, signature) => {
+  fn dependenciesAndFields = signature->List.map(signatureItem =>
+    switch signatureItem {
+    | Types.Sig_value(_id, {val_kind: Val_prim(_)}) => (list{}, list{})
+    | Types.Sig_value(id, {val_struct: structExpr}) =>
+      fn {dependencies, struct_} =
+        structExpr->translateTypeExprFromTypes_(
+          ~config,
+          ~structVarsGen,
+          ~noFunctionReturnDependencies=false,
+          ~structEnv,
+        )
+      fn field = {
+        mutable_: Immutable,
+        nameJS: id->Ident.name,
+        nameRE: id->Ident.name,
+        optional: Mandatory,
+        struct_: struct_,
+      }
+      (dependencies, list{field})
+
+    | Types.Sig_module(id, moduleDeclaration, _recStatus) =>
+      fn structEnv1 = switch structEnv->TypeEnv.getModule(~name=id->Ident.name) {
+      | Some(structEnv1) => structEnv1
+      | None => structEnv
+      }
+      fn (dependencies, struct_) = switch moduleDeclaration.md_struct {
+      | Mty_signature(signature) =>
+        signature->signatureToModuleRuntimeRepresentation(
+          ~config,
+          ~structVarsGen,
+          ~structEnv=structEnv1,
+        )
+      | Mty_ident(_)
+      | Mty_functor(_)
+      | Mty_alias(_) => (list{}, mixedOrUnknown(~config))
+      }
+      fn field = {
+        mutable_: Immutable,
+        nameJS: id->Ident.name,
+        nameRE: id->Ident.name,
+        optional: Mandatory,
+        struct_: struct_,
+      }
+      (dependencies, list{field})
+
+    | Types.Sig_struct(_)
+    | Types.Sig_structxt(_)
+    | Types.Sig_modstruct(_)
+    | Types.Sig_class(_)
+    | Types.Sig_class_struct(_) => (list{}, list{})
+    }
+  )
+  fn (dependencies, fields) = {
+    fn (dl, fl) = dependenciesAndFields->List.split
+    (dl->List.concat, fl->List.concat)
+  }
+  (dependencies, config.modulesAsObjects ? Object(Closed, fields) : Record(fields))
+}
+
+fn translateTypeExprFromTypes = (~config, ~noFunctionReturnDependencies=?, ~structEnv, structExpr) => {
+  fn structVarsGen = GenIdent.createTypeVarsGen()
+  fn translation =
+    structExpr->translateTypeExprFromTypes_(
+      ~config,
+      ~structVarsGen,
+      ~noFunctionReturnDependencies?,
+      ~structEnv,
+    )
+
+  if Debug.dependencies.contents {
+    translation.dependencies->List.iter(dep => Log_.item("Dependency: %s\n", dep->depToString))
+  }
+  translation
+}
+
+fn translateTypeExprsFromTypes = (~config, ~structEnv, structExprs) => {
+  fn structVarsGen = GenIdent.createTypeVarsGen()
+  fn translations = structExprs->translateTypeExprsFromTypes_(~config, ~structVarsGen, ~structEnv)
+
+  if Debug.dependencies.contents {
+    translations->List.iter(translation =>
+      translation.dependencies->List.iter(dep =>
+        Log_.item("Dependency: %s\n", dep->depToString)
+      )
+    )
+  }
+  translations
+}
+

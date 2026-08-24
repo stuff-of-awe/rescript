@@ -1,0 +1,13 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module ident;
+
+fn x = a
+
+fn c = Configuration.config
+
+fn x = @attr identifier
+
+fn x = @attributeVeryLong @attributeVeryLong @attributeVeryLong @attributeVeryLong identifier
+

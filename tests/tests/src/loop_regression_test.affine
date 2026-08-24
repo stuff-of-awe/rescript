@@ -1,0 +1,29 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module loop_regression_test;
+
+open Mocha
+open Test_utils
+
+fn f = () => {
+  fn v = ref(0)
+  fn acc = ref(0)
+
+  fn rec loop = (n): int =>
+    if v.contents > n {
+      acc.contents
+    } else {
+      acc := acc.contents + v.contents
+      incr(v)
+      loop(n)
+    }
+  loop(10)
+}
+
+describe(__MODULE__, () => {
+  test("sum", () => {
+    eq(__LOC__, 55, f())
+  })
+})
+

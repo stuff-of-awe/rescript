@@ -1,0 +1,18 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Webapi__Dom__ProgressEvent;
+
+struct t { Dom.progressEvent
+
+include Webapi__Dom__Event.Impl({
+  struct t { t
+})
+
+@new external make: string => t = "ProgressEvent"
+@new external makeWithOptions: (string, {..}) => t = "ProgressEvent"
+
+@get external lengthComputable: t => bool = ""
+@get external loaded: t => int = ""
+@get external total: t => int = ""
+

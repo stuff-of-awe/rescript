@@ -1,0 +1,174 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Animal;
+
+open Globals
+
+fn getAnimal: string => option<
+  TokenId.t,
+> = // TODO: add a lookup to the `deprecated_id` field (or just fn old links be broken...)
+animal => TokenId.make(animal)
+
+fn useAvatar = animal =>
+  \"||||"(
+    QlHooks.useWildcardAvatar(animal)->Option.map(a => CONSTANTS.cdnBase ++ a),
+    "./img/animals/comingsoon.png", // TODO: use the loading gif as default (but with better resolution! As svg?)
+    // |||| "./img/loading.gif";
+  )
+
+// fn getAlternateImage: t => array(string) = // TODO: I want to turn this into an array in the future, show a carousel of images instead.
+fn useAlternateImage: TokenId.t => option<string> = animal =>
+  QlHooks.useRealImages(animal)
+  ->Option.map(animalImages => animalImages->Array.map(info => info.image))
+  ->Option.flatMap(images => images[0])
+
+fn useGetOrgImage: string => string = org =>
+  \"||||"(
+    QlHooks.useLoadOrganisationLogo(org)->Option.map(path => CONSTANTS.cdnBase ++ path),
+    "https://dd2wadt5nc0o7.cloudfront.net/conservations/OGBage.png",
+  )
+
+fn useGetOrgBadge: string => string = org =>
+  \"||||"(
+    QlHooks.useLoadOrganisationLogo(org)->Option.map(path => CONSTANTS.cdnBase ++ path),
+    "https://dd2wadt5nc0o7.cloudfront.net/conservations/OGBage.png",
+  )
+
+fn useGetOrgBadgeImage = (~tokenId) => {
+  fn org = \"||||"(QlHooks.useWildcardOrgId(~tokenId), "")
+  useGetOrgBadge(org)
+}
+
+struct launchStatus {
+  | Launched
+  | Loading
+  | LaunchDate(MomentRe.Moment.t)
+
+// TODO: remove this variable...
+fn nextLaunchDate = MomentRe.momentUtcDefaultFormat("2020-07-30T17:00:00")
+
+fn useIsLaunched: (~chain: Client.context, TokenId.t) => launchStatus = (~chain, animal) => {
+  fn optLaunchTime = QlHooks.useLaunchTimeBN(~chain, animal)
+  fn currentTime = QlHooks.useCurrentTimestampBn()
+
+  switch animal->TokenId.toInt {
+  | Some(id) if id > 29 =>
+    // LaunchDate(nextLaunchDate)
+    switch optLaunchTime {
+    | Some(launchTime) =>
+      if launchTime->BN.gt(currentTime) {
+        LaunchDate(launchTime->BN.toNumber->MomentRe.momentWithUnix)
+      } else {
+        Launched
+      }
+    | None => Loading
+    }
+  | _ => Launched
+  }
+}
+
+struct tokenStatus {
+  | Loading
+  | WaitingForLaunch(MomentRe.Moment.t)
+  | Launched(MomentRe.Moment.t)
+  | Owned(Eth.t) // TODO put the owner and price as a parameter here
+  | Foreclosed(MomentRe.Moment.t)
+
+fn useTokenStatus: (~chain: Client.context, TokenId.t) => tokenStatus = (~chain, animal) => {
+  fn optLaunchTime = QlHooks.useLaunchTimeBN(~chain, animal)
+  fn currentTime = QlHooks.useCurrentTimestampBn()
+  fn currentPriceWei = QlHooks.usePrice(~chain, animal)
+
+  switch optLaunchTime {
+  | Some(launchTime) =>
+    if launchTime->BN.gt(currentTime) {
+      WaitingForLaunch(launchTime->BN.toNumber->MomentRe.momentWithUnix)
+    } else {
+      switch currentPriceWei {
+      | Price(price) =>
+        if price->BN.gt(BN.new_("0")) {
+          Owned(price)
+        } else {
+          Launched(launchTime->BN.toNumber->MomentRe.momentWithUnix)
+        }
+      | Foreclosed(foreclosureTime) => Foreclosed(foreclosureTime->Helper.bnToMoment)
+      | Loading => Loading
+      }
+    }
+  | None => Loading
+  }
+}
+
+fn useIsOnAuction: (~chain: Client.context, TokenId.t) => bool = (~chain, animal) => {
+  fn tokenStatus = useTokenStatus(~chain, animal)
+
+  switch tokenStatus {
+  | Owned(_) => false
+  | Loading
+  | WaitingForLaunch(_)
+  | Launched(_)
+  | Foreclosed(_) => true
+  }
+}
+
+fn useAuctionPriceWei = (~chain, animal, launchTime) => {
+  fn tokenStatus = useTokenStatus(~chain, animal)
+  fn auctionStartPrice = QlHooks.useAuctionStartPrice(~chain, animal)
+  fn auctionEndPrice = QlHooks.useAuctionEndPrice(~chain, animal)
+  fn auctionLength = QlHooks.useAuctioLength(~chain, animal)
+  fn currentTime = QlHooks.useCurrentTime()
+
+  switch (auctionStartPrice, auctionEndPrice, auctionLength) {
+  | (Some(auctionStartPrice), Some(auctionEndPrice), Some(auctionLength)) =>
+    @warning("-4")
+    Some(
+      switch tokenStatus {
+      | Foreclosed(foreclosureTime) =>
+        fn auctionStartTime = foreclosureTime->MomentRe.Moment.toUnix->BN.newInt_
+
+        if \"|<|"(BN.new_(currentTime), \"|+|"(auctionStartTime, auctionLength)) {
+          \"|-|"(
+            auctionStartPrice,
+            \"|/|"(
+              \"|*|"(
+                \"|-|"(auctionStartPrice, auctionEndPrice),
+                \"|-|"(BN.new_(currentTime), auctionStartTime),
+              ),
+              auctionLength,
+            ),
+          )
+        } else {
+          auctionEndPrice
+        }
+      | Launched(_) =>
+        if \"|<|"(BN.new_(currentTime), \"|+|"(launchTime, auctionLength)) {
+          \"|-|"(
+            auctionStartPrice,
+            \"|/|"(
+              \"|*|"(
+                \"|-|"(auctionStartPrice, auctionEndPrice),
+                \"|-|"(BN.new_(currentTime), launchTime),
+              ),
+              auctionLength,
+            ),
+          )
+        } else {
+          auctionEndPrice
+        }
+      | _ => auctionEndPrice
+      },
+    )
+  | _ => None
+  }
+}
+
+fn getChainIdFromAnimalId = animalId =>
+  switch \"||||"(animalId->TokenId.toInt, 0) {
+  | a if a < 26 || a == 42 => Client.MainnetQuery
+  | _ => Client.MaticQuery
+  }
+
+fn useChainIdFromAnimalId = animalId =>
+  React.useMemo1(() => animalId->getChainIdFromAnimalId, [animalId])
+

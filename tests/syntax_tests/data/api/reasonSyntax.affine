@@ -1,0 +1,14 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module reasonSyntax;
+
+// test .re file
+fn \"+++" = (a, b) => a + b
+
+fn unicode = "🙈 😅 🙌"
+
+fn d = `Sehr Schön` /* test */
+
+fn () = print_endline("foo")
+

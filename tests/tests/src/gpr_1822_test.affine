@@ -1,0 +1,24 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module gpr_1822_test;
+
+open Mocha
+open Test_utils
+
+struct shape {
+  | Circle(int)
+  | Rectangle(int, int)
+
+describe(__MODULE__, () => {
+  test("gpr_1822_test", () => {
+    fn myShape = Circle(10)
+    fn area = switch myShape {
+    | Circle(r) => float_of_int(r * r) *. 3.14
+    | Rectangle(w, h) => float_of_int(w * h)
+    }
+
+    eq(__LOC__, area, 314.)
+  })
+})
+

@@ -1,0 +1,16 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module CompletableComponent;
+
+struct status { On | Off
+
+@@jsxConfig({version: 4})
+
+@react.component
+fn make = (~status: status, ~name: string) => {
+  ignore(status)
+  ignore(name)
+  React.null
+}
+

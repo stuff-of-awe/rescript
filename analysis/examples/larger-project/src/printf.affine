@@ -1,0 +1,13 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module printf;
+
+fn printf = _ => assert false
+
+fn fprintf = _ => assert false
+
+fn sprintf = _ => assert false
+
+fn eprintf = _ => assert false
+

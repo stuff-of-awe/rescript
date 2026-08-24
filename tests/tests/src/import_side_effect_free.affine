@@ -1,0 +1,7 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module import_side_effect_free;
+
+fn a = await Js.import(Side_effect_free.a)
+

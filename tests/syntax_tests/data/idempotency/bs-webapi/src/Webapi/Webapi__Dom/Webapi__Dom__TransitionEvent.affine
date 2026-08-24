@@ -1,0 +1,18 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Webapi__Dom__TransitionEvent;
+
+struct t { Dom.transitionEvent
+
+include Webapi__Dom__Event.Impl({
+  struct t { t
+})
+
+@new external make: string => t = "TransitionEvent"
+@new external makeWithOptions: (string, {..}) => t = "TransitionEvent"
+
+@get external propertyName: t => string = ""
+@get external elapsedTime: t => float = ""
+@get external pseudoElement: t => string /* enum-ish */ = ""
+

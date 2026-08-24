@@ -1,0 +1,21 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module UsersHome__Community;
+
+struct t { {
+  id: string,
+  name: string,
+}
+
+fn name = t => t.name
+fn id = t => t.id
+
+fn decode = json => {
+  open Json.Decode
+  {
+    id: json->field("id", string),
+    name: json->field("name", string),
+  }
+}
+

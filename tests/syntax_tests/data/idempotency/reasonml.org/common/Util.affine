@@ -1,0 +1,44 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Util;
+
+module ReactStuff = {
+  fn s = ReasonReact.string
+  fn ate = ReasonReact.array
+
+  module Unsafe = {
+    external elementAsString: React.element => string = "%identity"
+  }
+  module Style = ReactDOMRe.Style
+}
+
+module String = {
+  fn camelCase: string => string = %raw(
+    str =>
+      "{
+     return str.replace(/-([a-z])/g, function (g) { return g[1].toUpperCase(); });
+    }"
+  )
+
+  fn capitalize: string => string = %raw(
+    str =>
+      "{
+      return str && str.charAt(0).toUpperCase() + str.substring(1);
+    }"
+  )
+}
+
+module Url = {
+  fn isAbsolute: string => bool = %raw(`
+    function(str) {
+      var r = new RegExp('^(?:[a-z]+:)?//', 'i');
+      if (r.test(str))
+      {
+        return true
+      }
+      return false;
+    }
+  `)
+}
+

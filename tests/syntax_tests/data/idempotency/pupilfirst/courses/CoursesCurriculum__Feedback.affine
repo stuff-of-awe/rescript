@@ -1,0 +1,29 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module CoursesCurriculum__Feedback;
+
+struct id { string
+
+struct t { {
+  id: id,
+  coachId: string,
+  submissionId: string,
+  feedback: string,
+}
+
+fn id = t => t.id
+fn coachId = t => t.coachId
+fn submissionId = t => t.submissionId
+fn feedback = t => t.feedback
+
+fn decode = json => {
+  open Json.Decode
+  {
+    id: json->field("id", string),
+    coachId: json->field("coachId", string),
+    submissionId: json->field("submissionId", string),
+    feedback: json->field("feedback", string),
+  }
+}
+

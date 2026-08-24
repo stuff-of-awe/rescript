@@ -1,0 +1,18 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module constructor;
+
+fn x = Red
+
+fn y = Colors.Blue
+
+// sugar for Rgb(())
+fn z = Rgb()
+
+fn v = Vertex(1., 2., 3., 4.)
+
+fn colour = Shades.Colors.White
+
+fn u = ()
+

@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module gpr_3695_test;
+
+module React = {
+  struct element
+  struct component<'props> = 'props => element
+}
+
+module Test = {
+  @module @react.component
+  external make: (~className: string=?) => React.element = "Foo"
+}
+
+fn test = (~className) => Test.make({className})
+

@@ -1,0 +1,12 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module standaloneAttribute;
+
+@@standaloneAttribute
+
+@@standaloneAttribute("with payload")
+
+@@standaloneAttribute(x => x + 1)
+
+

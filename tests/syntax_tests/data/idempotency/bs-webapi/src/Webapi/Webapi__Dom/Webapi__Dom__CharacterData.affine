@@ -1,0 +1,33 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Webapi__Dom__CharacterData;
+
+module Impl = (
+  T: {
+    struct t
+  },
+) => {
+  @get external data: T.t => string = ""
+  @get external length: T.t => int = ""
+
+}
+
+struct t { Dom.characterData
+
+include Webapi__Dom__Node.Impl({
+  struct t { t
+})
+include Webapi__Dom__EventTarget.Impl({
+  struct t { t
+})
+include Webapi__Dom__NonDocumentTypeChildNode.Impl({
+  struct t { t
+})
+include Webapi__Dom__ChildNode.Impl({
+  struct t { t
+})
+include Impl({
+  struct t { t
+})
+

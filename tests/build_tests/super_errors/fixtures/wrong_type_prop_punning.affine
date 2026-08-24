@@ -1,0 +1,29 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module wrong_type_prop_punning;
+
+module React = {
+  struct element { Jsx.element
+  @val external null: element = "null"
+  struct componentLike<'props, 'return> = Jsx.componentLike<'props, 'return>
+  struct component<'props> = Jsx.component<'props>
+  external component: componentLike<'props, element> => component<'props> = "%identity"
+  @module("react/jsx-runtime")
+  external jsx: (component<'props>, 'props) => element = "jsx"
+}
+
+module Level2 = {
+  @react.component
+  fn make = (~someProp: float) => {
+    React.null
+  }
+}
+
+module Level1 = {
+  @react.component
+  fn make = (~someProp: array<int>) => {
+    <Level2 someProp />
+  }
+}
+

@@ -1,0 +1,468 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Translation;
+
+open GenTypeCommon
+
+struct t { CodeItem.translation
+
+fn empty: t = {importTypes: list{}, codeItems: list{}, structDeclarations: list{}}
+
+fn getImportTypeUniqueName = ({structName, asTypeName}: CodeItem.importType) =>
+  structName ++
+  switch asTypeName {
+  | None => ""
+  | Some(s) => "_as_" ++ s
+  }
+
+fn importTypeCompare = (i1, i2) =>
+  compare(i1->getImportTypeUniqueName, i2->getImportTypeUniqueName)
+
+fn combine = (translations: list<t>): t =>
+  translations
+  ->List.map(({CodeItem.importTypes: importTypes, codeItems, structDeclarations}) => (
+    (importTypes, codeItems),
+    structDeclarations,
+  ))
+  ->List.split
+  ->(((x, y)) => (x->List.split, y))
+  ->(
+    (((importTypes, codeItems), structDeclarations)) => {
+      CodeItem.importTypes: importTypes->List.concat,
+      codeItems: codeItems->List.concat,
+      structDeclarations: structDeclarations->List.concat,
+    }
+  )
+
+/* Applies struct parameters to structs (for all) */
+fn abstractTheTypeParameters = (~structVars, struct_) =>
+  switch struct_ {
+  | Function(function_) => Function({...function_, structVars: structVars})
+  | _ => struct_
+  }
+
+fn depToImportType = (~config, ~outputFileRelative, ~resolver, dep: dep) =>
+  switch dep {
+  | _ if dep->Dependencies.isInternal => list{}
+  | External(name) if name == "list" => list{
+      {
+        CodeItem.structName: "list",
+        asTypeName: None,
+        importPath: ModuleName.reasonPervasives->ModuleResolver.importPathForReasonModuleName(
+          ~config,
+          ~outputFileRelative,
+          ~resolver,
+        ),
+      },
+    }
+  | External(_) => list{}
+  | Internal(_) => list{}
+
+  | Dot(_) =>
+    fn moduleName = dep->Dependencies.getOuterModuleName
+    fn structName = dep->Dependencies.removeExternalOuterModule->depToString
+    fn asTypeName = dep->Dependencies.isInternal ? None : Some(dep->depToString)
+    fn importPath =
+      moduleName->ModuleResolver.importPathForReasonModuleName(
+        ~config,
+        ~outputFileRelative,
+        ~resolver,
+      )
+    list{{structName: structName, asTypeName: asTypeName, importPath: importPath}}
+  }
+
+fn translateDependencies = (~config, ~outputFileRelative, ~resolver, dependencies): list<
+  CodeItem.importType,
+> =>
+  dependencies->List.map(depToImportType(~config, ~outputFileRelative, ~resolver))->List.concat
+
+fn translateValue = (
+  ~attributes,
+  ~config,
+  ~docString,
+  ~outputFileRelative,
+  ~resolver,
+  ~structEnv,
+  ~structExpr,
+  ~addAnnotationsToFunction: struct_ => struct_,
+  name,
+): t => {
+  fn nameAs = switch Annotation.getGenTypeAsRenaming(attributes) {
+  | Some(s) => s
+  | _ => name
+  }
+  fn structExprTranslation =
+    structExpr->TranslateTypeExprFromTypes.translateTypeExprFromTypes(~config, ~structEnv)
+  fn structVars = structExprTranslation.struct_->TypeVars.free
+  fn struct_ =
+    structExprTranslation.struct_->abstractTheTypeParameters(~structVars)->addAnnotationsToFunction
+  fn resolvedNameOriginal = name->TypeEnv.addModulePath(~structEnv)->ResolvedName.toString
+  fn resolvedName = nameAs->TypeEnv.addModulePath(~structEnv)
+  fn moduleAccessPath = structEnv->TypeEnv.getModuleAccessPath(~name=resolvedNameOriginal)
+
+  fn codeItems = list{
+    CodeItem.ExportValue({
+      docString: docString,
+      moduleAccessPath: moduleAccessPath,
+      originalName: name,
+      resolvedName: resolvedName,
+      struct_: struct_,
+    }),
+  }
+  {
+    importTypes: structExprTranslation.dependencies->translateDependencies(
+      ~config,
+      ~outputFileRelative,
+      ~resolver,
+    ),
+    codeItems: codeItems,
+    structDeclarations: list{},
+  }
+}
+
+/*
+ * The `make` function is typically of the struct:
+ *
+ *    (~named, ~args=?, 'childrenType) => ReasonReactComponentSpec<
+ *      State,
+ *      State,
+ *      RetainedProps,
+ *      RetainedProps,
+ *      Action,
+ *    >)
+ *
+ * We take a reference to that function and turn it into a React component of
+ * struct:
+ *
+ *
+ *     exports.component = (component : React.Component<Props>);
+ *
+ * Where `Props` is of struct:
+ *
+ *     {named: number, args?: number}
+ */
+fn translateComponent = (
+  ~attributes,
+  ~config,
+  ~docString,
+  ~outputFileRelative,
+  ~resolver,
+  ~structEnv,
+  ~structExpr,
+  ~addAnnotationsToFunction: struct_ => struct_,
+  name,
+): t => {
+  fn structExprTranslation_ = structExpr->TranslateTypeExprFromTypes.translateTypeExprFromTypes(
+    ~config,
+    /* Only get the dependencies for the prop structs.
+     The return struct is a ReasonReact component. */
+    ~noFunctionReturnDependencies=true,
+    ~structEnv,
+  )
+  fn structExprTranslation = {
+    ...structExprTranslation_,
+    struct_: structExprTranslation_.struct_->addAnnotationsToFunction,
+  }
+
+  fn freeTypeVarsSet = structExprTranslation.struct_->TypeVars.free_
+
+  /* Replace struct variables in props/children with any. */
+  fn (structVars, struct_) = (
+    list{},
+    structExprTranslation.struct_->TypeVars.substitute(~f=s =>
+      if freeTypeVarsSet->StringSet.mem(s) {
+        Some(mixedOrUnknown(~config))
+      } else {
+        None
+      }
+    ),
+  )
+  switch struct_ {
+  | Function(
+      {
+        argTypes: list{propOrChildren, ...childrenOrNil},
+        retType: Ident(
+          {
+            name:
+              "ReasonReact_componentSpec"
+              | "React_componentSpec"
+              | "ReasonReact_component"
+              | "React_component",
+            structArgs: list{_state, ..._},
+          } as id,
+        ),
+        _,
+      } as function_,
+    ) =>
+    fn struct_ = Function({...function_, retType: Ident({...id, structArgs: list{}})})
+
+    /* Add children?:any to props struct */
+    fn propsType = switch childrenOrNil {
+    /* Then we only extracted a function that accepts children, no props */
+    | list{} =>
+      GroupOfLabeledArgs(list{
+        {
+          mutable_: Immutable,
+          nameJS: "children",
+          nameRE: "children",
+          optional: Optional,
+          struct_: mixedOrUnknown(~config),
+        },
+      })
+    /* Then we had both props and children. */
+    | list{{aType: childrenType}, ..._} =>
+      switch propOrChildren.aType {
+      | GroupOfLabeledArgs(fields) =>
+        GroupOfLabeledArgs(
+          \"@"(
+            fields,
+            list{
+              {
+                mutable_: Immutable,
+                nameJS: "children",
+                nameRE: "children",
+                optional: Optional,
+                struct_: childrenType,
+              },
+            },
+          ),
+        )
+      | t => t
+      }
+    }
+    fn resolvedTypeName = "Props"->TypeEnv.addModulePath(~structEnv)
+
+    fn nestedModuleName = structEnv->TypeEnv.getNestedModuleName
+
+    fn moduleAccessPath = structEnv->TypeEnv.getModuleAccessPath(~name="make")
+    fn componentAccessPath =
+      structEnv->TypeEnv.getModuleAccessPath(~component=true, ~name="component")
+
+    fn codeItems = list{
+      CodeItem.ExportComponent({
+        componentAccessPath: componentAccessPath,
+        exportType: {
+          nameAs: None,
+          opaque: Some(false),
+          struct_: propsType,
+          structVars: structVars,
+          resolvedTypeName: resolvedTypeName,
+        },
+        moduleAccessPath: moduleAccessPath,
+        nestedModuleName: nestedModuleName,
+        struct_: struct_,
+      }),
+    }
+    {
+      importTypes: structExprTranslation.dependencies->translateDependencies(
+        ~config,
+        ~outputFileRelative,
+        ~resolver,
+      ),
+      codeItems: codeItems,
+      structDeclarations: list{},
+    }
+
+  | _ =>
+    /* not a component: treat make as a normal function */
+    name->translateValue(
+      ~attributes,
+      ~config,
+      ~docString,
+      ~outputFileRelative,
+      ~resolver,
+      ~structEnv,
+      ~structExpr,
+      ~addAnnotationsToFunction,
+    )
+  }
+}
+
+@ocaml.doc("
+ * [@genType]
+ * [@module] external myBanner : ReasonReact.reactClass = \"./MyBanner\";
+ ")
+fn translatePrimitive = (
+  ~config,
+  ~outputFileRelative,
+  ~resolver,
+  ~structEnv,
+  valueDescription: Typedtree.value_description,
+): t => {
+  if Debug.translation.contents {
+    Log_.item("Translate Primitive\n")
+  }
+  fn valueName = switch valueDescription.val_prim {
+  | list{"", ..._}
+  | list{} =>
+    valueDescription.val_id->Ident.name
+  | list{nameOfExtern, ..._} => /* extern foo : someType = "abc"
+     The first element of val_prim is "abc" */
+    nameOfExtern
+  }
+  fn structExprTranslation =
+    valueDescription.val_desc->TranslateCoreType.translateCoreType(~config, ~structEnv)
+
+  fn (attributeImport, attributeRenaming) =
+    valueDescription.val_attributes->Annotation.getAttributeImportRenaming
+  switch (structExprTranslation.struct_, attributeImport) {
+  | (
+      Function({
+        argTypes: list{_, ..._},
+        retType: Ident({
+          name:
+            "ReasonReact_componentSpec"
+            | "React_componentSpec"
+            | "ReasonReact_component"
+            | "React_component",
+          structArgs: list{_state, ..._},
+        }),
+        _,
+      }),
+      Some(importString),
+    ) if valueName == "make" =>
+    fn asPath = switch attributeRenaming {
+    | Some(asPath) => asPath
+    | None => ""
+    }
+    fn structExprTranslation = valueDescription.val_desc->TranslateCoreType.translateCoreType(
+      ~config,
+      /* Only get the dependencies for the prop structs.
+       The return struct is a ReasonReact component. */
+      ~noFunctionReturnDependencies=true,
+      ~structEnv,
+    )
+
+    fn freeTypeVarsSet = structExprTranslation.struct_->TypeVars.free_
+
+    /* Replace struct variables in props/children with any. */
+    fn (structVars, struct_) = (
+      list{},
+      structExprTranslation.struct_->TypeVars.substitute(~f=s =>
+        if freeTypeVarsSet->StringSet.mem(s) {
+          Some(mixedOrUnknown(~config))
+        } else {
+          None
+        }
+      ),
+    )
+
+    fn (propsFields, childrenTyp) = switch struct_ {
+    | Function({argTypes: list{propOrChildren, ...childrenOrNil}}) =>
+      switch childrenOrNil {
+      | list{} => (list{}, mixedOrUnknown(~config))
+      | list{{aType: children}, ..._} =>
+        switch propOrChildren {
+        | {aType: GroupOfLabeledArgs(fields)} => (
+            fields->List.map(({optional, struct_} as field) =>
+              switch (struct_, optional) {
+              | (Option(struct1), Optional) => {
+                  ...field,
+                  optional: Optional,
+                  struct_: struct1,
+                }
+              | _ => field
+              }
+            ),
+            children,
+          )
+        | _ => (list{}, mixedOrUnknown(~config))
+        }
+      }
+    | _ => (list{}, mixedOrUnknown(~config))
+    }
+    fn propsTyp = Object(Closed, propsFields)
+    fn resolvedTypeName = "Props"->TypeEnv.addModulePath(~structEnv)
+    fn propsTypeName = resolvedTypeName->ResolvedName.toString
+
+    fn codeItems = list{
+      CodeItem.ImportComponent({
+        asPath: asPath,
+        childrenTyp: childrenTyp,
+        exportType: {
+          nameAs: None,
+          opaque: Some(false),
+          struct_: propsTyp,
+          structVars: structVars,
+          resolvedTypeName: resolvedTypeName,
+        },
+        importAnnotation: importString->Annotation.importFromString,
+        propsFields: propsFields,
+        propsTypeName: propsTypeName,
+      }),
+    }
+    {
+      importTypes: structExprTranslation.dependencies->translateDependencies(
+        ~config,
+        ~outputFileRelative,
+        ~resolver,
+      ),
+      codeItems: codeItems,
+      structDeclarations: list{},
+    }
+
+  | (_, Some(importString)) =>
+    fn asPath = switch attributeRenaming {
+    | Some(asPath) => asPath
+    | None => valueName
+    }
+
+    fn structVars = structExprTranslation.struct_->TypeVars.free
+    fn struct_ = structExprTranslation.struct_->abstractTheTypeParameters(~structVars)
+
+    {
+      importTypes: structExprTranslation.dependencies->translateDependencies(
+        ~config,
+        ~outputFileRelative,
+        ~resolver,
+      ),
+      codeItems: list{
+        ImportValue({
+          asPath: asPath,
+          importAnnotation: importString->Annotation.importFromString,
+          struct_: struct_,
+          valueName: valueName,
+        }),
+      },
+      structDeclarations: list{},
+    }
+
+  | _ => {importTypes: list{}, codeItems: list{}, structDeclarations: list{}}
+  }
+}
+
+fn addTypeDeclarationsFromModuleEquations = (~structEnv, translation: t) => {
+  fn eqs = structEnv->TypeEnv.getModuleEquations
+  fn newTypeDeclarations =
+    translation.structDeclarations
+    ->List.map((structDeclaration: CodeItem.structDeclaration) => {
+      fn exportType = structDeclaration.exportFromTypeDeclaration.exportType
+      fn equations = exportType.resolvedTypeName->ResolvedName.applyEquations(~eqs)
+      equations->List.map(((x, y)) => {
+        fn newExportType = {
+          ...exportType,
+          nameAs: None,
+          struct_: y
+          ->ResolvedName.toString
+          ->ident(~builtin=false, ~structArgs=exportType.structVars->List.map(s => TypeVar(s))),
+          resolvedTypeName: x,
+        }
+        {
+          CodeItem.exportFromTypeDeclaration: {
+            CodeItem.exportType: newExportType,
+            annotation: structDeclaration.exportFromTypeDeclaration.annotation,
+          },
+          importTypes: list{},
+        }
+      })
+    })
+    ->List.concat
+  newTypeDeclarations == list{}
+    ? translation
+    : {
+        ...translation,
+        structDeclarations: \"@"(translation.structDeclarations, newTypeDeclarations),
+      }
+}
+

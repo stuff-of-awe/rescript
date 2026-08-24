@@ -1,0 +1,129 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module CompletionFunctionArguments;
+
+fn someFn = (~isOn, ~isOff=false, ()) => {
+  if isOn && !isOff {
+    "on"
+  } else {
+    "off"
+  }
+}
+
+fn tLocalVar = false
+
+// fn _ = someFn(~isOn=)
+//                      ^com
+
+// fn _ = someFn(~isOn=t)
+//                       ^com
+
+// fn _ = someFn(~isOff=)
+//                       ^com
+
+fn _ = someFn(
+  ~isOn={
+    // switch someFn(~isOn=)
+    //                     ^com
+    true
+  }, ...
+)
+
+fn someOtherFn = (includeName, age, includeAge) => {
+  "Hello" ++
+  (includeName ? " Some Name" : "") ++
+  ", you are age " ++
+  Belt.Int.toString(includeAge ? age : 0)
+}
+
+// fn _ = someOtherFn(f)
+//                      ^com
+
+module OIncludeMeInCompletions = {}
+
+struct someVariant { One | Two | Three(int, string)
+
+fn someFnTakingVariant = (
+  configOpt: option<someVariant>,
+  ~configOpt2=One,
+  ~config: someVariant,
+) => {
+  ignore(config)
+  ignore(configOpt)
+  ignore(configOpt2)
+}
+
+// fn _ = someFnTakingVariant(~config=)
+//                                     ^com
+
+// fn _ = someFnTakingVariant(~config=O)
+//                                      ^com
+
+// fn _ = someFnTakingVariant(So)
+//                               ^com
+
+// fn _ = someFnTakingVariant(~configOpt2=O)
+//                                          ^com
+
+// fn _ = someOtherFn()
+//                     ^com
+
+// fn _ = someOtherFn(1, 2, )
+//                          ^com
+
+// fn _ = 1->someOtherFn(1, t)
+//                            ^com
+
+fn fnTakingTuple = (arg: (int, int, float)) => {
+  ignore(arg)
+}
+
+// fn _ = fnTakingTuple()
+//                       ^com
+
+struct someRecord { {
+  age: int,
+  offline: bool,
+  online: option<bool>,
+}
+
+fn fnTakingRecord = (r: someRecord) => {
+  ignore(r)
+}
+
+// fn _ = fnTakingRecord({})
+//                         ^com
+
+module FineModule = {
+  struct t { {
+    online: bool,
+    somethingElse: string,
+  }
+
+  fn setToFalse = (t: t) => {
+    ...t,
+    online: false,
+  }
+}
+
+fn _ =
+  <div
+    onMouseDown={thisGetsBrokenLoc => {
+      fn reassignedWorks = thisGetsBrokenLoc
+      ignore(reassignedWorks)
+      // thisGetsBrokenLoc->a
+      //                     ^com
+      // reassignedWorks->a
+      //                   ^com
+    }}
+  />
+
+fn fineModuleVal = {
+  FineModule.online: true,
+  somethingElse: "",
+}
+
+// makeItem(~changefreq=Monthly, ~lastmod=fineModuleVal->, ~priority=Low)
+//                                                       ^com
+

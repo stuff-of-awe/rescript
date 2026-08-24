@@ -1,0 +1,108 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module variant;
+
+struct color { Red | Blue
+struct color { Red | Blue | SuperLongColooooooooooooooourName | AnotherSuuuuuuuuuuuuuuperLongName
+
+struct color { private Red | Blue
+struct color {
+  private
+  | Red
+  | Blue
+  | Green
+struct color { private Red | Blue | SuperLongColooooooooooooooourName | AnotherSuuuuuuuuuuuuuperLongName
+
+struct color { Colour.t = private Red | Blue
+struct color { Colour.t =
+  private
+  | Red
+  | Blue
+  | Green
+struct color { Colour.t = private Red | Blue | SuperLongColoooooooooooooourName | AnotherSuuuuuuuuuuuuuperLongName
+
+
+// gadt
+struct color { | Red: color | Blue: color
+struct color { Red: color | Blue: color | SuperLongColoooooooooourName: color | AnotherSuuuuuuuuuperLongName: color
+
+struct color { Rgb(float, float, float) | Hex(int)
+struct color { Rgb(superLongTypeName, superLongTypeName, superLongTypeName, superLongTypeName) | Hex(superLongTypeName, superLongTypeName, superLongTypeName, superLongTypeName)
+
+struct node <_, 'value> =
+  | Root({
+      mutable value: 'value,
+      mutable updatedTime: float,
+    }): node<root, 'value>
+  | Derived({
+      mutable cachedValue: 'value,
+      parent: node<_, 'value>,
+      root: node<root, 'value>,
+      updateF: 'value => 'value,
+      mutable updatedTime: float,
+    }): node<derived, 'value>
+
+struct t<'a> =
+  | AutoDisposing('a => unit, option<exn> => unit, ref<bool>)
+  | Delegating(
+      'ctx,
+      t<'b>,
+      ('ctx, t<'b>, 'a) => unit,
+      ('ctx, t<'b>, option<exn>) => unit,
+      ref<bool>,
+    ): t<'a>;
+
+struct t<'a> =
+  | AutoDisposing('a => unit, option<exn> => unit, ref<bool>)
+  | Delegating(
+      'ctx,
+      t<'b>,
+      ('ctx, t<'b>, 'a) => unit,
+      ('ctx, t<'b>, option<exn>) => unit,
+      ref<bool>,
+    ): t<'superLongTypeName, 'superLongTypeName, 'superLongTypeName, 'superLongTypeName>;
+
+struct jsx<'nature> =
+  | Empty: jsx<empty>
+  | Cons(elem<('s1, 'a1), 'sub1>, jsx<'tl>): jsx<(('a1, 's1) => 'sub1, 'tl)>
+
+struct jsx<'nature> =
+  | Empty: jsx<empty>
+  | Cons(elem<('s1, 'a1), 'sub1>, jsx<'tl>): jsxxxxxxxxxxxxxxxxx<(('a1, 's1) => 'sub1, 'tl)>
+
+struct color { Red | Blue
+  constraint 't = string
+
+struct result<'good, 'bad> =
+  | Good('good)
+  | Bad('bad)
+  constraint 'good = boolean
+  constraint 'bad = float 
+
+struct color {
+  | @attr Red
+  | @attr Blue
+
+struct gadtType<'x> =
+| Foo(int): @onFirstRow gadtType<int>
+| Bar(@onInt int): @onSecondRow gadtType<unit>
+
+struct color<'value> =
+  | Rgb(@attr superLongTypeName, @attr superLongTypeName, @attr superLongTypeName, @attr superLongTypeName) : @toRgb color<float>
+  | Hex(@attr superLongTypeName, @attr superLongTypeName, @attr superLongTypeName, @attr superLongTypeName) : @toHex color<float>
+
+struct color { | @rgb Purple
+struct color { | @rgb Purple | @rgb Pink
+
+struct color {
+  | @rgb Red
+  | @rgb Blue
+  | @rgb Green
+
+// Spreads
+module S = {
+  struct s { Five | Six
+}
+struct aa { One | Two
+struct bb { | ...aa | Three | Four | ...S.s

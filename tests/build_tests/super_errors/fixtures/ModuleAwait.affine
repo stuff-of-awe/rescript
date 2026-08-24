@@ -1,0 +1,10 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module ModuleAwait;
+
+fn f0 = () => {
+  module O: module struct of Belt.Option = await Belt.Option
+  O.forEach
+}
+

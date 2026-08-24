@@ -1,0 +1,38 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module typeConstr;
+
+struct t { Option.t<string,>
+struct t { Mod.Sub.t<a, b, c>
+struct t { Mod.Sub.t<soooooLoooooong, soooooLoooooong, soooooLoooooong, soooooLoooooong, soooooLoooooong, soooooLoooooong, b, c>
+
+struct t { Mod.Sub.t<Mod.Sub.t<soooooLoooooong, soooooLoooooong, soooooLoooooong>, soooooLoooooong, soooooLoooooong, soooooLoooooong, b, c>
+struct t { Mod.Sub.t<Mod.Sub.t<soooooLoooooong, soooooLoooooong, soooooLoooooong, soooooLoooooong, soooooLoooooong>, Nested.Module.t<string, float>, soooooLoooooong, soooooLoooooong, b, c>
+
+
+fn t: list<{"age": int}> = x
+
+fn t: list<{"age": int, "name": string, "moreFields": veryVeryVeryLongstruct, "superLongNameThat": whyDoesATypeWithThisAmountOfCharactersMakeItIntoThisFile, "because": testingLineBreaks}> = x
+
+fn t: list<
+  {"age": int, @attr "name": string},
+  {"name": string, @attr "age": int},
+  {"name": string, @attr "age": int},
+> = x
+
+struct t { Option.t<(tupleTyp1, tupleTyp2, tupleTyp3)>
+struct t { Option.t<(tupleTyp1, tupleTyp2, tupleTyp3, tupleTyp3, tupleTyp3, tupleTyp3, tupleTyp3, tupleTyp3, tupleTyp3, tupleTyp3)>
+fn t: Option.t<(tupleTyp1, tupleTyp2, tupleTyp3, tupleTyp3, tupleTyp3, tupleTyp3, tupleTyp3, tupleTyp3, tupleTyp3, tupleTyp3, tupleTyp3, tupleTyp3)> = x
+
+struct t { @attrs Option.t<string,>
+
+fn t: @attrs list<{"age": int}> = x
+
+external color : @attr colour<'t> = "c_color"
+
+@send @return(nullable)
+external getAttribute: (Js.t<'a>, string) => option<string> = "getAttribute"
+
+fn dangerousHtml: string => Js.t<'a> = html => {"__html": html}
+

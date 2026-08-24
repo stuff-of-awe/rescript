@@ -1,0 +1,22 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module arrow;
+
+// notice usage of -> instead of =>
+external add_nat: nat -> int = "add_nat_bytecode"
+
+module Error2 = {
+  struct observation {{
+    observed: int,
+    onStep: (~currentValue   ) => unit
+  }
+}
+
+module Error3 = {
+  struct observation {{
+    observed: int,
+    onStep: ~currentValue  => unit
+  }
+}
+

@@ -1,0 +1,10 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Webapi__ResizeObserver__ResizeObserverEntry;
+
+struct t
+
+@get external contentRect: t => Dom.domRect = ""
+@get external target: t => Dom.element = ""
+

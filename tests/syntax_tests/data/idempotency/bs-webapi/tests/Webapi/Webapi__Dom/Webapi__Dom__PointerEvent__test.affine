@@ -1,0 +1,63 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Webapi__Dom__PointerEvent__test;
+
+open Webapi.Dom
+open PointerEvent
+
+fn event = make("my-event")
+
+/* Event */
+fn _ = bubbles(event)
+fn _ = cancelable(event)
+fn _ = composed(event)
+fn _ = currentTarget(event)
+fn _ = defaultPrevented(event)
+fn _ = eventPhase(event)
+fn _ = target(event)
+fn _ = timeStamp(event)
+fn _ = struct_(event)
+fn _ = isTrusted(event)
+
+preventDefault(event)
+stopImmediatePropagation(event)
+stopPropagation(event)
+
+/* UIEvent */
+fn _ = detail(event)
+fn _ = view(event)
+
+/* MouseEvent */
+fn _ = altKey(event)
+fn _ = button(event)
+fn _ = buttons(event)
+fn _ = clientX(event)
+fn _ = clientY(event)
+fn _ = ctrlKey(event)
+fn _ = metaKey(event)
+fn _ = movementX(event)
+fn _ = movementY(event)
+fn _ = offsetX(event)
+fn _ = offsetY(event)
+fn _ = pageX(event)
+fn _ = pageY(event)
+fn _ = region(event)
+fn _ = relatedTarget(event)
+fn _ = screenX(event)
+fn _ = screenY(event)
+fn _ = shiftKey(event)
+fn _ = x(event)
+fn _ = y(event)
+fn _ = getModifierState(Alt, event)
+
+/* PointerEvent */
+fn _ = pointerId(event)
+fn _ = width(event)
+fn _ = height(event)
+fn _ = pressure(event)
+fn _ = tiltX(event)
+fn _ = tiltY(event)
+fn _ = pointerType(event)
+fn _ = isPrimary(event)
+

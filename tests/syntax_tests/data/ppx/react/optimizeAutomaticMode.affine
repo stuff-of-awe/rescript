@@ -1,0 +1,18 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module optimizeAutomaticMode;
+
+@@jsxConfig({version: 4})
+
+module User = {
+  struct t { {firstName: string, lastName: string}
+
+  fn format = user => "Dr." ++ user.lastName
+
+  @react.component
+  fn make = (~doctor) => {
+    <h1 id="h1"> {React.string(format(doctor))} </h1>
+  }
+}
+

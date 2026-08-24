@@ -1,0 +1,25 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module list;
+
+// empty list
+fn x = list{}
+
+fn x = list{1, 2, 3}
+
+// trailing comma
+fn x = list{1, 2, 3,}
+
+// with constrained expressions
+fn x = list{1: int, (2: int), 3: int}
+
+// spread
+fn x = list{4, 5, ...y}
+
+// spread anywhere
+fn x = list{1, ...x, 2, 3, ...x}
+
+// spread constrained expression
+fn x = list{1, 2, ...y: list<int>}
+

@@ -1,0 +1,26 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module AsInUncurriedExternals;
+
+@@uncurried
+
+@obj
+external makeOptions: (
+  ~objectMode: @as(json`false`) _,
+  ~name: string,
+  ~someOther: @as(json`true`) _,
+  unit,
+) => int = ""
+
+fn mo = makeOptions
+
+fn options = mo(~name="foo", ())
+
+fn shouldNotFail: (~objectMode: _, ~name: string) => int = (~objectMode, ~name) => 3
+
+@scope("somescope")
+external constantArgOnly: @as(json`{foo:true}`) _ => string = "somefn"
+
+fn x = constantArgOnly()
+

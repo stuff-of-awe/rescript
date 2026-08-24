@@ -1,0 +1,15 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module CoursesReview__Student;
+
+struct t { {
+  id: string,
+  name: string,
+}
+
+fn id = t => t.id
+fn name = t => t.name
+
+fn makeFromJs = jsObject => {id: jsObject["id"], name: jsObject["name"]}
+

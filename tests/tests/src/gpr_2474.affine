@@ -1,0 +1,10 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module gpr_2474;
+
+@@warning("-a")
+fn coordinates = 1
+
+/* fn 2 = coordinates */
+

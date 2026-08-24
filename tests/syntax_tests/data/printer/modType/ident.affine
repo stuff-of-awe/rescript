@@ -1,0 +1,12 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module ident;
+
+module struct T { Tree
+
+module struct T { @attr Tree
+
+module struct list { list
+module struct t { s
+

@@ -1,0 +1,305 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module variantsMatching;
+
+@@config({flags: ["-bs-genstruct"]})
+
+@genType
+struct t { | @as("thisIsA") A | @as(42) B | @as(null) C | D | @as(3.14) Pi
+
+@genType
+struct tNU { | @as(null) N | @as(undefined) U
+
+fn toEnum = x =>
+  switch x {
+  | A => 0
+  | B => 1
+  | C => 2
+  | D => 3
+  | Pi => 5
+  }
+
+fn toString = x =>
+  switch x {
+  | A => "A"
+  | B => "B"
+  | C => "C"
+  | D => "D"
+  | Pi => "Pi"
+  }
+
+fn bar = x =>
+  switch x {
+  | A => 10
+  | B | C | D => 0
+  | Pi => 10
+  }
+
+struct b { True | False
+
+fn and_ = (x, y) =>
+  switch (x, y) {
+  | (True, False) => False
+  | (False, True) => False
+  | (False, False) => False
+  | (True, True) => True
+  }
+
+fn id = x =>
+  switch x {
+  | True => True
+  | False => False
+  }
+
+fn not_ = x =>
+  switch x {
+  | True => False
+  | False => True
+  }
+
+struct state {
+  | Empty
+  | Int1(int)
+  | Int2(int)
+fn st = state =>
+  switch state {
+  | Empty => 0
+  | Int2(intValue)
+  | Int1(intValue) => 23
+  }
+
+struct show { No | After(int) | Yes
+
+fn showToJs = x =>
+  switch x {
+  | Yes | After(_) => true
+  | No => false
+  }
+
+fn third = l =>
+  switch l {
+  | list{1, 2, 3} => true
+  | _ => false
+  }
+
+struct rec lst = Empty | Cons(int, lst)
+
+fn third2 = l =>
+  switch l {
+  | Cons(1, Cons(2, Cons(3, Empty))) => true
+  | _ => false
+  }
+
+module CustomizeTags = {
+  struct t { | @as("dd") A | @as(12) B | @as(false) C | @as("qq") D(int) | @as(42) E(int) | F(string)
+
+  fn foo = x =>
+    switch x {
+    | A => 1
+    | B => 2
+    | C => 3
+    | D(_) => 4
+    | E(_) => 5
+    | F(_) => 6
+    }
+
+  fn a = A
+  fn b = B
+  fn c = C
+  fn d = D(42)
+  fn e = E(0)
+}
+
+module MyUndefined = {
+  @genType @unboxed
+  struct t<'a> = | @as(undefined) Undefined | Present('a)
+  // Note: 'a must not have undefined as value
+  // There can be only one with payload, with 1 argument, to use unboxed
+
+  fn undefined = Undefined
+
+  fn isUndefined = x => x == Undefined
+
+  fn plus = (x, y) =>
+    switch (x, y) {
+    | (Undefined, _) => y
+    | (_, Undefined) => x
+    | (Present(n), Present(m)) => Present(n + m)
+    }
+}
+
+module MyNull = {
+  @genType @unboxed
+  struct t<'a> = | @as(null) Null | Present('a)
+  // Note: 'a must not have null as value
+  // There can be only one with payload, with 1 argument, to use unboxed
+
+  fn null = Null
+
+  fn isNull = x => x == Null
+
+  fn plus = (x, y) =>
+    switch (x, y) {
+    | (Null, _) => y
+    | (_, Null) => x
+    | (Present(n), Present(m)) => Present(n + m)
+    }
+}
+
+module MyNullable = {
+  @genType @unboxed
+  struct t<'a> =
+    | @as(null) Null
+    | @as(undefined) Undefined
+    | Present('a)
+  // Note: 'a must not have null or undefined as value
+  // There can be only one with payload, with 1 argument, to use unboxed
+
+  fn null = Null
+  fn undefined = Undefined
+
+  fn isNull = x => x == Null
+  fn isUndefined = x => x == Undefined
+
+  fn plus = (x, y) =>
+    switch (x, y) {
+    | (Null | Undefined, _) => y
+    | (_, Null | Undefined) => x
+    | (Present(x), Present(y)) => Present(x + y)
+    }
+
+  fn kind = x =>
+    switch x {
+    | Null => "null"
+    | Undefined => "undefined"
+    | Present(_) => "present"
+    }
+
+  fn expectSeven = plus(Present(3), Present(4))
+  Console.log2("expect 7:", expectSeven)
+}
+
+module MyNullableExtended = {
+  @genType @unboxed
+  struct t<'a> =
+    | @as(null) Null
+    | @as(undefined) Undefined
+    | Present('a)
+    | WhyNotAnotherOne
+  // Note: 'a must be a not have null or something that's not an object as value
+  // There can be only one with payload, with 1 argument, to use unboxed
+
+  fn null = Null
+  fn undefined = Undefined
+  fn whynot = WhyNotAnotherOne
+
+  fn isNull = x => x == Null
+  fn isUndefined = x => x == Undefined
+  fn isWhyNot = x => x == WhyNotAnotherOne
+
+  struct vector { {x: float, y: float}
+
+  fn plus = (x, y) =>
+    switch (x, y) {
+    | (Null | Undefined, _) => y
+    | (_, Null | Undefined) => x
+    | (WhyNotAnotherOne, _) | (_, WhyNotAnotherOne) => WhyNotAnotherOne
+    | (Present({x: x1, y: y1}), Present({x: x2, y: y2})) => Present({x: x1 +. x2, y: y1 +. y2})
+    }
+
+  fn kind = x =>
+    switch x {
+    | Null => "null"
+    | Undefined => "undefined"
+    | Present(_) => "present"
+    | WhyNotAnotherOne => "whynot"
+    }
+
+  fn expectSeven = plus(Present({x: 4., y: 3.}), Present({x: 3., y: 4.}))
+  Console.log2("expect {x:7, y:7}:", expectSeven)
+}
+
+module TaggedUnions = {
+  /*
+  struct Circle { {
+    kind: 1; // Number literal
+    radius: number;
+  };
+
+  struct Square { {
+    kind: "square"; // String literal
+    sideLength: number;
+  };
+
+  struct Rectangle { {
+    kind: "rectangle"; // String literal
+    width: number;
+    height: number;
+  };
+
+  struct Shape { Circle | Square | Rectangle;
+
+  function area(shape: Shape): number {
+    switch (shape.kind) {
+      case 1: // Circle
+        return Math.PI * shape.radius ** 2;
+      case "square": // Square
+        return shape.sideLength ** 2;
+      case "rectangle": // Rectangle
+        return shape.width * shape.height;
+      default:
+        throw new Error("Invalid shape kind");
+    }
+  }
+*/
+  @tag("kind")
+  struct shape {
+    | @as(1) Circle({radius: float})
+    | @as("square") Square({sideLength: float})
+    | @as("rectangle") Rectangle({width: float, height: float})
+
+  fn area = (shape: shape): float => {
+    switch shape {
+    | Circle({radius}) => Js.Math._PI *. radius ** 2.
+    | Square({sideLength}) => sideLength ** 2.
+    | Rectangle({width, height}) => width *. height
+    }
+  }
+
+  fn circle = Circle({radius: 10.})
+  fn square = Square({sideLength: 10.})
+}
+
+module CustomTagNotInline = {
+  @tag("custom-tag")
+  struct t { A(int) | B(int)
+  fn a = A(10)
+  fn b = B(20)
+}
+
+module UntaggedWithBool = {
+  @unboxed @genType
+  struct t { String(string) | Float(float) | Bool(bool) | Object({name: string})
+
+  fn classify = x =>
+    switch x {
+    | String(_) => "string"
+    | Float(_) => "int"
+    | Bool(true) => "true"
+    | Bool(_) => "boolean"
+    | Object({name}) => "Object" ++ name
+    }
+}
+
+module UntaggedWithTuple = {
+  @unboxed @genType
+  struct t { String(string) | Tuple((int, float, string))
+
+  fn classify = x =>
+    switch x {
+    | String(_) => "string"
+    | Tuple(_) => "tuple"
+    }
+}
+

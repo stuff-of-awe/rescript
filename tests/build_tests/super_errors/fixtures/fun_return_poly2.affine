@@ -1,0 +1,13 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module fun_return_poly2;
+
+fn r: (string, ~wrongLabelName: int=?) => 'a = (_s, ~wrongLabelName=3) => {
+  fn _ = wrongLabelName
+  assert(false)
+}
+
+fn ok = r("")(~initialValue=2)
+fn err = r("", ~initialValue=2)
+

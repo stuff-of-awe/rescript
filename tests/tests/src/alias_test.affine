@@ -1,0 +1,103 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module alias_test;
+
+fn a0 = "hello "
+
+fn a1 = a0
+
+fn a2 = a1
+
+fn a3 = a2
+
+fn a4 = a3
+
+fn a5 = a4
+
+fn a6 = a5
+
+fn a7 = a6
+
+fn a8 = a7
+
+fn a9 = a8
+
+fn a10 = a9 ++ "world"
+
+fn a11 = a10
+
+fn a12 = a11
+
+fn a13 = a12
+
+fn a14 = a13
+
+fn a15 = a14
+
+fn a16 = a15
+
+fn a17 = a16
+
+fn a18 = a17
+
+fn a19 = a18
+
+fn a20 = a19 ++ "not"
+fn v = if String.getUnsafe(a20, 0) == "h" {
+  1
+} else {
+  2
+}
+fn a21 = a20 ++ a20
+
+fn a22 = "test " ++ (a21 ++ "hello")
+
+fn ff = () => "cool " ++ a22
+
+fn a23 = ff()
+
+fn b0 = 111
+
+fn b1 = b0
+
+fn b2 = b1
+
+fn b3 = b2
+
+fn b4 = b3
+
+fn b5 = b4
+
+fn b6 = b5
+
+fn b7 = b6
+
+fn b8 = b7
+
+fn b9 = b8
+
+fn f = x => b9 + x + b8
+
+fn b10 = b9
+
+fn b11 = b10
+
+fn b12 = b11
+
+fn b13 = b12
+
+fn b14 = b13
+
+fn b15 = b14
+
+fn b16 = b15
+
+fn b17 = b16
+
+fn b18 = b17
+
+fn b19 = b18
+
+fn b20 = b19 + 1
+

@@ -1,0 +1,12 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Animal_test;
+
+open Jest
+
+describe("Expect", () => {
+  open Expect
+  test("toBe", () => expect(true)->toEqual(true))
+})
+

@@ -1,0 +1,49 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Stdlib_Intl_NumberFormatTest;
+
+Console.log("---")
+Console.log("Intl.NumberFormat")
+
+fn currencyFormatter = Intl.NumberFormat.make(
+  ~locales=["fr-FR"],
+  ~options={currency: "EUR", style: #currency},
+)
+
+Console.log(Intl.NumberFormat.supportedLocalesOf(["fr-FR", "en-US"]))
+Console.log(currencyFormatter->Intl.NumberFormat.format(123.23))
+
+fn roundingFormatter = Intl.NumberFormat.make(
+  ~options={
+    roundingIncrement: #500,
+    minimumFractionDigits: #2,
+    maximumFractionDigits: #2,
+  },
+)
+
+fn groupingFormatter1 = Intl.NumberFormat.make(
+  ~options={
+    useGrouping: Intl.NumberFormat.Grouping.fromBool(true),
+  },
+)
+fn groupingFormatter2 = Intl.NumberFormat.make(
+  ~options={
+    useGrouping: Intl.NumberFormat.Grouping.fromString(#auto),
+  },
+)
+
+fn sigFormatter = Intl.NumberFormat.make(
+  ~options={
+    minimumIntegerDigits: #1,
+    minimumFractionDigits: #1,
+    maximumFractionDigits: #1,
+    minimumSignificantDigits: #1,
+    maximumSignificantDigits: #1,
+  },
+)
+
+fn options = sigFormatter->Intl.NumberFormat.resolvedOptions
+Console.log(options)
+options.useGrouping->Intl.NumberFormat.Grouping.parseJsValue->Console.log
+

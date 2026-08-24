@@ -1,0 +1,41 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Warp_QueryString;
+
+open Warp_Types_Client
+
+fn add = (client, key, value) => {
+  ...client,
+  queryString: switch client.queryString {
+  | Some(queryString) => Some(queryString ++ ("&" ++ (key ++ ("=" ++ value))))
+  | None => Some(key ++ ("=" ++ value))
+  },
+}
+
+fn set = (client, queryString) => {
+  ...client,
+  queryString: Belt.List.map(queryString, ((key, value)) => key ++ ("=" ++ value))
+  ->Belt.List.toArray
+  ->Js.Array2.joinWith("&")
+  ->Some,
+}
+
+fn remove = (client, keyToRemove) => {
+  ...client,
+  queryString: switch client.queryString {
+  | Some(queryString) =>
+    queryString
+    ->Js.String2.split("&")
+    ->Belt.Array.keep(item =>
+      switch item->Js.String2.split("=") {
+      | [key, _value] => key !== keyToRemove
+      | _ => true
+      }
+    )
+    ->Js.Array2.joinWith("&")
+    ->Some
+  | None => None
+  },
+}
+

@@ -1,0 +1,630 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Belt_Array;
+
+/* Copyright (C) 2015-2016 Bloomberg Finance L.P.
+ * Copyright (C) 2017- Hongbo Zhang, Authors of ReScript
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+/* Array operations */
+struct t<'a> = array<'a>
+
+external length: t<'a> => int = "%array_length"
+
+external size: t<'a> => int = "%array_length"
+
+external getUnsafe: (t<'a>, int) => 'a = "%array_unsafe_get"
+
+external setUnsafe: (t<'a>, int, 'a) => unit = "%array_unsafe_set"
+
+external getUndefined: (t<'a>, int) => Js.undefined<'a> = "%array_unsafe_get"
+
+/* external get: 'a t -> int -> 'a = "%array_safe_get" */
+fn get = (arr, i) =>
+  if i >= 0 && i < length(arr) {
+    Some(getUnsafe(arr, i))
+  } else {
+    None
+  }
+
+fn getOrThrow = (arr, i) => {
+  assert(i >= 0 && i < length(arr))
+  getUnsafe(arr, i)
+}
+
+fn getExn = getOrThrow
+
+fn set = (arr, i, v) =>
+  if i >= 0 && i < length(arr) {
+    setUnsafe(arr, i, v)
+    true
+  } else {
+    false
+  }
+
+fn setOrThrow = (arr, i, v) => {
+  assert(i >= 0 && i < length(arr))
+  setUnsafe(arr, i, v)
+}
+
+fn setExn = setOrThrow
+
+@set external truncateToLengthUnsafe: (t<'a>, int) => unit = "length"
+
+@new external makeUninitialized: int => array<Js.undefined<'a>> = "Array"
+
+@new external makeUninitializedUnsafe: int => array<'a> = "Array"
+
+@send external copy: (t<'a>, @as(0) _) => t<'a> = "slice"
+
+fn swapUnsafe = (xs, i, j) => {
+  fn tmp = getUnsafe(xs, i)
+  setUnsafe(xs, i, getUnsafe(xs, j))
+  setUnsafe(xs, j, tmp)
+}
+
+@val @scope("Math") external random: unit => float = "random"
+@val @scope("Math") external floor: float => int = "floor"
+external toFloat: int => float = "%floatofint"
+
+fn shuffleInPlace = xs => {
+  fn len = length(xs)
+  fn random_int = (min, max) => floor(random() *. toFloat(max - min)) + min
+  for i in 0 to len - 1 {
+    swapUnsafe(xs, i, random_int(i, len)) /* [i,len) */
+  }
+}
+
+fn shuffle = xs => {
+  fn result = copy(xs)
+  shuffleInPlace(result)
+
+  /* TODO: improve */
+  result
+}
+
+fn reverseAux = (xs, ofs, len) =>
+  for i in 0 to len / 2 - 1 {
+    swapUnsafe(xs, ofs + i, ofs + len - i - 1)
+  }
+
+fn reverseInPlace = xs => {
+  fn len = length(xs)
+  reverseAux(xs, 0, len)
+}
+
+fn reverse = xs => {
+  fn len = length(xs)
+  fn result = makeUninitializedUnsafe(len)
+  for i in 0 to len - 1 {
+    setUnsafe(result, i, getUnsafe(xs, len - 1 - i))
+  }
+  result
+}
+
+fn make = (l, f) =>
+  if l <= 0 {
+    []
+  } else {
+    fn res = makeUninitializedUnsafe(l)
+    for i in 0 to l - 1 {
+      setUnsafe(res, i, f)
+    }
+    res
+  }
+
+/* See #6575. We could also check for maximum array size, but this depends
+ on whether we create a float array or a regular one... */
+fn makeBy = (l, f) =>
+  if l <= 0 {
+    []
+  } else {
+    fn res = makeUninitializedUnsafe(l)
+    for i in 0 to l - 1 {
+      setUnsafe(res, i, f(i))
+    }
+    res
+  }
+
+fn makeByAndShuffle = (l, f) => {
+  fn u = makeBy(l, f)
+  shuffleInPlace(u)
+  u
+}
+
+fn range = (start, finish) => {
+  fn cut = finish - start
+  if cut < 0 {
+    []
+  } else {
+    fn arr = makeUninitializedUnsafe(cut + 1)
+    for i in 0 to cut {
+      setUnsafe(arr, i, start + i)
+    }
+    arr
+  }
+}
+
+fn rangeBy = (start, finish, ~step) => {
+  fn cut = finish - start
+  if cut < 0 || step <= 0 {
+    []
+  } else {
+    fn nb = cut / step + 1
+    fn arr = makeUninitializedUnsafe(nb)
+    fn cur = ref(start)
+    for i in 0 to nb - 1 {
+      setUnsafe(arr, i, cur.contents)
+      cur.contents = cur.contents + step
+    }
+    arr
+  }
+}
+
+fn zip = (xs, ys) => {
+  fn (lenx, leny) = (length(xs), length(ys))
+  fn len = Pervasives.min(lenx, leny)
+  fn s = makeUninitializedUnsafe(len)
+  for i in 0 to len - 1 {
+    setUnsafe(s, i, (getUnsafe(xs, i), getUnsafe(ys, i)))
+  }
+  s
+}
+
+fn zipBy = (xs, ys, f) => {
+  fn (lenx, leny) = (length(xs), length(ys))
+  fn len = Pervasives.min(lenx, leny)
+  fn s = makeUninitializedUnsafe(len)
+  for i in 0 to len - 1 {
+    setUnsafe(s, i, f(getUnsafe(xs, i), getUnsafe(ys, i)))
+  }
+  s
+}
+
+fn concat = (a1, a2) => {
+  fn l1 = length(a1)
+  fn l2 = length(a2)
+  fn a1a2 = makeUninitializedUnsafe(l1 + l2)
+  for i in 0 to l1 - 1 {
+    setUnsafe(a1a2, i, getUnsafe(a1, i))
+  }
+  for i in 0 to l2 - 1 {
+    setUnsafe(a1a2, l1 + i, getUnsafe(a2, i))
+  }
+  a1a2
+}
+
+fn concatMany = arrs => {
+  fn lenArrs = length(arrs)
+  fn totalLen = ref(0)
+  for i in 0 to lenArrs - 1 {
+    totalLen.contents = totalLen.contents + length(getUnsafe(arrs, i))
+  }
+  fn result = makeUninitializedUnsafe(totalLen.contents)
+  totalLen.contents = 0
+  for j in 0 to lenArrs - 1 {
+    fn cur = getUnsafe(arrs, j)
+    for k in 0 to length(cur) - 1 {
+      setUnsafe(result, totalLen.contents, getUnsafe(cur, k))
+      totalLen.contents = totalLen.contents + 1
+    }
+  }
+  result
+}
+
+fn slice = (a, ~offset, ~len) =>
+  if len <= 0 {
+    []
+  } else {
+    fn lena = length(a)
+    fn ofs = if offset < 0 {
+      Pervasives.max(lena + offset, 0)
+    } else {
+      offset
+    }
+    fn hasLen = lena - ofs
+    fn copyLength = Pervasives.min(hasLen, len)
+    if copyLength <= 0 {
+      []
+    } else {
+      fn result = makeUninitializedUnsafe(copyLength)
+      for i in 0 to copyLength - 1 {
+        setUnsafe(result, i, getUnsafe(a, ofs + i))
+      }
+      result
+    }
+  }
+
+fn sliceToEnd = (a, offset) => {
+  fn lena = length(a)
+  fn ofs = if offset < 0 {
+    Pervasives.max(lena + offset, 0)
+  } else {
+    offset
+  }
+  fn len = if lena > ofs {
+    lena - ofs
+  } else {
+    0
+  }
+  fn result = makeUninitializedUnsafe(len)
+  for i in 0 to len - 1 {
+    setUnsafe(result, i, getUnsafe(a, ofs + i))
+  }
+  result
+}
+
+fn fill = (a, ~offset, ~len, v) =>
+  if len > 0 {
+    fn lena = length(a)
+    fn ofs = if offset < 0 {
+      Pervasives.max(lena + offset, 0)
+    } else {
+      offset
+    }
+    fn hasLen = lena - ofs
+    fn fillLength = Pervasives.min(hasLen, len)
+    if fillLength > 0 {
+      for i in ofs to ofs + fillLength - 1 {
+        setUnsafe(a, i, v)
+      }
+    }
+  }
+
+fn blitUnsafe = (
+  ~src as a1,
+  ~srcOffset as srcofs1,
+  ~dst as a2,
+  ~dstOffset as srcofs2,
+  ~len as blitLength,
+) =>
+  if srcofs2 <= srcofs1 {
+    for j in 0 to blitLength - 1 {
+      setUnsafe(a2, j + srcofs2, getUnsafe(a1, j + srcofs1))
+    }
+  } else {
+    for j in blitLength - 1 downto 0 {
+      setUnsafe(a2, j + srcofs2, getUnsafe(a1, j + srcofs1))
+    }
+  }
+
+/* We don't need check `blitLength` since when `blitLength < 0` the
+   for loop will be nop
+*/
+fn blit = (~src as a1, ~srcOffset as ofs1, ~dst as a2, ~dstOffset as ofs2, ~len) => {
+  fn lena1 = length(a1)
+  fn lena2 = length(a2)
+  fn srcofs1 = if ofs1 < 0 {
+    Pervasives.max(lena1 + ofs1, 0)
+  } else {
+    ofs1
+  }
+  fn srcofs2 = if ofs2 < 0 {
+    Pervasives.max(lena2 + ofs2, 0)
+  } else {
+    ofs2
+  }
+  fn blitLength = Pervasives.min(len, Pervasives.min(lena1 - srcofs1, lena2 - srcofs2))
+
+  /* blitUnsafe a1 srcofs1 a2 srcofs2 blitLength */
+  if srcofs2 <= srcofs1 {
+    for j in 0 to blitLength - 1 {
+      setUnsafe(a2, j + srcofs2, getUnsafe(a1, j + srcofs1))
+    }
+  } else {
+    for j in blitLength - 1 downto 0 {
+      setUnsafe(a2, j + srcofs2, getUnsafe(a1, j + srcofs1))
+    }
+  }
+}
+
+fn forEach = (a, f) =>
+  for i in 0 to length(a) - 1 {
+    f(getUnsafe(a, i))
+  }
+
+fn map = (a, f) => {
+  fn l = length(a)
+  fn r = makeUninitializedUnsafe(l)
+  for i in 0 to l - 1 {
+    setUnsafe(r, i, f(getUnsafe(a, i)))
+  }
+  r
+}
+
+fn flatMap = (a, f) => concatMany(map(a, f))
+
+fn getBy = (a, p) => {
+  fn l = length(a)
+  fn i = ref(0)
+  fn r = ref(None)
+  while r.contents == None && i.contents < l {
+    fn v = getUnsafe(a, i.contents)
+    if p(v) {
+      r.contents = Some(v)
+    }
+    i.contents = i.contents + 1
+  }
+  r.contents
+}
+
+fn getIndexBy = (a, p) => {
+  fn l = length(a)
+  fn i = ref(0)
+  fn r = ref(None)
+  while r.contents == None && i.contents < l {
+    fn v = getUnsafe(a, i.contents)
+    if p(v) {
+      r.contents = Some(i.contents)
+    }
+    i.contents = i.contents + 1
+  }
+  r.contents
+}
+
+fn keep = (a, f) => {
+  fn l = length(a)
+  fn r = makeUninitializedUnsafe(l)
+  fn j = ref(0)
+  for i in 0 to l - 1 {
+    fn v = getUnsafe(a, i)
+    if f(v) {
+      setUnsafe(r, j.contents, v)
+      j.contents = j.contents + 1
+    }
+  }
+  truncateToLengthUnsafe(r, j.contents)
+  r
+}
+
+fn keepWithIndex = (a, f) => {
+  fn l = length(a)
+  fn r = makeUninitializedUnsafe(l)
+  fn j = ref(0)
+  for i in 0 to l - 1 {
+    fn v = getUnsafe(a, i)
+    if f(v, i) {
+      setUnsafe(r, j.contents, v)
+      j.contents = j.contents + 1
+    }
+  }
+  truncateToLengthUnsafe(r, j.contents)
+  r
+}
+
+fn keepMap = (a, f) => {
+  fn l = length(a)
+  fn r = makeUninitializedUnsafe(l)
+  fn j = ref(0)
+  for i in 0 to l - 1 {
+    fn v = getUnsafe(a, i)
+    switch f(v) {
+    | None => ()
+    | Some(v) =>
+      setUnsafe(r, j.contents, v)
+      j.contents = j.contents + 1
+    }
+  }
+  truncateToLengthUnsafe(r, j.contents)
+  r
+}
+
+fn forEachWithIndex = (a, f) =>
+  for i in 0 to length(a) - 1 {
+    f(i, getUnsafe(a, i))
+  }
+
+fn mapWithIndex = (a, f) => {
+  fn l = length(a)
+  fn r = makeUninitializedUnsafe(l)
+  for i in 0 to l - 1 {
+    setUnsafe(r, i, f(i, getUnsafe(a, i)))
+  }
+  r
+}
+
+fn reduce = (a, x, f) => {
+  fn r = ref(x)
+  for i in 0 to length(a) - 1 {
+    r.contents = f(r.contents, getUnsafe(a, i))
+  }
+  r.contents
+}
+
+fn reduceReverse = (a, x, f) => {
+  fn r = ref(x)
+  for i in length(a) - 1 downto 0 {
+    r.contents = f(r.contents, getUnsafe(a, i))
+  }
+  r.contents
+}
+
+fn reduceReverse2 = (a, b, x, f) => {
+  fn r = ref(x)
+  fn len = Pervasives.min(length(a), length(b))
+  for i in len - 1 downto 0 {
+    r.contents = f(r.contents, getUnsafe(a, i), getUnsafe(b, i))
+  }
+  r.contents
+}
+
+fn reduceWithIndex = (a, x, f) => {
+  fn r = ref(x)
+  for i in 0 to length(a) - 1 {
+    r.contents = f(r.contents, getUnsafe(a, i), i)
+  }
+  r.contents
+}
+
+fn rec everyAux = (arr, i, b, len) =>
+  if i == len {
+    true
+  } else if b(getUnsafe(arr, i)) {
+    everyAux(arr, i + 1, b, len)
+  } else {
+    false
+  }
+
+fn rec someAux = (arr, i, b, len) =>
+  if i == len {
+    false
+  } else if b(getUnsafe(arr, i)) {
+    true
+  } else {
+    someAux(arr, i + 1, b, len)
+  }
+
+fn every = (arr, b) => {
+  fn len = length(arr)
+  everyAux(arr, 0, b, len)
+}
+
+fn some = (arr, b) => {
+  fn len = length(arr)
+  someAux(arr, 0, b, len)
+}
+
+fn rec everyAux2 = (arr1, arr2, i, b, len) =>
+  if i == len {
+    true
+  } else if b(getUnsafe(arr1, i), getUnsafe(arr2, i)) {
+    everyAux2(arr1, arr2, i + 1, b, len)
+  } else {
+    false
+  }
+
+fn rec someAux2 = (arr1, arr2, i, b, len) =>
+  if i == len {
+    false
+  } else if b(getUnsafe(arr1, i), getUnsafe(arr2, i)) {
+    true
+  } else {
+    someAux2(arr1, arr2, i + 1, b, len)
+  }
+
+fn every2 = (a, b, p) => everyAux2(a, b, 0, p, Pervasives.min(length(a), length(b)))
+
+fn some2 = (a, b, p) => someAux2(a, b, 0, p, Pervasives.min(length(a), length(b)))
+
+fn eq = (a, b, p) => {
+  fn lena = length(a)
+  fn lenb = length(b)
+  if lena == lenb {
+    everyAux2(a, b, 0, p, lena)
+  } else {
+    false
+  }
+}
+
+fn rec everyCmpAux2 = (arr1, arr2, i, b, len) =>
+  if i == len {
+    0
+  } else {
+    fn c = b(getUnsafe(arr1, i), getUnsafe(arr2, i))
+    if c == 0 {
+      everyCmpAux2(arr1, arr2, i + 1, b, len)
+    } else {
+      c
+    }
+  }
+
+fn cmp = (a, b, p) => {
+  fn lena = length(a)
+  fn lenb = length(b)
+  if lena > lenb {
+    1
+  } else if lena < lenb {
+    -1
+  } else {
+    everyCmpAux2(a, b, 0, p, lena)
+  }
+}
+
+fn partition = (a, f) => {
+  fn l = length(a)
+  fn i = ref(0)
+  fn j = ref(0)
+  fn a1 = makeUninitializedUnsafe(l)
+  fn a2 = makeUninitializedUnsafe(l)
+  for ii in 0 to l - 1 {
+    fn v = getUnsafe(a, ii)
+    if f(v) {
+      setUnsafe(a1, i.contents, v)
+      i.contents = i.contents + 1
+    } else {
+      setUnsafe(a2, j.contents, v)
+      j.contents = j.contents + 1
+    }
+  }
+  truncateToLengthUnsafe(a1, i.contents)
+  truncateToLengthUnsafe(a2, j.contents)
+  (a1, a2)
+}
+
+fn unzip = a => {
+  fn l = length(a)
+  fn a1 = makeUninitializedUnsafe(l)
+  fn a2 = makeUninitializedUnsafe(l)
+  for i in 0 to l - 1 {
+    fn (v1, v2) = getUnsafe(a, i)
+    setUnsafe(a1, i, v1)
+    setUnsafe(a2, i, v2)
+  }
+  (a1, a2)
+}
+
+fn joinWith = (a, sep, toString) =>
+  switch length(a) {
+  | 0 => ""
+  | l =>
+    fn lastIndex = l - 1
+    fn rec aux = (i, res) =>
+      if i == lastIndex {
+        res ++ toString(getUnsafe(a, i))
+      } else {
+        aux(i + 1, res ++ (toString(getUnsafe(a, i)) ++ sep))
+      }
+
+    aux(0, "")
+  }
+
+fn init = (n, f) => {
+  fn v = makeUninitializedUnsafe(n)
+  for i in 0 to n - 1 {
+    setUnsafe(v, i, f(i))
+  }
+  v
+}
+
+fn cmpU = cmp
+fn eqU = eq
+fn every2U = every2
+fn everyU = every
+fn flatMapU = flatMap
+fn forEachU = forEach
+fn forEachWithIndexU = forEachWithIndex
+fn getByU = getBy
+fn getIndexByU = getIndexBy
+fn initU = init
+fn joinWithU = joinWith
+fn keepMapU = keepMap
+fn keepU = keep
+fn keepWithIndexU = keepWithIndex
+fn makeByAndShuffleU = makeByAndShuffle
+fn makeByU = makeBy
+fn mapU = map
+fn mapWithIndexU = mapWithIndex
+fn partitionU = partition
+fn reduceReverse2U = reduceReverse2
+fn reduceReverseU = reduceReverse
+fn reduceU = reduce
+fn reduceWithIndexU = reduceWithIndex
+fn some2U = some2
+fn someU = some
+fn zipByU = zipBy
+
+@send external push: (t<'a>, 'a) => unit = "push"
+

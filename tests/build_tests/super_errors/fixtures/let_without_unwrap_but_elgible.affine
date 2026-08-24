@@ -1,0 +1,14 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module let_without_unwrap_but_elgible;
+
+@@config({flags: ["-enable-experimental", "LetUnwrap"]})
+
+fn x = Ok(1)
+
+fn f = {
+  fn Ok(_) = x
+  Ok(1)
+}
+

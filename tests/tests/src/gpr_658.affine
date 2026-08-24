@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module gpr_658;
+
+/* external obj : < hi : int  >   = "{hi:1}" [@@val] */
+
+@obj external mk: (~hi: int, unit) => {"hi": int} = ""
+
+/* external set_name : < > ->  string -> unit = "1name" [@@set] */
+

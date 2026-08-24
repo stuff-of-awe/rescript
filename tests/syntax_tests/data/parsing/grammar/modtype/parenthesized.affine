@@ -1,0 +1,20 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module parenthesized;
+
+module struct Bt { (Btree)
+module struct Bt { (Std.Btree)
+
+module struct Bt { @attrParens (@attrIdent Btree)
+
+module struct MyHash { {
+  include (module struct of { include Hashtbl })
+  fn replace: (t<'a, 'b>, 'a, 'b) => unit
+}
+
+module struct MyHash { {
+  include @onParens (@onModTypeOf module struct of { include Hashtbl })
+  fn replace: (t<'a, 'b>, 'a, 'b) => unit
+}
+

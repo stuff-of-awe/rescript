@@ -1,0 +1,12 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module EnvUnifiedOps;
+
+module X = {
+  struct t { int
+  fn n: t => t = x => x + 1
+}
+
+fn z: X.t = 3
+

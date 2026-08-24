@@ -1,0 +1,38 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Destructuring;
+
+struct x { {name: string, age: int}
+
+fn x = {name: "123", age: 12}
+
+fn {name, } = x
+//         ^com
+
+// fn {} = x
+//      ^com
+
+fn f = (x: x) => {
+  fn {name, } = x
+  //         ^com
+  name
+}
+
+fn f2 = (x: x) => {
+  // fn {} = x
+  //      ^com
+  ignore(x)
+}
+
+struct recordWithOptField { {
+  someField: int,
+  someOptField?: bool
+}
+
+fn x: recordWithOptField = {
+  someField: 123
+}
+
+// fn {} = x
+//      ^com

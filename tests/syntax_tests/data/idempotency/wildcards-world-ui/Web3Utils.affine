@@ -1,0 +1,28 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Web3Utils;
+
+open Globals
+
+@module("web3-utils")
+external fromWei: (string, string) => string = "fromWei"
+
+@module("web3-utils")
+external fromWeiBN: (BN.t, string) => string = "fromWei"
+
+@module("web3-utils") external isBN: string => bool = "isBN"
+
+@module("web3-utils") external toWei: (string, string) => string = "toWei"
+
+fn fromWeiToEth = value => fromWei(value, "ether")
+fn fromWeiBNToEth = value => fromWeiBN(value, "ether")
+fn fromWeiBNToEthPrecision = (value, ~digits) =>
+  value
+  ->fromWeiBNToEth
+  ->Float.fromString
+  ->Belt.Option.mapWithDefault(0., a => a)
+  ->toFixedWithPrecisionNoTrailingZeros(~digits)
+
+fn toWeiFromEth = value => toWei(value, "ether")
+

@@ -1,0 +1,15 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module arrayGet;
+
+fn street = streets[0]
+
+fn streetWithAVeryVeryVerrrrrrryVeeeeeeeeeryLongName = streetsAddressBookThisIsALongName[0]
+
+fn streetWithAVeryVeryVerrrrrrryVeeeeeeeeeryLongName = streetsAddressBookThisIsALongName[streets->Belt.Array.length - 1]
+
+fn streetWithAVeryVeryVerrrrrrryVeeeeeeeeeryLongName = streetsAddressBookThisIsALongName[streetsAddressBookThisIsALongName.streets->Belt.Array.length - 1]
+
+fn street = @attr streets[0]
+

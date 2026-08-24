@@ -1,0 +1,15 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module variant_coercion_mismatching_types;
+
+struct x { One(bool) | Two | Three | Four | Five
+struct y { {
+  x: x,
+  y: int,
+}
+
+fn x: x = One(true)
+
+fn y = (x :> y)
+

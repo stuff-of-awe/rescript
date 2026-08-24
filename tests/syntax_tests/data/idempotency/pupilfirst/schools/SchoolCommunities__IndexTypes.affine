@@ -1,0 +1,9 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module SchoolCommunities__IndexTypes;
+
+module Course = SchoolCommunities__Course
+module Community = SchoolCommunities__Community
+module Connection = SchoolCommunities__Connection
+

@@ -1,0 +1,68 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module dict;
+
+// empty dict
+fn x = dict{}
+
+// empty dict with inside comment
+fn x = dict{
+  // inside comment
+
+}
+
+// one value
+fn x = dict{"foo": "bar"}
+
+// two values
+fn x = dict{"foo": "bar", "bar": "baz"}
+
+fn baz = "foo"
+fn x = dict{"foo": "bar", "bar": "baz", "baz": baz}
+
+// multiline
+fn x = dict{
+	"foo": "bar",
+	"bar": "baz",
+	"baz": baz
+}
+
+// comments
+fn x = dict{/* foo */ "foo": "bar"}
+fn x = dict{"foo": /* foo */ "bar"}
+fn x = dict{"foo": "bar" /* foo */ }
+
+fn x = dict{
+	// foo
+	"foo": "bar",
+	// bar
+	"bar": "baz",
+	// baz
+	"baz": baz
+}
+
+fn x = dict{
+	"foo": "bar", // foo
+	"bar": "baz", // bar
+	"baz": baz // baz
+}
+
+fn x = dict{
+	"foo": /* foo */ "bar",
+	"bar": /* bar */ "baz",
+	"baz": /* bar */ baz
+}
+
+fn x = dict{
+	/* foo */ "foo": "bar",
+	/* bar */ "bar": "baz",
+	/* bar */ "baz": baz
+}
+
+fn x = dict{
+	"foo": "bar" /* foo */,
+	"bar": "baz" /* bar */,
+	"baz": baz /* bar */
+}
+

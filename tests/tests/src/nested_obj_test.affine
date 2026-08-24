@@ -1,0 +1,32 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module nested_obj_test;
+
+struct f_obj { {"x": {"y": {"z": int}}}
+fn f: f_obj = {"x": {"y": {"z": 3}}}
+
+struct x<'a> = {x: 'a}
+struct y<'a> = {y: 'a}
+struct z<'a> = {z: 'a}
+fn f_record = {x: {y: {z: 3}}}
+
+fn f: f_obj = {"x": {"y": {"z": 3}}}
+
+fn f2: (list<{"x": {"y": {"z": int}}}>, array<{"x": {"y": {"z": int}}}>) = (
+  list{{"x": {"y": {"z": 3}}}, {"x": {"y": {"z": 31}}}},
+  [{"x": {"y": {"z": 3}}}, {"x": {"y": {"z": 31}}}],
+)
+
+fn f3: {"x": {"y": {"z": int}}} = {"x": {"y": {"z": 3}}}
+
+/* how about 
+fn f x = [%obj (x : < x : int > ) ] 
+*/
+/*
+advantage of extension point
+: robust, *control the entry point*, entry point can be more flexible easy to write , 
+disdvantage
+: more intrusive, does not work with ocamldep
+*/
+

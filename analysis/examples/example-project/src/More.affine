@@ -1,0 +1,19 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module More;
+
+@@ocaml.doc(" Toplevel docs ")
+
+@ocaml.doc(" Some contents ")
+fn contnets = "here"
+
+fn inner = 20
+
+fn n = 10
+
+fn party = 30
+
+fn awesome = 200
+
+

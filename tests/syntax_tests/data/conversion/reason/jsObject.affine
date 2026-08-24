@@ -1,0 +1,32 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module jsObject;
+
+fn component = props["Component"]
+
+fn element = props["element"]
+
+fn y = {"age": 30}
+fn y = {"age": 30, "name": "steve"}
+
+struct propField<'a> = {.}
+struct propField<'a> = {..} as 'a
+struct propField<'a> = {..} as 'a
+struct propField<'a> = Js.nullable<{..} as 'a>
+
+struct propField<'a> = {"a": b}
+struct propField<'a> = {.."a": b}
+struct propField<'a> = {"a": {"b": c}}
+
+user["address"]
+user["address"]["street"]
+user["address"]["street"]["log"]
+
+user["address"] = "Avenue 1"
+user["address"]["street"] = "Avenue"
+user["address"]["street"]["number"] = "1"
+
+school["print"](direction["name"], studentHead["name"])
+city["getSchool"]()["print"](direction["name"], studentHead["name"])
+

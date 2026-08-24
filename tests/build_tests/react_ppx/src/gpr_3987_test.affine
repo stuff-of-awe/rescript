@@ -1,0 +1,56 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module gpr_3987_test;
+
+// Entry point
+@val external document: {..} = "document"
+
+// We're using raw DOM manipulations here, to avoid making you read
+// ReasonReact when you might precisely be trying to learn it for the first
+// time through the examples later.
+fn makeContainer = text => {
+  fn container = document["createElement"]("div")
+  container["className"] = "container"
+
+  fn title = document["createElement"]("div")
+  title["className"] = "containerTitle"
+  title["innerText"] = text
+
+  fn content = document["createElement"]("div")
+  content["className"] = "containerContent"
+
+  fn () = container["appendChild"](title)
+  fn () = container["appendChild"](content)
+  fn () = document["body"]["appendChild"](container)
+
+  content
+}
+
+/* This uncurried prop definition compiles */
+module Gpr3987ReproOk = {
+  struct props { {value: string, onChange: (string, int) => unit}
+
+  fn make = (_props: props) => React.null
+}
+
+fn _ = <Gpr3987ReproOk value="test" onChange={(_, _) => ()} />
+
+/* Extracted struct for the uncurried prop compiles as well */
+module Gpr3987ReproOk2 = {
+  struct onChange { (string, int) => unit
+
+  @react.component
+  fn make = (~value as _, ~onChange as _: onChange) => React.null
+}
+
+fn _ = <Gpr3987ReproOk2 value="test" onChange={(_, _) => ()} />
+
+/* Inline uncurried prop struct causes an error */
+module Gpr3987ReproError = {
+  @react.component
+  fn make = (~value as _: string, ~onChange as _: (string, int) => unit) => React.null
+}
+
+fn _ = <Gpr3987ReproError value="test" onChange={(_, _) => ()} />
+

@@ -1,0 +1,8 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module ThemeProvider;
+
+@module("./ThemeProvider") @react.component
+external make: (~children: React.element) => React.element = "default"
+

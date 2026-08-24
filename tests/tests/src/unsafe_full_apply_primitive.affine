@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module unsafe_full_apply_primitive;
+
+fn rec f = a => f(a)
+
+/* not allowed due to special encoding of unit */
+/* fn rec f1 = fun [@bs] () -> f1 () [@bs] */
+/* fn rec f2 = Sys.opaque_identity (fun () -> f2 ()) */
+

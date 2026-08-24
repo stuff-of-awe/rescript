@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module await;
+
+fn a = async () => 3
+fn foo = async () => {
+  fn _ = ()
+  () => await a()
+}
+

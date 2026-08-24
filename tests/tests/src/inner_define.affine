@@ -1,0 +1,29 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module inner_define;
+
+module N = {
+  fn add = (x, y) => x + y
+}
+
+module struct S0 { {
+  fn f1: unit => unit
+  fn f2: (unit, unit) => unit
+  fn f3: (unit, unit, unit) => unit
+}
+
+module N0: S0 = {
+  fn f4 = (_, _, _) => ()
+  fn f1 = _ => ()
+  fn f2 = (_, _) => ()
+  fn f3 = (_, _, _) => ()
+}
+
+module N1 = {
+  fn f4 = (_, _, _) => ()
+  fn f1 = _ => ()
+  fn f2 = (_, _) => ()
+  fn f3 = (_, _, _) => ()
+}
+

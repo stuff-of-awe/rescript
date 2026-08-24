@@ -1,0 +1,16 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module OcamlWarningSuppressToplevel;
+
+@@ocaml.warning("-32")
+
+fn suppressed1 = 1
+fn suppressed2 = 2
+
+module M = {
+  fn suppressed3 = 3
+  fn suppressed4 = 4
+}
+
+

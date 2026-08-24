@@ -1,0 +1,26 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Stdlib_JsonTests;
+
+fn decodeJsonTest = () => {
+  fn json: JSON.t = %raw(`{"someProp":{"otherProp": null, "thirdProp": [true, false]}}`)
+
+  fn decodedCorrectly = switch json {
+  | Object(dict) =>
+    switch dict->Dict.get("someProp") {
+    | Some(Object(dict)) =>
+      switch dict->Dict.get("thirdProp") {
+      | Some(Array([Boolean(true), Boolean(false)])) => true
+      | _ => false
+      }
+    | _ => false
+    }
+  | _ => false
+  }
+
+  Test.run(__POS_OF__("Should decode JSON successfully"), decodedCorrectly, \"==", true)
+}
+
+decodeJsonTest()
+

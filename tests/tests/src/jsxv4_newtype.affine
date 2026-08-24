@@ -1,0 +1,39 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module jsxv4_newtype;
+
+@@config({
+  flags: ["-bs-jsx", "4"],
+})
+
+module V4A = {
+  @react.component
+  fn make = (struct a, ~a: a, ~b: array<option<[#Foo(a)]>>, ~c: 'a, _) => React.null
+}
+
+module V4A1 = {
+  @react.component
+  fn make = (struct x y, ~a: x, ~b: array<y>, ~c: 'a) => React.null
+}
+
+module struct T { {
+  struct t
+}
+
+module V4A2 = {
+  @react.component
+  fn make = (struct a, ~foo: module(T with struct t { a)) => {
+    module T = unpack(foo)
+    React.null
+  }
+}
+
+module V4A3 = {
+  @react.component
+  fn make = (struct a, ~foo) => {
+    module T = unpack(foo: T with struct t { a)
+    React.null
+  }
+}
+

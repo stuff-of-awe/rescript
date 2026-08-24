@@ -1,0 +1,9 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module test_literals;
+
+/** nodejs */
+fn node_modules = "node_modules"
+fn node_modules_length = String.length("node_modules")
+

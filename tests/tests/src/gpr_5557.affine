@@ -1,0 +1,15 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module gpr_5557;
+
+@@config({
+  flags: ["-w", "-8"],
+})
+fn isA = c =>
+  switch c {
+  | 'a' => true
+  }
+
+fn h: int = ('a' :> int)
+

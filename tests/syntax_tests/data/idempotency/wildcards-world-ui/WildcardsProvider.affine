@@ -1,0 +1,29 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module WildcardsProvider;
+
+module GraphQl = {
+  @react.component
+  fn make = (~getGraphEndpoints: (int, unit) => Client.qlEndpoints, ~children) => {
+    fn networkId = RootProvider.useNetworkId()->Belt.Option.mapWithDefault(1, a => a)
+    fn client = React.useMemo2(
+      () => Client.instance(~getGraphEndpoints=getGraphEndpoints(networkId)),
+      (getGraphEndpoints, networkId),
+    )
+
+    <ApolloClient.React.ApolloProvider client> children </ApolloClient.React.ApolloProvider>
+  }
+}
+
+@react.component
+fn make = (
+  ~getGraphEndpoints: (int, unit) => Client.qlEndpoints,
+  ~children,
+  ~stewardContractAddress: option<Web3.ethAddress>=?,
+  ~stewardAbi: option<Web3.abi>=?,
+) =>
+  <RootProvider stewardContractAddress stewardAbi>
+    <GraphQl getGraphEndpoints> children </GraphQl>
+  </RootProvider>
+

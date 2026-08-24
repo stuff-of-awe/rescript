@@ -1,0 +1,12 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module gpr_1759_test;
+
+/* ;; fn i:int =
+    (compare (print_string "") ())
+  in print_int i
+
+;; print_string 
+(if (<>) () (print_string "") then "true" else "false") */
+

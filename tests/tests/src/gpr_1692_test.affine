@@ -1,0 +1,15 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module gpr_1692_test;
+
+{
+  fn _s = {
+    fn h = true
+    x => {
+      fn j = f => true
+      f => 0
+    }
+  }("")("")
+}
+

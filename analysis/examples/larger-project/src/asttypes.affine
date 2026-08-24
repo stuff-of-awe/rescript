@@ -1,0 +1,68 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module asttypes;
+
+open P
+
+@@ocaml.text(
+  /* ************************************************************************ */
+  /*  */
+  /* OCaml */
+  /*  */
+  /* Xavier Leroy, projet Cristal, INRIA Rocquencourt */
+  /*  */
+  /* Copyright 1996 Institut National de Recherche en Informatique et */
+  /* en Automatique. */
+  /*  */
+  /* All rights reserved.  This file is distributed under the terms of */
+  /* the GNU Lesser General Public License version 2.1, with the */
+  /* special exception on linking described in the file LICENSE. */
+  /*  */
+  /* ************************************************************************ */
+
+  " Auxiliary AST structs used by parsetree and structdtree. "
+)
+
+struct constant {
+  | Const_int(int)
+  | Const_char(char)
+  | Const_string(string, option<string>)
+  | Const_float(string)
+  | Const_int32(int32)
+  | Const_int64(int64)
+  | Const_nativeint(nativeint)
+
+struct rec_flag { Nonrecursive | Recursive
+
+struct direction_flag { Upto | Downto
+
+/* Order matters, used in polymorphic comparison */
+struct private_flag { Private | Public
+
+struct mutable_flag { Immutable | Mutable
+
+struct virtual_flag { Virtual | Concrete
+
+struct override_flag { Override | Fresh
+
+struct closed_flag { Closed | Open
+
+struct label { string
+
+struct arg_label {
+  | Nolabel
+  | Labelled(string) /* label:T -> ... */
+  | Optional(string) /* ?label:T -> ... */
+
+struct loc<'a> = Location.loc<'a> = {
+  txt: 'a,
+  loc: Location.t,
+}
+
+struct variance {
+  | Covariant
+  | Contravariant
+  | Invariant
+
+

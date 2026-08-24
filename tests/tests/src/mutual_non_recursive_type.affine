@@ -1,0 +1,21 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module mutual_non_recursive_type;
+
+module U = {
+  struct t { OT
+  fn f = x => x
+}
+
+open U
+
+struct t {
+  | Ta(t) /* * u compilation error [nonrec applices to all] */
+  | Tb(int)
+and u =
+  /** one attribute nonrecursive will affect all */
+  | H(t) /* refers to old t */
+
+fn v: u = H(OT)
+

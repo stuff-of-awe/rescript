@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module PfIcon;
+
+@module("./iconFirst")
+external transformIcons: unit => unit = "transformIcons"
+
+@react.component
+fn make = (~className) => {
+  React.useEffect1(() => {
+    transformIcons()
+    None
+  }, [className])
+  <span className="inline-flex" key=className> <i className /> </span>
+}
+

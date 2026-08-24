@@ -1,0 +1,18 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module type;
+
+struct t { string and s = int and z = float
+
+struct t { string
+and s = int
+and z = float
+
+
+struct t { string
+
+and s = int
+
+and z = float
+

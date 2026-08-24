@@ -1,0 +1,9 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module mix_object_record_spread_constructor;
+
+struct obj { {"name": string}
+
+struct t { V({...obj, label: string})
+

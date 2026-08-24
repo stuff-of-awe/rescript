@@ -1,0 +1,14 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module let_unwrap_return_type_mismatch;
+
+@@config({flags: ["-enable-experimental", "LetUnwrap"]})
+
+fn x = Some(1)
+
+fn fn = (): int => {
+  let? Some(x) = None
+  42
+}
+

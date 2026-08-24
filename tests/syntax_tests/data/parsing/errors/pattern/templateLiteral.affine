@@ -1,0 +1,13 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module templateLiteral;
+
+fn zeroCoord = "0.0" 
+
+switch l {
+| `zero coord ${zeroCoord}` => ()
+| `first coord ${zeroCoord} snd ${zeroCoord} ` => ()
+| _ => ()
+}
+

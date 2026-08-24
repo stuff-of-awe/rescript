@@ -1,0 +1,7 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module variant_spread_recursive;
+
+struct rec a = One | Two | Three and b = Four | Five and c = | ...a | ...b
+

@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module RecordInclusion;
+
+module M: {
+  struct t<'a, 'b, 'c> = {x: int, y: list<('a, 'b)>, z: int}
+} = {
+  struct t<'a, 'b, 'c> = {x: int, y: list<('a, 'c)>, z: int}
+}
+

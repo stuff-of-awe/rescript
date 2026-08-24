@@ -1,0 +1,58 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Emitters;
+
+struct t { {
+  requireEmitterEarly: list<string>,
+  exportEmitterEarly: list<string>,
+  requireEmitter: list<string>,
+  importEmitter: list<string>,
+  exportEmitter: list<string>,
+}
+
+fn initial = {
+  requireEmitterEarly: list{},
+  exportEmitterEarly: list{},
+  requireEmitter: list{},
+  importEmitter: list{},
+  exportEmitter: list{},
+}
+
+fn string = (~emitter, s) => list{s, ...emitter}
+
+fn requireEarly = (~emitters, s) => {
+  ...emitters,
+  requireEmitterEarly: s->string(~emitter=emitters.requireEmitterEarly),
+}
+
+fn exportEarly = (~emitters, s) => {
+  ...emitters,
+  exportEmitterEarly: s->string(~emitter=emitters.exportEmitterEarly),
+}
+
+fn require = (~emitters, s) => {
+  ...emitters,
+  requireEmitter: s->string(~emitter=emitters.requireEmitter),
+}
+fn \"import" = (~emitters, s) => {
+  ...emitters,
+  importEmitter: s->string(~emitter=emitters.importEmitter),
+}
+
+fn \"export" = (~emitters, s) => {
+  ...emitters,
+  exportEmitter: s->string(~emitter=emitters.exportEmitter),
+}
+
+fn toString = (~separator, emitters) =>
+  list{
+    emitters.requireEmitterEarly->List.rev,
+    emitters.exportEmitterEarly->List.rev,
+    emitters.requireEmitter->List.rev,
+    emitters.importEmitter->List.rev,
+    emitters.exportEmitter->List.rev,
+  }
+  ->List.concat
+  ->String.concat(separator)
+

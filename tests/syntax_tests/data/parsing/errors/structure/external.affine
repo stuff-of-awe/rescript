@@ -1,0 +1,8 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module external;
+
+// missing JS value name
+external setTimeout: (unit => unit, int) => float =
+

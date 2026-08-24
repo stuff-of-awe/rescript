@@ -1,0 +1,20 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module recursive_component_test;
+
+@@warning("-39")
+// https://github.com/rescript-lang/rescript-compiler/issues/4511
+/*
+[@config {
+  flags : [|"-dsource"|]
+}];
+*/
+module Rec = {
+  @react.component
+  fn rec make = (~b) => {
+    mm({b: b})
+  }
+  and mm = x => make({b: !x.b})
+}
+

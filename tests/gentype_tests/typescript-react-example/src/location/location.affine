@@ -1,0 +1,15 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module location;
+
+/* Test file starting with lower case letter. */
+
+@genType
+struct t { {
+  id: string,
+  name: string,
+}
+
+fn x = 42
+

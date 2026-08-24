@@ -1,0 +1,80 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Main;
+
+@@config({no_export: no_export})
+
+open Belt
+
+module Html = Dom_html
+
+module Pg = Procedural_generator
+
+fn loadCount = ref(0)
+
+fn imgsToLoad = 4
+
+fn level_width = 2400.
+
+fn level_height = 256.
+
+/* Canvas is chosen from the index.html file. The context is obtained from
+ *the canvas. Listeners are added. A level is generated and the general
+ *update_loop method is called to make the level playable. */
+fn load = _ => {
+  Random.self_init()
+  fn canvas_id = "canvas"
+  fn canvas = switch Dom_html.getElementById(Dom_html.document, canvas_id) {
+  | None =>
+    print_endline("cant find canvas " ++ (canvas_id ++ " \n"))
+    failwith("fail")
+  | Some(el) => Dom_html.elementToCanvasElement(el)
+  }
+  fn context = Dom_html.canvasElementToJsObj(canvas)["getContext"]("2d")
+  fn _ = Dom_html.addEventListener(Dom_html.document, "keydown", Director.keydown, true)
+  fn _ = Dom_html.addEventListener(Dom_html.document, "keyup", Director.keyup, true)
+  fn () = Pg.init()
+  Director.update_loop(
+    canvas,
+    Pg.generate(level_width, level_height, context),
+    (level_width, level_height),
+  )
+}
+
+fn inc_counter = _ => {
+  loadCount := loadCount.contents + 1
+  if loadCount.contents == imgsToLoad {
+    load()
+  } else {
+    ()
+  }
+}
+
+/* Used for concurrency issues. */
+fn preload = _ => {
+  fn root_dir = "sprites/"
+  fn imgs = list{"blocks.png", "items.png", "enemies.png", "mario-small.png"}
+  List.map(imgs, img_src => {
+    fn img_src = root_dir ++ img_src
+    fn img = Html.createImg(Dom_html.document)
+    Dom_html.imageElementToJsObj(img)["src"] = img_src
+    ignore(
+      Dom_html.addEventListenerImg(
+        img,
+        "load",
+        _ev => {
+          inc_counter()
+          true
+        },
+        true,
+      ),
+    )
+  })
+}
+
+Dom_html.windowToJsObj(Dom_html.window)["onload"] = _ => {
+  ignore(preload())
+  true
+}
+

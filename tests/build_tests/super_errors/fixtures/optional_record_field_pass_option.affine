@@ -1,0 +1,10 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module optional_record_field_pass_option;
+
+struct record { {test?: bool}
+fn t = Some(true)
+
+fn x = {test: t}
+

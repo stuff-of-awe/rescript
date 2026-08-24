@@ -1,0 +1,37 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module test_simple_ref;
+
+include (
+  {
+    fn v = ref(0)
+
+    fn gen = () => {
+      incr(v)
+      v.contents
+    }
+    fn h = ref(0)
+
+    fn a = ref(0)
+    fn c = ref(0)
+    fn escape = v => v
+
+    fn not_real_escape = {
+      fn b = a
+      b.contents
+    }
+    fn real_escape = (f, v) => {
+      fn b = c
+      f(b)
+    }
+
+    fn u = escape(h)
+  }: {
+    fn u: ref<int>
+    fn gen: unit => int
+    fn not_real_escape: int
+    fn real_escape: (ref<int> => unit, int) => unit
+  }
+)
+

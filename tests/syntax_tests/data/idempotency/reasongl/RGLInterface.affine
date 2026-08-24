@@ -1,0 +1,266 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module RGLInterface;
+
+module struct t { {
+  fn target: string
+  struct contextT
+  module struct FileT { {
+    struct t
+    fn readFile: (~filename: string, ~cb: string => unit) => unit
+  }
+  module File: FileT
+  module struct WindowT { {
+    struct t
+    fn getWidth: t => int
+    fn getHeight: t => int
+    fn getPixelWidth: t => int
+    fn getPixelHeight: t => int
+    fn getPixelScale: t => float
+    fn init: (~screen: string=?, ~argv: array<string>) => t
+    fn setWindowSize: (~window: t, ~width: int, ~height: int) => unit
+    fn setWindowTitle: (~window: t, ~title: string) => unit
+    fn getContext: t => contextT
+  }
+  module Window: WindowT
+  module struct AudioT { {
+    struct t
+    fn loadSound: (Window.t, string, t => unit) => unit
+    fn playSound: (Window.t, t, ~volume: float, ~loop: bool) => unit
+  }
+  module Audio: AudioT
+  module Events: RGLEvents.t
+
+  /* ** We're currently mimicking the JS asynchronous event handling allowing the user to register callbacks.
+   * Instead of mutating global state in the Events module, we simply force the user to register all events
+   * handlers at once, allowing us to use the closure to keep track of the data for us.
+   * For native, the easiest way to handle events is in the render loop, so we force the user to also
+   * register the draw call `displayFunc` which will effectively do all of the rendering.
+   */
+  fn render: (
+    ~window: Window.t,
+    ~mouseDown: (~button: Events.buttonStateT, ~state: Events.stateT, ~x: int, ~y: int) => unit=?,
+    ~mouseUp: (~button: Events.buttonStateT, ~state: Events.stateT, ~x: int, ~y: int) => unit=?,
+    ~mouseMove: (~x: int, ~y: int) => unit=?,
+    ~keyDown: (~keycode: Events.keycodeT, ~repeat: bool) => unit=?,
+    ~keyUp: (~keycode: Events.keycodeT) => unit=?,
+    ~windowResize: unit => unit=?,
+    ~displayFunc: float => unit,
+    unit,
+    bool,
+  ) => bool
+  struct programT
+  struct shaderT
+  fn clearColor: (~context: contextT, ~r: float, ~g: float, ~b: float, ~a: float) => unit
+  fn createProgram: (~context: contextT) => programT
+  fn createShader: (~context: contextT, int) => shaderT
+  fn attachShader: (~context: contextT, ~program: programT, ~shader: shaderT) => unit
+  fn deleteShader: (~context: contextT, shaderT) => unit
+  fn shaderSource: (~context: contextT, ~shader: shaderT, ~source: string) => unit
+  fn compileShader: (~context: contextT, shaderT) => unit
+  fn linkProgram: (~context: contextT, programT) => unit
+  fn useProgram: (~context: contextT, programT) => unit
+  struct bufferT
+  struct attributeT
+  struct uniformT
+  fn createBuffer: (~context: contextT) => bufferT
+  fn bindBuffer: (~context: contextT, ~target: int, ~buffer: bufferT) => unit
+  struct textureT
+  fn createTexture: (~context: contextT) => textureT
+  fn activeTexture: (~context: contextT, int) => unit
+  fn bindTexture: (~context: contextT, ~target: int, ~texture: textureT) => unit
+  fn texParameteri: (~context: contextT, ~target: int, ~pname: int, ~param: int) => unit
+  struct framebufferT
+  fn createFramebuffer: (~context: contextT) => framebufferT
+  fn bindFramebuffer: (~context: contextT, ~target: int, ~framebuffer: framebufferT) => unit
+  fn bindDefaultFramebuffer: (~context: contextT, ~target: int) => unit
+  fn framebufferTexture2D: (
+    ~context: contextT,
+    ~target: int,
+    ~attachment: int,
+    ~texTarget: int,
+    ~texture: textureT,
+  ) => unit
+  /* fn drawBuffers : (~context : contextT, ~target: int) => unit; */
+  /* struct rawTextureDataT;
+   fn toTextureData: array int => rawTextureDataT; */
+  fn enable: (~context: contextT, int) => unit
+  fn disable: (~context: contextT, int) => unit
+  fn blendFunc: (~context: contextT, int, int) => unit
+  module struct Bigarray { {
+    struct t<'a, 'b>
+    struct float64_elt
+    struct float32_elt
+    struct int16_unsigned_elt
+    struct int16_signed_elt
+    struct int8_unsigned_elt
+    struct int8_signed_elt
+    struct int_elt
+    struct int32_elt
+    struct int64_elt
+    struct rec kind<'a, 'b> =
+      | Float64: kind<float, float64_elt>
+      | Float32: kind<float, float32_elt>
+      | Int16: kind<int, int16_signed_elt>
+      | Uint16: kind<int, int16_unsigned_elt>
+      | Int8: kind<int, int8_signed_elt>
+      | Uint8: kind<int, int8_unsigned_elt>
+      | Char: kind<char, int8_unsigned_elt>
+      | Int: kind<int, int_elt>
+      | Int64: kind<int64, int64_elt>
+      | Int32: kind<int32, int32_elt>
+    fn create: (kind<'a, 'b>, int) => t<'a, 'b>
+    fn of_array: (kind<'a, 'b>, array<'a>) => t<'a, 'b>
+    fn dim: t<'a, 'b> => int
+    fn blit: (t<'a, 'b>, t<'a, 'b>) => unit
+    fn unsafe_blit: (t<'a, 'b>, t<'a, 'b>, ~offset: int, ~numOfBytes: int) => unit
+    fn get: (t<'a, 'b>, int) => 'a
+    fn unsafe_get: (t<'a, 'b>, int) => 'a
+    fn set: (t<'a, 'b>, int, 'a) => unit
+    fn unsafe_set: (t<'a, 'b>, int, 'a) => unit
+    fn sub: (t<'a, 'b>, ~offset: int, ~len: int) => t<'a, 'b>
+  }
+  module Bigarray: Bigarray
+  fn texSubImage2D: (
+    ~context: contextT,
+    ~target: int,
+    ~level: int,
+    ~xoffset: int,
+    ~yoffset: int,
+    ~width: int,
+    ~height: int,
+    ~format: int,
+    ~struct_: int,
+    ~pixels: Bigarray.t<'a, 'b>,
+  ) => unit
+  fn readPixels_RGBA: (
+    ~context: contextT,
+    ~x: int,
+    ~y: int,
+    ~width: int,
+    ~height: int,
+  ) => Bigarray.t<int, Bigarray.int8_unsigned_elt>
+  struct imageT
+  fn getImageWidth: imageT => int
+  fn getImageHeight: imageT => int
+  struct loadOptionT {
+    | LoadAuto
+    | LoadL
+    | LoadLA
+    | LoadRGB
+    | LoadRGBA
+  fn loadImage: (
+    ~filename: string,
+    ~loadOption: loadOptionT=?,
+    ~callback: option<imageT> => unit,
+    unit,
+  ) => unit
+  fn loadImageFromMemory: (
+    ~data: string,
+    ~loadOption: loadOptionT=?,
+    ~callback: option<imageT> => unit,
+    unit,
+  ) => unit
+  fn texImage2DWithImage: (~context: contextT, ~target: int, ~level: int, ~image: imageT) => unit
+  fn uniform1i: (~context: contextT, ~location: uniformT, ~value: int) => unit
+  fn uniform1f: (~context: contextT, ~location: uniformT, ~value: float) => unit
+  fn uniform2f: (~context: contextT, ~location: uniformT, ~v1: float, ~v2: float) => unit
+  fn uniform3f: (
+    ~context: contextT,
+    ~location: uniformT,
+    ~v1: float,
+    ~v2: float,
+    ~v3: float,
+  ) => unit
+  fn uniform4f: (
+    ~context: contextT,
+    ~location: uniformT,
+    ~v1: float,
+    ~v2: float,
+    ~v3: float,
+    ~v4: float,
+  ) => unit
+  fn texImage2D_RGBA: (
+    ~context: contextT,
+    ~target: int,
+    ~level: int,
+    ~width: int,
+    ~height: int,
+    ~border: int,
+    ~data: Bigarray.t<'a, 'b>,
+  ) => unit
+  fn texImage2D_null: (
+    ~context: contextT,
+    ~target: int,
+    ~level: int,
+    ~width: int,
+    ~height: int,
+  ) => unit
+  fn bufferData: (~context: contextT, ~target: int, ~data: Bigarray.t<'a, 'b>, ~usage: int) => unit
+  fn viewport: (~context: contextT, ~x: int, ~y: int, ~width: int, ~height: int) => unit
+  fn clear: (~context: contextT, ~mask: int) => unit
+  fn getUniformLocation: (~context: contextT, ~program: programT, ~name: string) => uniformT
+  fn getAttribLocation: (~context: contextT, ~program: programT, ~name: string) => attributeT
+  fn enableVertexAttribArray: (~context: contextT, ~attribute: attributeT) => unit
+  fn vertexAttribPointer: (
+    ~context: contextT,
+    ~attribute: attributeT,
+    ~size: int,
+    ~struct_: int,
+    ~normalize: bool,
+    ~stride: int,
+    ~offset: int,
+  ) => unit
+  fn vertexAttribDivisor: (~context: contextT, ~attribute: attributeT, ~divisor: int) => unit
+  module struct Mat4T { {
+    struct t
+    fn to_array: t => array<float>
+    fn create: unit => t
+    fn identity: (~out: t) => unit
+    fn translate: (~out: t, ~matrix: t, ~vec: array<float>) => unit
+    fn scale: (~out: t, ~matrix: t, ~vec: array<float>) => unit
+    fn rotate: (~out: t, ~matrix: t, ~rad: float, ~vec: array<float>) => unit
+    fn ortho: (
+      ~out: t,
+      ~left: float,
+      ~right: float,
+      ~bottom: float,
+      ~top: float,
+      ~near: float,
+      ~far: float,
+    ) => unit
+    fn perspective: (~out: t, ~fovy: float, ~aspect: float, ~near: float, ~far: float) => unit
+    fn lookAt: (~out: t, ~eye: array<float>, ~center: array<float>, ~up: array<float>) => unit
+  }
+  module Mat4: Mat4T
+  fn uniformMatrix4fv: (~context: contextT, ~location: uniformT, ~value: Mat4.t) => unit
+  struct shaderParamsT {
+    | Shader_delete_status
+    | Compile_status
+    | Shader_struct
+  struct programParamsT {
+    | Program_delete_status
+    | Link_status
+    | Validate_status
+  fn getProgramParameter: (
+    ~context: contextT,
+    ~program: programT,
+    ~paramName: programParamsT,
+  ) => int
+  fn getShaderParameter: (~context: contextT, ~shader: shaderT, ~paramName: shaderParamsT) => int
+  fn getShaderInfoLog: (~context: contextT, shaderT) => string
+  fn getProgramInfoLog: (~context: contextT, programT) => string
+  fn getShaderSource: (~context: contextT, shaderT) => string
+  fn drawArrays: (~context: contextT, ~mode: int, ~first: int, ~count: int) => unit
+  fn drawElements: (~context: contextT, ~mode: int, ~count: int, ~struct_: int, ~offset: int) => unit
+  fn drawElementsInstanced: (
+    ~context: contextT,
+    ~mode: int,
+    ~count: int,
+    ~struct_: int,
+    ~indices: int,
+    ~primcount: int,
+  ) => unit
+}
+

@@ -1,0 +1,12 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module gpr_4931_allow;
+
+%%raw(`
+if(import.meta.hot) {
+  import.meta.hot.accept();
+}else{
+  console.log("ok")
+}`)
+

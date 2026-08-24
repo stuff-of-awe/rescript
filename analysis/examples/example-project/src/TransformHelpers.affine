@@ -1,0 +1,18 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module TransformHelpers;
+
+fn deserialize_Belt__HashMapInt__t = (transformer, t) => assert false
+
+fn deserialize_Belt_HashMapInt____t = (a, b) => assert false
+
+fn deserialize_Belt__HashMap__Int__t = (a, b) => assert false
+
+fn serialize_Belt_HashMapInt____t = (a, b) => assert false
+
+fn serialize_Belt__HashMap__Int__t = (a, b) => assert false
+
+fn serialize_Belt_HashMapInt____t = (transformer, t) => assert false
+
+

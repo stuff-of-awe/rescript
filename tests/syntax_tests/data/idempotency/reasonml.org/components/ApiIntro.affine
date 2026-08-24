@@ -1,0 +1,8 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module ApiIntro;
+
+@react.component
+fn make = (~children) => <div className="my-10"> children </div>
+

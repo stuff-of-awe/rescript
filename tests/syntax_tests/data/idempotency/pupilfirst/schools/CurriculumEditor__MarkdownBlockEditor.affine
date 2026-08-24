@@ -1,0 +1,21 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module CurriculumEditor__MarkdownBlockEditor;
+
+fn str = React.string
+
+fn onChange = (contentBlock, updateContentBlockCB, value) => {
+  fn newContentBlock = contentBlock->ContentBlock.updateMarkdown(value)
+  updateContentBlockCB(newContentBlock)
+}
+
+@react.component
+fn make = (~markdown, ~contentBlock, ~updateContentBlockCB) =>
+  <MarkdownEditor
+    value=markdown
+    profile=Markdown.Permissive
+    maxLength=10000
+    onChange={onChange(contentBlock, updateContentBlockCB)}
+  />
+

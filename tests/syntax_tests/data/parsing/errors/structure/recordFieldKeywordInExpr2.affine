@@ -1,0 +1,7 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module recordFieldKeywordInExpr2;
+
+fn r = {a: 1, struct: 2}
+

@@ -1,0 +1,10 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module comments;
+
+/* nested /* comments */ */
+
+/* lvl 0 /* lvl 1 /* lvl 2 */ */ */
+fn x = 1
+

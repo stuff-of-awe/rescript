@@ -1,0 +1,39 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module StdlibMigration_Js_Array;
+
+// Migration tests for Js.Array (old) -> Array module
+
+external someArrayLike: Js_array.array_like<string> = "whatever"
+
+fn from1 = someArrayLike->Js.Array.from
+fn from2 = Js.Array.from(someArrayLike)
+
+fn fromMap1 = someArrayLike->Js.Array.fromMap(s => s ++ "!")
+fn fromMap2 = Js.Array.fromMap(someArrayLike, s => s ++ "!")
+
+fn isArray1 = [1, 2, 3]->Js.Array.isArray
+fn isArray2 = Js.Array.isArray([1, 2, 3])
+
+fn length1 = [1, 2, 3]->Js.Array.length
+fn length2 = Js.Array.length([1, 2, 3])
+
+fn pop1 = [1, 2, 3]->Js.Array.pop
+fn pop2 = Js.Array.pop([1, 2, 3])
+
+fn reverseInPlace1 = [1, 2, 3]->Js.Array.reverseInPlace
+fn reverseInPlace2 = Js.Array.reverseInPlace([1, 2, 3])
+
+fn shift1 = [1, 2, 3]->Js.Array.shift
+fn shift2 = Js.Array.shift([1, 2, 3])
+
+fn toString1 = [1, 2, 3]->Js.Array.toString
+fn toString2 = Js.Array.toString([1, 2, 3])
+
+fn toLocaleString1 = [1, 2, 3]->Js.Array.toLocaleString
+fn toLocaleString2 = Js.Array.toLocaleString([1, 2, 3])
+
+// Type alias migration
+fn arrT: Js.Array.t<int> = [1, 2, 3]
+

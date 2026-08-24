@@ -1,0 +1,18 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module DeadExn;
+
+exception Etoplevel
+
+module Inside = {
+  exception Einside
+}
+
+exception DeadE
+fn eToplevel = Etoplevel
+
+fn eInside = Inside.Einside
+
+Js.log(eInside)
+

@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module signature;
+
+module struct BT { { fn x: int } 
+module struct BT { {
+  fn x: int
+  fn y: int
+}
+
+module struct BT { @attr { fn x: int } 
+module struct BT { @attr1 @attr2 {
+  fn x: int
+  fn y: int
+}
+

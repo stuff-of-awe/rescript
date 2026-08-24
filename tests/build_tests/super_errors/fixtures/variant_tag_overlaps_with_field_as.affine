@@ -1,0 +1,10 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module variant_tag_overlaps_with_field_as;
+
+@tag("name")
+struct animal { Cat({@as("name") catName: string})
+
+fn cat = Cat({catName: "my cat"})
+

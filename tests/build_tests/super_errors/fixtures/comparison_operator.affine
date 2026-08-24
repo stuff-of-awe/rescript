@@ -1,0 +1,9 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module comparison_operator;
+
+fn f = Some(0)
+
+fn x = 100 === f
+

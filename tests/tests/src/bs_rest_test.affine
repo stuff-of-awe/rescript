@@ -1,0 +1,25 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module bs_rest_test;
+
+%%raw(`
+function x(v){return [v]}
+`)
+
+@val external f: 'a => array<'a> = "x"
+
+fn u = f("3")
+fn v = f(3)
+
+include (
+  {
+    @val external xxx: 'a => array<'a> = "x"
+  }: {
+    fn xxx: 'a => array<'a>
+  }
+)
+
+fn u = xxx(3)
+fn xx = xxx("3")
+

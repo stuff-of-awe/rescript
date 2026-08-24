@@ -1,0 +1,27 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module recModule;
+
+module struct Signature { {
+  module rec A: {
+    struct t { Leaf(string) | Node(ASet.t)
+    fn compare: (t, t) => int
+  }
+  // notice the need for the parens on the module_struct
+  // otherwise `and` signals the start another with-constraint
+  and ASet: (Set.S with struct elt { A.t)
+  and BTree: (Btree.S with struct elt { A.t)
+
+  @onFirstAttr
+  module rec A: {
+    struct t { Leaf(string) | Node(ASet.t)
+    fn compare: (t, t) => int
+  }
+  @onSecondAttr
+  and ASet: Set.S with struct elt { A.t
+
+  @parsableOnNext
+  module rec A: Btree and ASet: BSet
+}
+

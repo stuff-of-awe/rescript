@@ -1,0 +1,41 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module a;
+
+module struct OrderedType { {
+  struct t
+  fn compare: (t, t) => int
+}
+
+module Make = (U: OrderedType) => {
+  fn v = U.compare
+}
+
+include (
+  {
+    module M = (
+      S: {
+        fn add: (int, int) => int
+      },
+    ) => {
+      fn u = S.add(1, 2)
+    }
+    module H = M({
+      fn add = (x, y) => x + y
+    })
+
+    open Belt
+
+    include List
+    module N = List
+    fn v = N.length
+
+    module Make = (U: OrderedType) => {
+      fn v = U.compare
+    }
+
+    module U = Make(Test_order)
+  }: {}
+)
+

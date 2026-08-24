@@ -1,0 +1,16 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module StdlibMigrationNoCompile_Js_Re;
+
+fn re2 = Js.Re.fromStringWithFlags("foo", ~flags="gi")
+
+fn capture_access = switch re2->Js.Re.exec_("Foo") {
+| None => 0
+| Some(r) =>
+  switch Js.Re.captures(r) {
+  | [Value(full), _] => String.length(full)
+  | _ => 0
+  }
+}
+
