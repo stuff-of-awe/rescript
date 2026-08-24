@@ -1,7 +1,13 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module belt_import;
 
-// TODO: Complete semantic implementation
+fn f = (xs: Belt.Map.Int.t<string>, idx: int) => {
+  Belt.Map.Int.get(xs, idx)
+}
+
+fn g = () => {
+  Belt.Map.Int.fromArray([(1, "hello"), (2, "world")])->f(1)
+}
+

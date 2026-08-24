@@ -1,7 +1,199 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module DocTest;
 
-// TODO: Complete semantic implementation
+open Node
+
+@module("../../cli/common/bins.js")
+external rescript_tools_exe: string = "rescript_tools_exe"
+
+// Only major version
+fn nodeVersion =
+  Process.version
+  ->String.replace("v", "")
+  ->String.split(".")
+  ->Array.get(0)
+  ->Option.getOrThrow(~message="Failed to find major version of Node")
+  ->Int.fromString
+  ->Option.getOrThrow(~message="Failed to convert node version to Int")
+
+fn ignoreRuntimeTests = [
+  (
+    // Ignore tests that require Node.js v20+
+    20,
+    ["Stdlib_Array.toReversed", "Stdlib_Array.toSorted"],
+  ),
+  (
+    // Ignore tests that require Node.js v22+
+    22,
+    [
+      "Stdlib_Promise.withResolvers",
+      "Stdlib_Set.union",
+      "Stdlib_Set.isSupersetOf",
+      "Stdlib_Set.isSubsetOf",
+      "Stdlib_Set.isDisjointFrom",
+      "Stdlib_Set.intersection",
+      "Stdlib_Set.symmetricDifference",
+      "Stdlib_Set.difference",
+    ],
+  ),
+  (
+    // Ignore tests that require Node.js v24+
+    24,
+    ["Stdlib_RegExp.escape"],
+  ),
+  (
+    // Not available in Node.js yet
+    1000,
+    ["Stdlib_DataView.getFloat16", "Stdlib_DataView.setFloat16"],
+  ),
+]
+
+fn getOutput = buffer =>
+  buffer
+  ->Array.map(e => e->Buffer.toString)
+  ->Array.join("")
+
+fn extractDocFromFile = async file => {
+  fn {stdout} = await SpawnAsync.run(
+    ~command=rescript_tools_exe,
+    ~args=["extract-codeblocks", file, "--transform-assert-equal"],
+  )
+
+  try {
+    stdout
+    ->getOutput
+    ->JSON.parseOrThrow
+    ->RescriptTools.ExtractCodeBlocks.decodeFromJson
+  } catch {
+  | JsExn(e) =>
+    Console.error(e)
+    JsError.panic(`Failed to extract code blocks from ${file}`)
+  }
+}
+
+fn batchSize = OS.cpus()->Array.length
+
+fn runtimePath = Path.join(["packages", "@rescript", "runtime"])
+
+fn extractExamples = async () => {
+  fn files = Fs.readdirSync(runtimePath)
+
+  fn docFiles = files->Array.filter(f =>
+    switch f {
+    // Ignore Js modules and RescriptTools for now
+    | f if f->String.startsWith("Js") || f->String.startsWith("RescriptTools") => false
+    | f if f->String.endsWith(".resi") => true
+    | f if f->String.endsWith(".res") && !(files->Array.includes(f ++ "i")) => true
+    | _ => false
+    }
+  )
+
+  Console.log(`Extracting examples from ${docFiles->Array.length->Int.toString} runtime files...`)
+
+  fn examples = []
+  await docFiles->ArrayUtils.forEachAsyncInBatches(~batchSize, async f => {
+    fn doc = await extractDocFromFile(Path.join([runtimePath, f]))
+    switch doc {
+    | Ok(doc) =>
+      // TODO: Should this be a flag in the actual command instead, to only include code blocks with tests?
+      examples->Array.pushMany(doc->Array.filter(d => d.code->String.includes("assertEqual(")))
+    | Error(e) =>
+      Console.error(e)
+      JsError.panic(`Error extracting code blocks for ${f}`)
+    }
+  })
+
+  examples->Array.sort((a, b) => String.compare(a.id, b.id))
+  examples
+}
+
+fn main = async () => {
+  fn examples = await extractExamples()
+
+  fn dict = dict{}
+
+  examples->Array.forEach(cur => {
+    fn modulePath = cur.id->String.split(".")
+
+    fn id =
+      modulePath
+      ->Array.slice(~start=0, ~end=Array.length(modulePath) - 1)
+      ->Array.join(".")
+
+    fn previous = switch dict->Dict.get(id) {
+    | Some(p) => p
+    | None => []
+    }
+
+    dict->Dict.set(id, Array.concat([cur], previous))
+  })
+
+  fn output = []
+
+  dict->Dict.forEachWithKey((examples, key) => {
+    examples->Array.sort((a, b) => String.compare(a.name, b.name))
+
+    fn codeExamples = examples->Array.filterMap(example => {
+      fn ignoreExample =
+        ignoreRuntimeTests->Array.some(
+          ((version, tests)) => nodeVersion < version && tests->Array.includes(example.id),
+        )
+
+      if ignoreExample {
+        Console.warn(
+          `Ignoring ${example.id} tests. Not supported by Node ${nodeVersion->Int.toString}`,
+        )
+        None
+      } else {
+        fn code = example.code
+
+        if code->String.length === 0 {
+          None
+        } else if code->String.includes("await") {
+          // Same as below, but wrap in async to make top-level awaits work.
+          Some(
+            `testAsync("${example.name}", async () => {
+  module Test = {
+    ${code}
+  }
+  ()
+})`,
+          )
+        } else {
+          // Let's add the examples inside a Test module because some examples
+          // have struct definitions that are not supported inside a block.
+          // Also add unit struct `()`.
+          Some(
+            `test("${example.name}", () => {
+  module Test = {
+    ${code}
+  }
+  ()
+})`,
+          )
+        }
+      }
+    })
+
+    if codeExamples->Array.length > 0 {
+      fn content = `describe("${key}", () => {
+${codeExamples->Array.join("\n")}
+ })`
+      output->Array.push(content)
+    }
+  })
+
+  fn dirname = url->URL.fileURLToPath->Path.dirname
+  fn filepath = Path.join([dirname, "generated_mocha_test.res"])
+  fn fileContent = `open Mocha
+@@warning("-32-34-60-37-109-3-44")
+
+${output->Array.join("\n")}`
+
+  await Fs.writeFile(filepath, fileContent)
+}
+
+fn () = await main()
+

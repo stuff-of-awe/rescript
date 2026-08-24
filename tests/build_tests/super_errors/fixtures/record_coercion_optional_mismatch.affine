@@ -1,7 +1,20 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module record_coercion_optional_mismatch;
 
-// TODO: Complete semantic implementation
+struct x { {
+  x?: int,
+  y: int,
+}
+struct y { {
+  x: int,
+  y: int,
+}
+
+fn x: x = {
+  y: 1,
+}
+
+fn y = (x :> y)
+

@@ -1,7 +1,25 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module x;
 
-// TODO: Complete semantic implementation
+module A0_a1 = {
+  fn v = 3
+}
+module A1_a2: {
+  fn v: int
+} = {
+  fn v = A0_a1.v
+}
+module A2_a3 = {
+  fn v = A1_a2.v
+}
+module A3_a4 = {
+  include A2_a3
+}
+module A4_a5 = {
+  include A3_a4
+
+  Console.log(v)
+}
+

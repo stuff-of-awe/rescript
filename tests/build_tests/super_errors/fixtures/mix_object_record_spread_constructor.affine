@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module mix_object_record_spread_constructor;
 
-// TODO: Complete semantic implementation
+struct obj { {"name": string}
+
+struct t { V({...obj, label: string})
+

@@ -1,7 +1,27 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module DerivingAccessorsUncurried;
 
-// TODO: Complete semantic implementation
+//Assert that deriving accessors does not break
+//In uncurried mode
+@@uncurried
+
+@deriving(accessors)
+struct myRecord { {myField: int}
+
+@deriving(accessors)
+struct variant { NoParam | Num(int) | DoubleNum(int, int)
+
+//Asserts the correct signature for derived accessor
+fn _myFieldAlias: myRecord => int = myField
+fn _noParamAlias: variant = noParam
+fn _numAlias: int => variant = num
+fn _doubleNumAlias: (int, int) => variant = doubleNum
+
+//Asserts that inference works when composing
+//with derived functions
+fn compose = (a, accessor) => accessor(a)
+fn _composedMyField = compose({myField: 1}, myField)
+fn _composedNum = compose(1, num)
+

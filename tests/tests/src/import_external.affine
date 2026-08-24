@@ -1,7 +1,15 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module import_external;
 
-// TODO: Complete semantic implementation
+@module("a")
+external makeA: string = "default"
+
+fn f8 = Js.import(makeA)
+
+@module("b")
+external makeB: string => unit = "default"
+
+fn f9 = Js.import(makeB)
+

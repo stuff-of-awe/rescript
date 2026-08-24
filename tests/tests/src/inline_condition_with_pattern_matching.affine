@@ -1,7 +1,42 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module inline_condition_with_pattern_matching;
 
-// TODO: Complete semantic implementation
+module Test1 = {
+  struct status { Vacations(int) | Sabbatical(int) | Sick
+  struct person {
+    | Teacher({age: int})
+    | Student({status: status})
+
+  fn person1 = Teacher({age: 12345})
+
+  fn message = switch person1 {
+  | Student({status: Vacations(_) | Sick}) => "a"
+  | _ => "b"
+  }
+}
+
+module Test2 = {
+  struct status { Vacations(int) | Sabbatical(int) | Sick | Present
+  struct reportCard { {passing: bool, gpa: float}
+  struct person {
+    | Teacher({name: string, age: int})
+    | Student({name: string, status: status, reportCard: reportCard})
+
+  fn person2 = Teacher({name: "Jane", age: 12345})
+
+  fn message = switch person2 {
+  | Teacher({name: "Mary" | "Joe"}) => `Hey, still going to the party on Saturday?`
+  | Teacher({name}) =>
+    // this is matched only if `name` isn't "Mary" or "Joe"
+    `Hello ${name}.`
+  | Student({name, reportCard: {passing: true, gpa}}) =>
+    `Congrats ${name}, nice GPA of ${Js.Float.toString(gpa)} you got there!`
+  | Student({reportCard: {gpa: 0.0}, status: Vacations(daysLeft) | Sabbatical(daysLeft)}) =>
+    `Come back in ${Js.Int.toString(daysLeft)} days!`
+  | Student({status: Sick}) => `How are you feeling?`
+  | Student({name}) => `Good luck next semester ${name}!`
+  }
+}
+

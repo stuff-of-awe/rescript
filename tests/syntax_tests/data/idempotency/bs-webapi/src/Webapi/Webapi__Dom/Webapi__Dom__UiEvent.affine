@@ -1,7 +1,26 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Webapi__Dom__UiEvent;
 
-// TODO: Complete semantic implementation
+module Impl = (
+  T: {
+    struct t
+  },
+) => {
+  @get external detail: T.t => int = ""
+  @get external view: T.t => Dom.window = "" /* technically returns a `WindowProxy` */
+}
+
+struct t { Dom.uiEvent
+
+include Webapi__Dom__Event.Impl({
+  struct t { t
+})
+include Impl({
+  struct t { t
+})
+
+@new external make: string => t = "UIEvent"
+@new external makeWithOptions: (string, {..}) => t = "UIEvent"
+

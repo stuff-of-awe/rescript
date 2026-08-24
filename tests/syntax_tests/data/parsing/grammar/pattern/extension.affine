@@ -1,7 +1,46 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module extension;
 
-// TODO: Complete semantic implementation
+fn %patternExtension = ()
+
+fn %pattern.extension = ()
+
+fn %raw("x") = ()
+fn (%raw("x") : unit) = ()
+fn %raw("x") as y = ()
+
+fn %patExt1 | %patExt2 = ()
+
+switch x {
+| %patternExtension => ()
+| %pattern.extension => ()
+| %pat.stuff(test) => ()
+| %pat.stuff(test) as _x => ()
+| (%pat.stuff(test) : unit) => ()
+| %patExt1 | %patExt2 => ()
+}
+
+fn f = (%patternExtension) => ()
+fn f = (%pattern.extension) => ()
+fn f = (%raw("x")) => ()
+fn f = (%raw("x"), %raw("y")) => ()
+fn f = (%raw("x") as _y) => ()
+fn f = (%raw("x") : unit) => ()
+fn f = (%patExt1 | %patExt2) => ()
+
+for %ext in x to y { () }
+for %ext1 | %ext2 in x to y { () }
+for (%ext in x to y) { () }
+for (%ext as e in x to y) { () }
+for %ext.pattern in x to y { () }
+for %ext.pattern as e in x to y { () }
+for (%ext.pattern in x to y) { () }
+for (%ext.pattern as e in x to y) { () }
+for %ext.pattern(payload) in x to y { () }
+for %ext.pattern(payload) as e  in x to y { () }
+for (%ext.pattern(payload) in x to y) { () }
+for (%ext.pattern(payload) as e in x to y) { () }
+for (%ext.pattern(payload) as e | %ext2 as bar in x to y) { () }
+

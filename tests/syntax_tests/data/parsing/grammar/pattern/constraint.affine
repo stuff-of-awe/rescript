@@ -1,7 +1,16 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module constraint;
 
-// TODO: Complete semantic implementation
+switch thing {
+| Some((node: node)) => ()
+| Some(node: Feature.node) => ()
+| list{(child: node), ...rest} => ()
+| list{child: node, ...rest} => ()
+| (Some(_), Some((menuItem: Menu.item))) => ()
+| (Some(_), Some(menuItem: Menu.item)) => ()
+| SettingChanged(({fullName, value, _}: Nova.Setting.t)) => ()
+| SettingChanged({fullName, value, _}: Nova.Setting.t) => ()
+}
+

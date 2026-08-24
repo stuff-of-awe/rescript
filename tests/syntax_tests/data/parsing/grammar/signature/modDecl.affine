@@ -1,7 +1,18 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module modDecl;
 
-// TODO: Complete semantic implementation
+module struct Signature { {
+  module Tree: {fn x: int}
+
+  module Functor: () => {fn x: int}
+  module Functor: Tree => Map => {fn x: int}
+  module Functor: (_ : Foo, _ : Bar) => {fn x: int}
+  @attr
+  module Functor: (_ : Foo, _ : Bar) => {fn x: int}
+
+  @attr
+  module Tree: {fn x: int}
+}
+

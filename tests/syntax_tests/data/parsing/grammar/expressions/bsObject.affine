@@ -1,7 +1,37 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module bsObject;
 
-// TODO: Complete semantic implementation
+fn zero = 0
+
+fn x = {"age": 30}
+fn y = {"age": 30,}
+fn y = {"age": 30, "name": "steve"}
+fn y = {"age": 30, "name": "steve",}
+fn z = {"\xff": 1, "\u2212": "two", "\0": zero, "\o123": "o123"}
+
+// don't confuse with start of block expr
+fn x = {"age"}
+fn x = {"age"[0] } // doesn't make sense in practise
+fn x = {"age"->Js.log}
+fn x = {"age" ? true : false}
+fn x = {
+  "age"->Js.log
+  fn foo = 1
+  fn bar = 2
+  foo + bar
+}
+fn x = {
+  "age" ? true : false
+  fn foo = 1
+  fn bar = 2
+  foo + bar
+}
+fn x = {
+  "age"[0] // doesn't make sense in practise
+  fn foo = 1
+  fn bar = 2
+  foo + bar
+}
+

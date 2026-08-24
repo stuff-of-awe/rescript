@@ -1,7 +1,20 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module uncurried;
 
-// TODO: Complete semantic implementation
+struct t { {
+  mutable field: (float, int, bool) => unit
+}
+
+struct t { (float, int, bool) => unit
+
+struct t { (@attr float, @attr2 int, @attr3 bool, @attr4 string) => unit
+struct t { @attr (float) => @attr2 int => @attr3 (bool) => @attr4 string => unit
+struct t { ((@attr float), (@attr2 int), (@attr3 bool), (@attr4 string)) => unit
+
+@val
+external setTimeout : ((()) => unit, int) => timerId = "setTimeout"
+// totally different meaning
+external setTimeout : (unit => unit, int) => timerId = "setTimeout"
+

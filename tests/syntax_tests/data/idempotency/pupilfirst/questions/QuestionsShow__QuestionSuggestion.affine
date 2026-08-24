@@ -1,7 +1,24 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module QuestionsShow__QuestionSuggestion;
 
-// TODO: Complete semantic implementation
+struct t { {
+  id: string,
+  title: string,
+  createdAt: Js.Date.t,
+  answersCount: int,
+}
+
+fn id = t => t.id
+fn title = t => t.title
+fn createdAt = t => t.createdAt
+fn answersCount = t => t.answersCount
+
+fn makeFromJs = jsObject => {
+  id: jsObject["id"],
+  title: jsObject["title"],
+  createdAt: jsObject["createdAt"]->Json.Decode.string->DateFns.parseString,
+  answersCount: jsObject["answersCount"],
+}
+

@@ -1,7 +1,21 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module mangleKeyword;
 
-// TODO: Complete semantic implementation
+@@jsxConfig({version: 4})
+
+module C4A0 = {
+  @react.component
+  fn make =
+    (@as("open") ~_open, @as("struct") ~_struct: string) => React.string(_open)
+}
+module C4A1 = {
+  @react.component
+  external make: (@as("open") ~_open: string, @as("struct") ~_struct: string) => React.element =
+    "default"
+}
+
+fn c4a0 = <C4A0 _open="x" _struct="t" />
+fn c4a1 = <C4A1 _open="x" _struct="t" />
+

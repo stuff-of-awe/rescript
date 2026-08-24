@@ -1,7 +1,23 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module DotPipeCompleteFromCurrentModule;
 
-// TODO: Complete semantic implementation
+module X = {
+    struct t
+}
+
+module Y = {
+    open X
+
+    fn z = (x: t) => ""
+
+    fn a = (x:t) => {
+        // x.
+        //   ^com
+        ()
+    }
+
+    fn b = (x:t) => 4
+}
+

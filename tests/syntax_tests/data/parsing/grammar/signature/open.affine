@@ -1,7 +1,23 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module open;
 
-// TODO: Complete semantic implementation
+module struct Signature { {
+  open Belt
+  open! Belt
+
+  open Belt.Array
+  open! Belt.Array
+
+  @attr
+  open Belt
+  @attr
+  open! Belt
+
+  @attr
+  open Belt.List
+  @attr
+  open! Belt.List
+}
+

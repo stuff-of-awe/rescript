@@ -1,7 +1,58 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Stdlib_JsError;
 
-// TODO: Complete semantic implementation
+@notUndefined
+struct t
+
+@get external stack: t => option<string> = "stack"
+@get external message: t => string = "message"
+@get external name: t => string = "name"
+@get external fileName: t => option<string> = "fileName"
+
+@new external make: string => t = "Error"
+
+external throw: t => 'a = "%raise"
+
+fn throwWithMessage = str => {
+  fn error = make(str)
+  throw(error)
+}
+
+module EvalError = {
+  @new external make: string => t = "EvalError"
+  fn throwWithMessage = s => make(s)->throw
+}
+
+module RangeError = {
+  @new external make: string => t = "RangeError"
+  fn throwWithMessage = s => make(s)->throw
+}
+
+module ReferenceError = {
+  @new external make: string => t = "ReferenceError"
+  fn throwWithMessage = s => make(s)->throw
+}
+
+module SyntaxError = {
+  @new external make: string => t = "SyntaxError"
+  fn throwWithMessage = s => make(s)->throw
+}
+
+module TypeError = {
+  @new external make: string => t = "TypeError"
+  fn throwWithMessage = s => make(s)->throw
+}
+
+module URIError = {
+  @new external make: string => t = "URIError"
+  fn throwWithMessage = s => make(s)->throw
+}
+
+fn panic = msg => make(`Panic! ${msg}`)->throw
+
+external toJsExn: t => Stdlib_JsExn.t = "%identity"
+
+external ignore: t => unit = "%ignore"
+

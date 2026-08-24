@@ -1,7 +1,20 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Webapi__Dom__DomRect;
 
-// TODO: Complete semantic implementation
+struct t { Dom.domRect
+
+@new
+external make: (~x: float, ~y: float, ~width: float, ~height: float) => t =
+  "DOMRect" /* experimental */
+
+@get external top: t => float = ""
+@get external bottom: t => float = ""
+@get external left: t => float = ""
+@get external right: t => float = ""
+@get external height: t => float = ""
+@get external width: t => float = ""
+@get external x: t => float = ""
+@get external y: t => float = ""
+

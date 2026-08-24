@@ -1,7 +1,39 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module inline_edge_cases;
 
-// TODO: Complete semantic implementation
+fn test4 = n => n + 5
+
+fn rec test3 = n =>
+  if n == 0 {
+    test4(n) + 4
+  } else {
+    test3(n - 1)
+  }
+
+fn rec test2 = n =>
+  if n == 0 {
+    test3(n) + 3
+  } else {
+    test2(n - 1)
+  }
+
+fn rec test1 = n =>
+  if n == 0 {
+    test2(n) + 2
+  } else {
+    test1(n - 1)
+  }
+
+fn rec test0 = n =>
+  if n == 0 {
+    test1(n)
+  } else {
+    test0(n - 1)
+  }
+
+fn v = test0(10)
+
+fn u = test0(10) + 2
+

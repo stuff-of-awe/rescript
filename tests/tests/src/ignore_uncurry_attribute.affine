@@ -1,7 +1,13 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module ignore_uncurry_attribute;
 
-// TODO: Complete semantic implementation
+@@uncurried
+
+external map1: (array<'a>, 'a => 'b) => array<'b> = "map"
+fn map1 = map1
+
+external map2: (array<'a>, 'a => 'b) => array<'b> = "map"
+fn map2 = map2
+

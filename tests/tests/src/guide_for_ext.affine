@@ -1,7 +1,18 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module guide_for_ext;
 
-// TODO: Complete semantic implementation
+/*
+[%js{ text : 32 ; label : \"hel\" }]
+Attention: also ok for nested case
+*/
+
+fn mk = () => {
+  module N = {
+    @obj external mk: (~text: 'b, ~label: 'a) => {"text": 'b, "label": 'a} = ""
+  }
+
+  N.mk(~text=32, ~label="hel")
+}
+

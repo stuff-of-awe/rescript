@@ -1,7 +1,28 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module array;
 
-// TODO: Complete semantic implementation
+fn x = [1, 2, 3]
+
+// trailing comma
+fn x = [1, 2, 3,]
+
+// with constrained expressions
+fn x = [1 :int, (2: int), 3 : int]
+
+// spread
+fn x = [4, 5, ...y]
+
+// spread anywhere
+fn x = [4, 5, ...y, 7, ...y]
+
+// spread constrained expressions
+fn x = [4, 5, ...y: array<int>]
+
+// spread with other variable
+fn x = [4, 5, k, ...y]
+
+// the only spread
+fn x = [...y]
+

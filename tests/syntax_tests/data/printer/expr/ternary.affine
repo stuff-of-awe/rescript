@@ -1,7 +1,132 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module ternary;
 
-// TODO: Complete semantic implementation
+condition1 ? value1 : value2 
+
+fn x = condition1 ? value1 : value2 
+
+fn value = condition1
+  ? value1
+  : condition2
+  ? value2
+  : condition3
+  ? value3
+  : value4;
+
+fn paymentMessage = condition
+    ? "Payment completed successfully"
+    : state == "processing"
+    ? "Payment processing"
+    : state == "invalid_cvc"
+    ? "There was an issue with your CVC number"
+    : state == "invalid_expiry"
+    ? "Expiry must be sometime in the past."
+    : "There was an issue with the payment.  Please contact support.";
+
+fn paymentMessage =
+  state == "success"
+    ? "Payment completed successfully"
+    : state == "processing"
+    ? "Payment processing"
+    : state == "invalid_cvc"
+    ? "There was an issue with your CVC number"
+    : state == "invalid_expiry"
+    ? "Expiry must be sometime in the past."
+    : "There was an issue with the payment.  Please contact support.";
+
+fn record = truth ? {x: 1, y: 2} : {x: 3, y: 5}
+fn record = truth ? {thisIsASuperLongFieldHere: loooooooooooooongIdentifier, anotherLongField: superLoooooooooooooooooongIdentifier} : {thisIsASuperLongFieldHere: loooooooooooooongIdentifier, anotherLongField: superLoooooooooooooooooongIdentifier}
+
+
+fn arr = truth ? [1, 2, 3, 4] : [4, 5, 6, 7]
+fn arr = truth ? [thisIsASuperLongIdentifieeeeeeeer, thisIsASuperLongIdentifieeeeeeeer2, thisIsASuperLongIdentifieeeeeeeer3] : [thisIsASuperLongIdentifieeeeeeeer, thisIsASuperLongIdentifieeeeeeeer2, thisIsASuperLongIdentifieeeeeeeer3]
+
+fn lst = truth ? list{1, 2, 3, 4} : list{4, 5, 6, 7}
+fn lst = truth ? list{thisIsASuperLongIdentifieeeeeeeer, thisIsASuperLongIdentifieeeeeeeer2, thisIsASuperLongIdentifieeeeeeeer3} : list{thisIsASuperLongIdentifieeeeeeeer, thisIsASuperLongIdentifieeeeeeeer2, thisIsASuperLongIdentifieeeeeeeer3}
+
+
+fn construct = truth ? Constructor(1, 2, 3, 4) : Constructor(4, 5, 6, 7)
+fn construct = truth ? Constructor(thisIsASuperLongIdentifieeeeeeeer, thisIsASuperLongIdentifieeeeeeeer2, thisIsASuperLongIdentifieeeeeeeer3) : Constructor(thisIsASuperLongIdentifieeeeeeeer, thisIsASuperLongIdentifieeeeeeeer2, thisIsASuperLongIdentifieeeeeeeer3)
+
+fn x = truth ? {fn a = 1; fn b = 2; a + b} : {fn a = 1; fn b = 2; a + b}
+fn x = truth
+  ? {
+      fn a = 1;
+      fn b = 2;
+      a + b
+    }
+  : {
+      fn a = 1;
+      fn b = 2;
+      a + b
+    }
+
+fn x = truth ? create(a, b) : create(b, c)
+fn x = truth ? create(thisIsASuperLongIdentifieeeeeeeer, thisIsASuperLongIdentifieeeeeeeer2, thisIsASuperLongIdentifieeeeeeeer3) : create(thisIsASuperLongIdentifieeeeeeeer, thisIsASuperLongIdentifieeeeeeeer2, thisIsASuperLongIdentifieeeeeeeer3)
+fn x = truth ? create(a, b) : create(b, c)
+fn x = truth ? create(thisIsASuperLongIdentifieeeeeeeer, thisIsASuperLongIdentifieeeeeeeer2, thisIsASuperLongIdentifieeeeeeeer3) : create(thisIsASuperLongIdentifieeeeeeeer, thisIsASuperLongIdentifieeeeeeeer2, thisIsASuperLongIdentifieeeeeeeer3)
+
+fn street = newYork ? streets[0] : streets[20]
+fn street = newYork ? thisIsASuperLongIdentifieeeeeeeer[0] : thisIsASuperLongIdentifieeeeeeeer[20]
+
+fn x = isNegative ? -x : y
+
+fn x = isGreater ? a + b : z - c
+fn x = isGreater ? thisIsASuperLongIdentifieeeeeeeer + 20  : thisIsASuperLongIdentifieeeeeeeer + 200
+
+fn x = isColor ? switch color {
+  | Blue => ()
+    | Red => ()
+} : switch color {
+  | Blue => ()
+  | Red => ()
+}
+
+fn x = exceptionLike ? try dangerousThing() catch {| Exit => () } : try dangerousThing() catch {| Exit => () }
+
+fn tuple = truth ? (1, 2, 3, 4) : (4, 5, 6, 7)
+fn tuple = truth ? (thisIsASuperLongIdentifieeeeeeeer, thisIsASuperLongIdentifieeeeeeeer2, thisIsASuperLongIdentifieeeeeeeer3) : (thisIsASuperLongIdentifieeeeeeeer, thisIsASuperLongIdentifieeeeeeeer2, thisIsASuperLongIdentifieeeeeeeer3)
+
+fn x = condition1 ? node.left : node.right 
+fn x = condition1 ? nodeWithVeryLooooooooooooooooongNameHere.left : nodeWithVeryLooooooooooooooooongNameHere.right 
+
+fn x = condition ? node.left = Some(newNode) : node.right = Some(newNode)
+fn x = condition1 ? nodeWithVeryLooooooooooooooooongNameHere.left = Some(newNode) : nodeWithVeryLooooooooooooooooongNameHere.right = Some(newNode)
+
+fn x = condition1 ? if true { () } else { () } : if true { () } else { () }
+fn () = condition1 ? {sideEffect(); sideEffect2()} : {sideEffect(); sideEffect2()}
+
+fn () = condition1 ? while true { doThing() } : while true { doOtherThing() }
+fn () = condition1 ? for i in 0 to 10 { () } : for i in 10 to 20 { () }
+
+fn () = (truth : bool) ? (10: int) : (20: int)
+
+fn () = condition ? {module L = Logger; L.log()} : {exception Exit; throw(Exit)}
+fn () = condition ? foo() : assert(false)
+
+fn x = condition ? module(Foo) : module(Int : Number)
+fn x = condition ? module(ModuleWithVeryLooooooooooooooooongNameHere) : module(ModuleWithVeryLooooooooooooooooongNameHereInt : Number)
+
+fn x = condition ? {open React; render()} : {open React; render() }
+fn x = condition ? %eval("console.log") : %eval("console.err")
+fn x = condition ? %eval("consoooooooooooooooooooooole.log") : %eval("consoleeeeeeeeeeeeeee.err")
+
+fn jsObj = condition ? {"x": 1, "y": 2} : {"x": 20, "y": 100}
+fn jsObj = truth ? {"thisIsASuperLongFieldHere": loooooooooooooongIdentifier, "anotherLongField": superLoooooooooooooooooongIdentifier} : {"thisIsASuperLongFieldHere": loooooooooooooongIdentifier, "anotherLongField": superLoooooooooooooooooongIdentifier}
+
+fn f = isPositive ? (x => x + 1) : (y => y - 1)
+fn f = isPositive ? ((a, b) : int => a + b) : (c, d) : int => c - d
+fn f = isPositive ? ((a, b) : int => a + b) : ((c, d) : int => c - d)
+
+a => a ? () => {a} : () => {a}
+a => a ? a : a
+a => a ? aasdasdasdasdasdasdaaasdasdasdasdasdasdasdasdasdasdasdasdasdaaaaaaaaa : a
+
+fn x = @attrOnTernary (truth ? true : false)
+fn x = @attrOnCondition truth ? true : false
+
+x ? y => () : onChange
+fn y = <input value onChange={x ? _ => () : onChange} />
+

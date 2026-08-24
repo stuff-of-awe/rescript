@@ -1,7 +1,55 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module EvaluationCriterion;
 
-// TODO: Complete semantic implementation
+struct t { {
+  name: string,
+  id: string,
+  maxGrade: int,
+  passGrade: int,
+  gradesAndLabels: array<GradeLabel.t>,
+}
+
+fn decode = json => {
+  open Json.Decode
+  {
+    id: json->field("id", string),
+    name: json->field("name", string),
+    gradesAndLabels: json->field("gradeLabels", array(GradeLabel.decode)),
+    maxGrade: json->field("maxGrade", int),
+    passGrade: json->field("passGrade", int),
+  }
+}
+
+fn id = t => t.id
+
+fn maxGrade = t => t.maxGrade
+
+fn sort = evaluationCriteria =>
+  evaluationCriteria->ArrayUtils.copyAndSort((x, y) => String.compare(x.name, y.name))
+
+fn name = t => t.name
+
+fn gradesAndLabels = t => t.gradesAndLabels
+
+fn passGrade = t => t.passGrade
+
+fn makeFromJs = evaluationCriterion => {
+  name: evaluationCriterion["name"],
+  id: evaluationCriterion["id"],
+  maxGrade: evaluationCriterion["maxGrade"],
+  passGrade: evaluationCriterion["passGrade"],
+  gradesAndLabels: evaluationCriterion["gradeLabels"]->Js.Array.map(gL =>
+    gL->GradeLabel.makeFromJs
+  ),
+}
+
+fn make = (~id, ~name, ~maxGrade, ~passGrade, ~gradesAndLabels) => {
+  id: id,
+  name: name,
+  maxGrade: maxGrade,
+  passGrade: passGrade,
+  gradesAndLabels: gradesAndLabels,
+}
+

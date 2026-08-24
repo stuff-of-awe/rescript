@@ -1,7 +1,12 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module b;
 
-// TODO: Complete semantic implementation
+struct point { {x: float, y: float}
+
+fn f = point => {
+  fn {x, y} = point
+  (x *. x +. y *. y) ** 2.
+}
+

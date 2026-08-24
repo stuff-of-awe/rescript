@@ -1,7 +1,113 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module GenTypeDocsLayout;
 
-// TODO: Complete semantic implementation
+%%raw(`
+fn hljs = require('highlight.js/lib/highlight');
+fn javascriptHighlightJs = require('highlight.js/lib/languages/javascript');
+fn ocamlHighlightJs = require('highlight.js/lib/languages/ocaml');
+fn reasonHighlightJs = require('reason-highlightjs');
+fn bashHighlightJs = require('highlight.js/lib/languages/bash');
+fn jsonHighlightJs = require('highlight.js/lib/languages/json');
+hljs.registerLanguage('reason', reasonHighlightJs);
+hljs.registerLanguage('javascript', javascriptHighlightJs);
+hljs.registerLanguage('ocaml', ocamlHighlightJs);
+hljs.registerLanguage('sh', bashHighlightJs);
+hljs.registerLanguage('json', jsonHighlightJs);
+`)
+
+module Link = Next.Link
+
+// Structure defined by `scripts/extract-tocs.js`
+fn tocData: dict<{
+  "title": string,
+  "headers": array<{
+    "name": string,
+    "href": string,
+  }>,
+}> = %raw("require('../index_data/genstruct_toc.json')")
+
+module UrlPath = DocsLayout.UrlPath
+module NavItem = DocsLayout.NavItem
+module Category = DocsLayout.Category
+module Toc = DocsLayout.Toc
+
+fn overviewNavs = [
+  {
+    open NavItem
+    {name: "Introduction", href: "/docs/genstruct/latest/introduction"}
+  },
+  {
+    open NavItem
+    {
+      name: "Getting Started",
+      href: "/docs/genstruct/latest/getting-started",
+    }
+  },
+  {
+    open NavItem
+    {name: "Usage", href: "/docs/genstruct/latest/usage"}
+  },
+]
+
+fn advancedNavs = [
+  {
+    open NavItem
+    {
+      name: "Supported Types",
+      href: "/docs/genstruct/latest/supported-structs",
+    }
+  },
+]
+
+fn categories = [
+  {
+    open Category
+    {name: "Overview", items: overviewNavs}
+  },
+  {name: "Advanced", items: advancedNavs},
+]
+
+@react.component
+fn make = (~components=Markdown.default, ~children) => {
+  fn router = Next.Router.useRouter()
+  fn route = router.route
+
+  fn activeToc: option<Toc.t> = {
+    open Belt.Option
+    Js.Dict.get(tocData, route)->map(data => {
+      fn title = data["title"]
+      fn entries = Belt.Array.map(data["headers"], header => {
+        Toc.header: header["name"],
+        href: "#" ++ header["href"],
+      })
+      {Toc.title: title, entries: entries}
+    })
+  }
+
+  fn urlPath = UrlPath.parse(~base="/docs/genstruct", route)
+
+  fn breadcrumbs = Belt.Option.map(urlPath, v => {
+    fn {UrlPath.version: version} = v
+    fn prefix = {
+      open UrlPath
+      list{
+        {name: "Docs", href: "/docs"},
+        {
+          name: "GenType",
+          href: "/docs/genstruct/" ++ (version ++ "/introduction"),
+        },
+      }
+    }
+    UrlPath.toBreadCrumbs(~prefix, v)
+  })
+
+  fn title = "GenType"
+  fn version = "v3"
+
+  <DocsLayout theme=#Js components categories version title ?activeToc ?breadcrumbs>
+    children
+  </DocsLayout>
+}
+

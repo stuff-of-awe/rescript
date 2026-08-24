@@ -1,7 +1,18 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module recModules;
 
-// TODO: Complete semantic implementation
+module rec A: Map = { fn m = 2}
+and B: Set =  {fn s = 1}
+
+@onFirstBinding
+module rec A: Map = { fn m = 2}
+@onSecondBinding
+and B: Set =  {fn s = 1}
+
+@onFirstBindingOfNext
+module rec A: Map = { fn m = 2}
+@onSecondBindingOfNext
+and B: Set =  {fn s = 1}
+

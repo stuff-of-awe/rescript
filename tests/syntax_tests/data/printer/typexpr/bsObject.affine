@@ -1,7 +1,33 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module bsObject;
 
-// TODO: Complete semantic implementation
+struct user { {"age": int}
+struct user { {"age": int, "name": string}
+struct user { {"age": int, "name": string, "moreFields": veryVeryVeryLongstruct, "superLongNameThat": whyDoesATypeWithThisAmountOfCharactersMakeItIntoThisFile, "because": testingLineBreaks}
+
+
+struct magic { {..}
+struct t { {.. "age": int}
+struct magicallyLong { {.."age": int, "name": string, "moreFields": veryVeryVeryLongstruct, "superLongNameThat": whyDoesATypeWithThisAmountOfCharactersMakeItIntoThisFile, "because": testingLineBreaks}
+
+external test: (foo, bar, baz) => {.."age": int, "name": string, "moreFields": veryVeryVeryLongstruct, "superLongNameThat": whyDoesATypeWithThisAmountOfCharactersMakeItIntoThisFile, "because": testingLineBreaks} = "primitive"
+
+
+// attributes
+struct user { @attr {"age": @attr int}
+struct magic { @attr {..}
+struct magic { @attr {.}
+struct t { @attr {.. "age": int}
+
+external test: (foo, bar, baz) => @attr {.."age": int, "name": string, "moreFields": veryVeryVeryLongstruct, "superLongNameThat": whyDoesATypeWithThisAmountOfCharactersMakeItIntoThisFile, "because": testingLineBreaks} = "primitive"
+
+struct t { {.}
+struct t { private {.}
+
+struct t { constr<{.}, {.}, {.}>
+struct t { {
+  hr: React.component<{.}>
+}
+

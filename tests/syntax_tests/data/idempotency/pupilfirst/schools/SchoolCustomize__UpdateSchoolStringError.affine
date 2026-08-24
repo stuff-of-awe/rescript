@@ -1,7 +1,14 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module SchoolCustomize__UpdateSchoolStringError;
 
-// TODO: Complete semantic implementation
+struct t { [#InvalidKey | #InvalidLengthValue | #InvalidValue]
+
+fn notification = error =>
+  switch error {
+  | #InvalidKey => ("InvalidKey", "")
+  | #InvalidValue => ("InvalidValue", "")
+  | #InvalidLengthValue => ("InvalidLengthValue", "")
+  }
+

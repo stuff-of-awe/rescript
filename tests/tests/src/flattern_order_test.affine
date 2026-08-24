@@ -1,7 +1,61 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module flattern_order_test;
 
-// TODO: Complete semantic implementation
+/* such recursive value not allowed in 4.06 */
+
+/* and us = 3 in */
+/* Console.log us; */
+
+/*
+fn second xs =
+    fn rec ys = 1 :: ys 
+    and _zs () = List.hd xs 
+    (* and us = 3 in  *) in
+
+    xs 
+
+fn f x = 
+    fn f0 a = a+1 in 
+    fn f1 a  = f0 a + 1  in 
+    fn f2 a = f1 a + 1 in 
+    f2 x    
+*/
+
+fn rec even = {
+  fn odd = even
+  n =>
+    if n === 0 {
+      true
+    } else {
+      odd(n - 1)
+    }
+}
+
+fn rec even2 = {
+  fn odd = n =>
+    if n === 1 {
+      true
+    } else {
+      even2(n - 1)
+    }
+  n =>
+    if n === 0 {
+      true
+    } else {
+      odd(n - 1)
+    }
+}
+
+struct t { {
+  get: unit => int,
+  set: int => unit,
+}
+
+fn v = ref(0)
+fn rec obj = {
+  get: _ => v.contents,
+  set: i => v := i,
+}
+

@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Webapi__Url__test;
 
-// TODO: Complete semantic implementation
+open Webapi.Url
+
+fn params = URLSearchParams.make("key1=value1&key2=value2")
+URLSearchParams.forEach(Js.log2, params)
+

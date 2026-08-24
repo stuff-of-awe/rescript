@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module function_argument_mismatch;
 
-// TODO: Complete semantic implementation
+fn makeName = (s, i) => s ++ i
+
+fn name = makeName("123", 123)
+

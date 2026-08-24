@@ -1,7 +1,24 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module inner_unused;
 
-// TODO: Complete semantic implementation
+fn f = x => {
+  fn unused_f = x => {
+    Console.log("x")
+    x + x
+  }
+  fn unused_h = x => unused_f(3)
+  x + 3
+}
+
+module M = (Id: Belt.Id.Comparable): {
+  fn f: int => int
+} => {
+  fn f = x => x
+  fn unused_g = x => x + 2
+  fn unused_h = x => unused_g(x)
+}
+
+fn fff = (_, _) => 3
+

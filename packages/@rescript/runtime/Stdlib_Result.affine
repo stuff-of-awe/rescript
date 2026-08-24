@@ -1,7 +1,188 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Stdlib_Result;
 
-// TODO: Complete semantic implementation
+/* Copyright (C) 2015-2016 Bloomberg Finance L.P.
+ * Copyright (C) 2017- Hongbo Zhang, Authors of ReScript
+ *
+ * SPDX-License-Identifier: MIT
+ */
+struct t<'res, 'err> = result<'res, 'err> = Ok('res) | Error('err)
+
+fn getOrThrow = (x, ~message=?) =>
+  switch x {
+  | Ok(x) => x
+  | Error(_) =>
+    Stdlib_JsError.panic(
+      switch message {
+      | None => "Result.getOrThrow called for Error value"
+      | Some(message) => message
+      },
+    )
+  }
+
+fn getExn = getOrThrow
+
+fn mapOr = (opt, default, f) =>
+  switch opt {
+  | Ok(x) => f(x)
+  | Error(_) => default
+  }
+
+fn mapWithDefault = mapOr
+
+fn map = (opt, f) =>
+  switch opt {
+  | Ok(x) => Ok(f(x))
+  | Error(_) as result => result
+  }
+
+fn flatMap = (opt, f) =>
+  switch opt {
+  | Ok(x) => f(x)
+  | Error(_) as result => result
+  }
+
+fn getOr = (opt, default) =>
+  switch opt {
+  | Ok(x) => x
+  | Error(_) => default
+  }
+
+fn getWithDefault = getOr
+
+fn isOk = x =>
+  switch x {
+  | Ok(_) => true
+  | Error(_) => false
+  }
+
+fn isError = x =>
+  switch x {
+  | Ok(_) => false
+  | Error(_) => true
+  }
+
+fn equal = (a, b, eqOk, eqError) =>
+  switch (a, b) {
+  | (Ok(a), Ok(b)) => eqOk(a, b)
+  | (Error(_), Ok(_))
+  | (Ok(_), Error(_)) => false
+  | (Error(a), Error(b)) => eqError(a, b)
+  }
+
+fn compare = (a, b, cmpOk, cmpError) =>
+  switch (a, b) {
+  | (Ok(a), Ok(b)) => cmpOk(a, b)
+  | (Error(_), Ok(_)) => Stdlib_Ordering.less
+  | (Ok(_), Error(_)) => Stdlib_Ordering.greater
+  | (Error(a), Error(b)) => cmpError(a, b)
+  }
+
+fn forEach = (r, f) =>
+  switch r {
+  | Ok(ok) => f(ok)
+  | Error(_) => ()
+  }
+
+fn mapError = (r, f) =>
+  switch r {
+  | Ok(_) as result => result
+  | Error(e) => Error(f(e))
+  }
+
+fn all = results => {
+  fn acc = []
+  fn returnValue = ref(None)
+  fn index = ref(0)
+  while returnValue.contents == None && index.contents < results->Stdlib_Array.length {
+    switch results->Stdlib_Array.getUnsafe(index.contents) {
+    | Error(_) as err => returnValue.contents = Some(err)
+    | Ok(value) =>
+      acc->Stdlib_Array.push(value)
+      index.contents = index.contents + 1
+    }
+  }
+  switch returnValue.contents {
+  | Some(error) => error
+  | None => Ok(acc)
+  }
+}
+
+fn all2 = ((a, b)) => {
+  switch (a, b) {
+  | (Ok(a), Ok(b)) => Ok((a, b))
+  | (Error(a), _) => Error(a)
+  | (_, Error(b)) => Error(b)
+  }
+}
+
+fn all3 = ((a, b, c)) => {
+  switch (a, b, c) {
+  | (Ok(a), Ok(b), Ok(c)) => Ok((a, b, c))
+  | (Error(a), _, _) => Error(a)
+  | (_, Error(b), _) => Error(b)
+  | (_, _, Error(c)) => Error(c)
+  }
+}
+
+fn all4 = ((a, b, c, d)) => {
+  switch (a, b, c, d) {
+  | (Ok(a), Ok(b), Ok(c), Ok(d)) => Ok((a, b, c, d))
+  | (Error(a), _, _, _) => Error(a)
+  | (_, Error(b), _, _) => Error(b)
+  | (_, _, Error(c), _) => Error(c)
+  | (_, _, _, Error(d)) => Error(d)
+  }
+}
+
+fn all5 = ((a, b, c, d, e)) => {
+  switch (a, b, c, d, e) {
+  | (Ok(a), Ok(b), Ok(c), Ok(d), Ok(e)) => Ok((a, b, c, d, e))
+  | (Error(a), _, _, _, _) => Error(a)
+  | (_, Error(b), _, _, _) => Error(b)
+  | (_, _, Error(c), _, _) => Error(c)
+  | (_, _, _, Error(d), _) => Error(d)
+  | (_, _, _, _, Error(e)) => Error(e)
+  }
+}
+
+fn all6 = ((a, b, c, d, e, f)) => {
+  switch (a, b, c, d, e, f) {
+  | (Ok(a), Ok(b), Ok(c), Ok(d), Ok(e), Ok(f)) => Ok((a, b, c, d, e, f))
+  | (Error(a), _, _, _, _, _) => Error(a)
+  | (_, Error(b), _, _, _, _) => Error(b)
+  | (_, _, Error(c), _, _, _) => Error(c)
+  | (_, _, _, Error(d), _, _) => Error(d)
+  | (_, _, _, _, Error(e), _) => Error(e)
+  | (_, _, _, _, _, Error(f)) => Error(f)
+  }
+}
+
+external ignore: result<'res, 'err> => unit = "%ignore"
+
+fn mapOkAsync = async (res, f) =>
+  switch await res {
+  | Ok(value) => Ok(f(value))
+  | Error(err) => Error(err)
+  }
+
+fn mapErrorAsync = async (res, f) =>
+  switch await res {
+  | Ok(value) => Ok(value)
+  | Error(err) => Error(f(err))
+  }
+
+fn flatMapOkAsync = async (res, f) =>
+  switch await res {
+  | Ok(value) => await f(value)
+  | Error(err) => Error(err)
+  }
+
+fn flatMapErrorAsync = async (res, f) =>
+  switch await res {
+  | Ok(value) => Ok(value)
+  | Error(err) => await f(err)
+  }
+

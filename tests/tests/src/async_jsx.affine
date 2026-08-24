@@ -1,7 +1,36 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module async_jsx;
 
-// TODO: Complete semantic implementation
+@@config({
+  flags: ["-bs-jsx", "4", "-bs-jsx-preserve"],
+})
+
+fn getNow = () => {
+  Promise.make((res, _) => {
+    setTimeout(() => {
+      res(Date.make())
+    }, 1000)->ignore
+  })
+}
+
+module Foo = {
+  @react.component
+  fn make = async () => {
+    fn now = await getNow()
+    <div>
+      <p> {React.string(now->Date.toLocaleString)} </p>
+    </div>
+  }
+}
+
+module Bar = {
+  @react.component
+  fn make = () => {
+    <div>
+      <Foo />
+    </div>
+  }
+}
+

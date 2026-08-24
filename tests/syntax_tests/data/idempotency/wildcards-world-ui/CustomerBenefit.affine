@@ -1,7 +1,19 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module CustomerBenefit;
 
-// TODO: Complete semantic implementation
+open Globals
+
+@react.component
+fn make = () =>
+  <Rimble.Box className=Styles.horizantalBlueTile>
+    <p className=Styles.explainerLargeText>
+      <span className=Styles.boldExplainerText> {"Wildcards"->restr} </span>
+      {" connects global conservation organisations to users. "->restr}
+    </p>
+    <p className=Styles.explainerMediumText>
+      {"Social, gamified and transparent giving makes wildcards the perfect platform to start making your difference."->restr}
+    </p>
+  </Rimble.Box>
+

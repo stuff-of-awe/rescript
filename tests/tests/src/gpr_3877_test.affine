@@ -1,7 +1,33 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module gpr_3877_test;
 
-// TODO: Complete semantic implementation
+@inline
+fn test = code =>
+  switch code {
+  | 201 | 200 => "good response"
+  | 500
+  | 503
+  | 506
+  | 509
+  | 598
+  | 501
+  | 504
+  | 507
+  | 510
+  | 599
+  | 502
+  | 505
+  | 508
+  | 511 => "bad response"
+  | _ => "the catch all"
+  }
+
+fn a = test(201)
+
+fn b = test(504)
+
+assert(a == "good response")
+assert(b == "bad response")
+

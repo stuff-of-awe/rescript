@@ -1,7 +1,29 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module home;
 
-// TODO: Complete semantic implementation
+open React
+fn logo:string = %raw("require('./assets/logo.png')")
+
+@react.component
+fn make = () => {
+  useEffect0(_ => {
+    AudioPlayer.play()->ignore
+    None
+  })
+  
+  // Template
+  <div className="h-screen flex justify-between  flex-col p-8">
+    <div className=""> {"Other stuff here"->string} </div>
+    <div id="controls" className="flex flex-col items-center">
+      <SignaturePicker />
+      <div className="h-8" />
+      <FatSlider
+        meterSuffix={<span className="text-lg text-gray-400"> {" BPM"->string} </span>}
+      />
+      <div className="h-8" />
+    </div>
+  </div>
+}
+

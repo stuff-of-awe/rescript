@@ -1,7 +1,56 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module with;
 
-// TODO: Complete semantic implementation
+module struct A { Foo with struct t { string
+module struct A { Foo with struct Bar.t = string
+module struct A { Foo with struct t<'a> = string
+module struct A { Foo with struct t<'a, 'b> = string
+module struct A { Foo with struct t { 'st constraint 'st = int
+module struct A { Foo with struct t { 'st constraint 'st = int constraint 'x = int
+module struct A { Foo
+  with struct t { 'st constraint 'st = int constraint 'x = int
+   and struct t { 'st constraint 'st = int constraint 'x = int
+   and struct t { 'st constraint 'st = int constraint 'x = int
+module struct A { Foo with struct t { private string
+
+module struct A { Foo with struct t := string
+module struct A { Foo with struct t<'a> := string
+module struct A { Foo with struct t<'a, 'b> := string
+module struct A { Foo with struct Bar.t<'a, 'b> := string
+module struct A { Foo
+  with struct Bar.t<'a, 'b> := string
+   and struct Bar.t<'a, 'b> := string
+   and struct Bar.t<'a, 'b> := string
+
+module struct A { Foo with module Bar = Array
+module struct A { Foo with module Bar = Belt.Array
+module struct A { Foo with module X.Bar = Belt.Array
+module struct A { Foo
+  with module X.Bar = Belt.Array
+   and module X.Bar = Belt.Array
+   and module X.Bar = Belt.Array
+
+module struct A { Foo with module Bar := Array
+module struct A { Foo with module Bar := Belt.Array
+module struct A { Foo
+  with module X.Bar := Belt.Array
+   and module X.Bar := Belt.Array
+   and module X.Bar := Belt.Array
+
+module struct Printable { {
+  struct t
+  fn print: (Format.formatter, t) => unit
+}
+
+module struct Comparable { {
+  struct t
+  fn compare: (t, t) => int
+}
+
+module struct PrintableComparable { {
+  include Printable
+  include Comparable with struct t := t
+}
+

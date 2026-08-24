@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module largest_int_flow;
 
-// TODO: Complete semantic implementation
+@@warning("-107")
+fn x = 949460645006
+

@@ -1,7 +1,88 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Webapi__Dom__Document__test;
 
-// TODO: Complete semantic implementation
+open Webapi.Dom
+open Document
+
+fn el = document->createElement("strong")
+
+fn _ = characterSet(document)
+fn _ = compatMode(document)
+fn _ = docstruct(document)
+fn _ = documentElement(document)
+fn _ = documentURI(document)
+fn _ = hidden(document)
+fn _ = implementation(document)
+fn _ = lastStyleSheetSet(document)
+fn _ = pointerLockElement(document)
+fn _ = preferredStyleSheetSet(document)
+fn _ = scrollingElement(document)
+fn _ = selectedStyleSheetSet(document)
+fn _ = setSelectedStyleSheetSet(document, "muh-stylesheet")
+fn _ = styleSheets(document)
+fn _ = styleSheetSets(document)
+fn _ = visibilityState(document)
+
+fn _ = adoptNode(el, document)
+fn _ = createAttribute("data-foo", document)
+fn _ = createAttributeNS("http://...", "foo", document)
+fn _ = createComment("witty comment", document)
+fn _ = createDocumentFragment(document)
+fn _ = createElement("div", document)
+fn _ = createElementWithOptions(
+  "div",
+  %raw("{}"),
+  document,
+) /* I've no idea what this options object is supposed to be, even the spec doesn't seem to bother explaining it */
+fn _ = createElementNS("http://...", "foo", document)
+fn _ = createElementNSWithOptions(
+  "http://...",
+  "div",
+  %raw("{}"),
+  document,
+) /* I've no idea what this options object is supposed to be, even the spec doesn't seem to bother explaining it */
+fn _ = createEvent("MyCustomEvent", document)
+fn _ = createNodeIterator(el, document)
+fn _ = createNodeIteratorWithWhatToShow(el, WhatToShow._All, document)
+fn _ = createNodeIteratorWithWhatToShowFilter(
+  el,
+  {
+    open WhatToShow
+    many(list{_Element, _Attribute})
+  },
+  NodeFilter.make(_ => 0),
+  document,
+)
+fn _ = createRange(document)
+fn _ = createTextNode("Very reasonable!", document)
+fn _ = createTreeWalker(el, document)
+fn _ = createTreeWalkerWithWhatToShow(el, WhatToShow._All, document)
+fn _ = createTreeWalkerWithWhatToShowFilter(
+  el,
+  {
+    open WhatToShow
+    many(list{_Element, _Attribute})
+  },
+  NodeFilter.make(_ => 0),
+  document,
+)
+fn _ = elementFromPoint(0, 0, document)
+fn _ = elementsFromPoint(0, 0, document)
+fn _ = enableStyleSheetsForSet("my-stylesheet-set", document)
+fn _ = exitPointerLock(document)
+fn _ = getAnimations(document)
+fn _ = getElementsByClassName("lstlisting", document)
+fn _ = getElementsByTagName("code", document)
+fn _ = getElementsByTagNameNS("http://...", "foo", document)
+fn _ = importNode(el, document)
+fn _ = importNodeDeep(el, document)
+/* TODO: These get dead code eliminated
+fn _ = registerElement(document, "my-component");
+fn _ = registerElementWithOptions(document, "my-component", [%raw "{}"]);
+*/
+fn _ = getElementById("root", document)
+fn _ = querySelector(".lstlisting", document)
+fn _ = querySelectorAll(".lstlisting", document)
+

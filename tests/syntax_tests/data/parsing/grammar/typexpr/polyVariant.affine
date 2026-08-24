@@ -1,7 +1,56 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module polyVariant;
 
-// TODO: Complete semantic implementation
+struct animation { [
+  | #"ease-in"
+  | #"ease-out"
+  | #"never ease ✍️"
+]
+
+module struct Conjunctive { {
+  struct u1 { [ | #A | #B]
+  struct u2 { [ | #A | #B | #C]
+
+  fn f: [< | #T([< u2]) & ([< u2]) & ([< u1])] => unit
+  fn g: [< | #S&([< u2]) & ([< u2]) & ([< u1])] => unit
+  fn g: [< | #"Exotic-S+"&([< #"Exotic-u2+"]) & ([< #"Exotic-u2-"]) & ([< #"Exotic-u1+++"])] => unit
+};
+
+struct t { [s]
+struct t { [ListStyleType.t];
+
+struct number { [
+  | #1
+  | #42
+  | #4244
+]
+
+struct complexNumbericPolyVar { [
+  | #1(string)
+  | #2(int, string)
+]
+
+// Doc comments on polymorphic variants
+struct withDocComments { [
+  /** First variant */
+  | #Foo
+  /** Second variant */
+  | #Bar
+  /** Third variant with args */
+  | #Baz(int, string)
+]
+
+struct singleDocComment { [
+  /** Single variant */
+  #Only
+]
+
+struct mixedDocComments { [
+  | #NoComment
+  /** With comment */
+  | #WithComment
+  | #AnotherNoComment
+]
+

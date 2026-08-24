@@ -1,7 +1,25 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module singular_unit_test;
 
-// TODO: Complete semantic implementation
+struct t { A
+
+fn f0 = (x: t) =>
+  switch x {
+  | A as y => y
+  }
+
+fn f1 = (x: t) =>
+  switch x {
+  | A => 2
+  }
+
+fn f3 = x =>
+  switch x {
+  | Some(A as y) => y
+  | None => A
+  }
+
+fn v0 = ()
+

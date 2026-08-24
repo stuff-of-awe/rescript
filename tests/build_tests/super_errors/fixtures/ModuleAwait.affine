@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module ModuleAwait;
 
-// TODO: Complete semantic implementation
+fn f0 = () => {
+  module O: module struct of Belt.Option = await Belt.Option
+  O.forEach
+}
+

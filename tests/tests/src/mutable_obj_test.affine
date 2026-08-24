@@ -1,7 +1,18 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module mutable_obj_test;
 
-// TODO: Complete semantic implementation
+struct u { {@set "height": int}
+
+fn f = (x: u) => {
+  x["height"] = 3
+  x["height"] * 2
+}
+
+fn f = (x: {@set({no_get: no_get}) "height": int}) => x["height"] = 3
+
+struct v { {@set "dec": int => {"x": int, "y": float}}
+
+fn f = (x: v) => x["dec"] = x => {"x": x, "y": float_of_int(x)}
+

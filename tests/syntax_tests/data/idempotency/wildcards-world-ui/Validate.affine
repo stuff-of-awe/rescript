@@ -1,7 +1,16 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Validate;
 
-// TODO: Complete semantic implementation
+@react.component
+fn make = () => {
+  fn goToVerifyUser = RootProvider.useVerifyUser()
+
+  <React.Fragment>
+    <Rimble.Box p=1>
+      <Rimble.Button onClick={_e => goToVerifyUser()}> {React.string("Profile")} </Rimble.Button>
+    </Rimble.Box>
+  </React.Fragment>
+}
+

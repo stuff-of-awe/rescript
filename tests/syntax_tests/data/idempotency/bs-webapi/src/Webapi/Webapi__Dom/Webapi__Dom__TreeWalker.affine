@@ -1,7 +1,13 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Webapi__Dom__TreeWalker;
 
-// TODO: Complete semantic implementation
+struct t { Dom.treeWalker
+
+@get external root: t => Dom.node = ""
+@get external whatToShow: t => Webapi__Dom__Types.WhatToShow.t = ""
+@get @return(nullable) external filter: t => option<Dom.nodeFilter> = ""
+@get external currentNode: t => Dom.node = ""
+@set external setCurrentNode: (t, Dom.node) => unit = ""
+

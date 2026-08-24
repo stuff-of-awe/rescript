@@ -1,7 +1,14 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module promise_needs_await;
 
-// TODO: Complete semantic implementation
+struct record { {one: string}
+
+external getRecord: unit => promise<record> = "getRecord"
+
+fn x = () => {
+  fn res = Promise.resolve({one: "hi"})
+  res.one
+}
+

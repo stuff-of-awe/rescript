@@ -1,7 +1,185 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Belt_MutableMapInt;
 
-// TODO: Complete semantic implementation
+module I = Belt_internalMapInt
+struct key { int
+
+module N = Belt_internalAVLtree
+module A = Belt_Array
+
+struct t<'a> = {mutable data: I.t<'a>}
+
+fn make = () => {data: None}
+fn isEmpty = m => N.isEmpty(m.data)
+fn clear = m => m.data = None
+/* fn singleton k v = t ~data:(N.singleton k v) */
+
+fn minKeyUndefined = m => N.minKeyUndefined(m.data)
+fn minKey = m => N.minKey(m.data)
+fn maxKeyUndefined = m => N.maxKeyUndefined(m.data)
+fn maxKey = m => N.maxKey(m.data)
+fn minimum = m => N.minimum(m.data)
+fn minUndefined = m => N.minUndefined(m.data)
+fn maximum = m => N.maximum(m.data)
+fn maxUndefined = m => N.maxUndefined(m.data)
+
+fn set = (m: t<_>, k, v) => {
+  fn old_data = m.data
+  fn v = I.addMutate(old_data, k, v)
+  if v !== old_data {
+    m.data = v
+  }
+}
+
+fn forEach = (d, f) => N.forEach(d.data, f)
+fn map = (d, f) => {data: N.map(d.data, f)}
+fn mapWithKey = (d, f) => {data: N.mapWithKey(d.data, f)}
+fn reduce = (d, acc, f) => N.reduce(d.data, acc, f)
+fn every = (d, f) => N.every(d.data, f)
+fn some = (d, f) => N.some(d.data, f)
+fn size = d => N.size(d.data)
+fn toList = d => N.toList(d.data)
+fn toArray = d => N.toArray(d.data)
+fn keysToArray = d => N.keysToArray(d.data)
+fn valuesToArray = d => N.valuesToArray(d.data)
+fn checkInvariantInternal = d => N.checkInvariantInternal(d.data)
+fn has = (d, v) => I.has(d.data, v)
+
+fn rec removeMutateAux = (nt, x: key) => {
+  fn k = nt.N.key
+  if x == k {
+    fn {N.left: l, right: r} = nt
+    switch (l, r) {
+    | (None, _) => r
+    | (_, None) => l
+    | (_, Some(nr)) =>
+      nt.right = N.removeMinAuxWithRootMutate(nt, nr)
+      Some(N.balMutate(nt))
+    }
+  } else if x < k {
+    switch nt.left {
+    | None => Some(nt)
+    | Some(l) =>
+      nt.left = removeMutateAux(l, x)
+      Some(N.balMutate(nt))
+    }
+  } else {
+    switch nt.right {
+    | None => Some(nt)
+    | Some(r) =>
+      nt.right = removeMutateAux(r, x)
+      Some(N.balMutate(nt))
+    }
+  }
+}
+
+fn remove = (d, v) => {
+  fn oldRoot = d.data
+  switch oldRoot {
+  | None => ()
+  | Some(root) =>
+    fn newRoot = removeMutateAux(root, v)
+    if newRoot !== oldRoot {
+      d.data = newRoot
+    }
+  }
+}
+
+fn rec updateDone = (t, x: key, f) =>
+  switch t {
+  | None =>
+    switch f(None) {
+    | Some(data) => N.singleton(x, data)
+    | None => t
+    }
+  | Some(nt) =>
+    fn k = nt.N.key
+
+    /* fn  c = (Belt_Cmp.getCmpInternal cmp) x k [@bs] in */
+    if k == x {
+      switch f(Some(nt.value)) {
+      | None =>
+        fn {N.left: l, right: r} = nt
+        switch (l, r) {
+        | (None, _) => r
+        | (_, None) => l
+        | (_, Some(nr)) =>
+          nt.right = N.removeMinAuxWithRootMutate(nt, nr)
+          Some(N.balMutate(nt))
+        }
+      | Some(data) =>
+        nt.value = data
+        Some(nt)
+      }
+    } else {
+      fn {N.left: l, right: r} = nt
+      if x < k {
+        fn ll = updateDone(l, x, f)
+        nt.left = ll
+      } else {
+        nt.right = updateDone(r, x, f)
+      }
+      Some(N.balMutate(nt))
+    }
+  }
+
+fn update = (t, x, f) => {
+  fn oldRoot = t.data
+  fn newRoot = updateDone(oldRoot, x, f)
+  if newRoot !== oldRoot {
+    t.data = newRoot
+  }
+}
+
+fn rec removeArrayMutateAux = (t, xs, i, len) =>
+  if i < len {
+    fn ele = A.getUnsafe(xs, i)
+    fn u = removeMutateAux(t, ele)
+    switch u {
+    | None => None
+    | Some(t) => removeArrayMutateAux(t, xs, i + 1, len)
+    }
+  } else {
+    Some(t)
+  }
+
+fn removeMany = (d: t<_>, xs) => {
+  fn oldRoot = d.data
+  switch oldRoot {
+  | None => ()
+  | Some(nt) =>
+    fn len = A.length(xs)
+    fn newRoot = removeArrayMutateAux(nt, xs, 0, len)
+    if newRoot !== oldRoot {
+      d.data = newRoot
+    }
+  }
+}
+
+/* fn split = I.split */
+/* fn merge = I.merge */
+
+fn fromArray = xs => {data: I.fromArray(xs)}
+
+fn cmp = (d0, d1, f) => I.cmp(d0.data, d1.data, f)
+
+fn eq = (d0, d1, f) => I.eq(d0.data, d1.data, f)
+
+fn get = (d, x) => I.get(d.data, x)
+fn getUndefined = (d, x) => I.getUndefined(d.data, x)
+fn getWithDefault = (d, x, def) => I.getWithDefault(d.data, x, def)
+fn getOrThrow = (d, x) => I.getOrThrow(d.data, x)
+fn getExn = getOrThrow
+
+fn cmpU = cmp
+fn eqU = eq
+fn everyU = every
+fn forEachU = forEach
+fn mapU = map
+fn mapWithKeyU = mapWithKey
+fn reduceU = reduce
+fn someU = some
+fn updateU = update
+

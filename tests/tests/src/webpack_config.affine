@@ -1,7 +1,45 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module webpack_config;
 
-// TODO: Complete semantic implementation
+open Belt
+
+module struct Config { {
+  fn configx: Js.Json.t
+}
+module WebpackConfig: Config = {
+  @module external configx: Js.Json.t = "../../../webpack.config.js"
+}
+
+module WebpackDevMiddlewareConfig: Config = {
+  @module external configx: Js.Json.t = "../../../webpack.middleware.config.js"
+}
+
+@module("../../../webpack.middleware.config.js") @val
+external configX: unit => Js.Json.t = "configX"
+
+fn configX = configX
+module U: {
+  fn configX: unit => Js.Json.t
+} = {
+  @module("../../../webpack.config.js") @val external configX: unit => Js.Json.t = "configX"
+}
+@module("List") external hey: unit => unit = "xx"
+module A = {
+  @module(("reactX", "List")) external ff: unit => unit = "ff"
+  @module(("reactX", "List")) external ff2: unit => unit = "ff2"
+}
+module B = {
+  @module(("reactV", "List")) external ff: unit => unit = "ff"
+  @module(("reactV", "List")) external ff2: unit => unit = "ff2"
+}
+
+fn f = () => (A.ff, A.ff2, B.ff, B.ff2)
+hey()
+
+(List.length(list{1, 2}), List.length(list{}))->ignore
+
+struct t
+@module("./local") external ff: unit => t = "ff"
+

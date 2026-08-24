@@ -1,7 +1,75 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module inline_string_test;
 
-// TODO: Complete semantic implementation
+@@config({no_export: no_export})
+struct t {
+  | A_list
+  | A_hashtable
+
+fn string_of_associative_struct = x =>
+  switch x {
+  | A_list => "list"
+  | A_hashtable => "Hashtbl.t"
+  }
+
+Console.log(string_of_associative_struct(A_list))
+
+struct t2 {
+  | A_list
+  | A_hashtable
+  | A_bad
+fn string_of_associative_struct = x =>
+  switch x {
+  | A_list => "list"
+  | A_hashtable => "Hashtbl.t"
+  | A_bad => "bad"
+  }
+
+Console.log(string_of_associative_struct(A_list))
+
+fn v = Some(3)
+
+fn f = x =>
+  switch x {
+  | Some(_) => "Some"
+  | None => "None"
+  }
+fn u = v => f(Some(v))
+Console.log((f(v), f(None), f(Some(3))))
+
+struct v {
+  | A(int)
+  | B(int)
+  | C(int)
+  | D(int)
+  | E(int)
+  | F(int)
+  | G(int)
+  | H(int)
+
+fn ff = x =>
+  switch x {
+  | A(_) => "A"
+  | B(_) => "B"
+  | C(_) => "C"
+  | D(_) => "D"
+  | E(_) => "E"
+  | F(_) => "F"
+  | G(_) => "G"
+  | H(_) => "H"
+  }
+
+Console.log((
+  ff(A(3)),
+  (
+    x =>
+      switch x {
+      | A(_) => "A"
+      | B(_) => "B"
+      | _ => "?"
+      }
+  )(A(3)),
+))
+

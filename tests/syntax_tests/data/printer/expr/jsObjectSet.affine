@@ -1,7 +1,12 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module jsObjectSet;
 
-// TODO: Complete semantic implementation
+address["street"] = "Brusselsestraat"
+address["street"] = newYork->getExpensiveStreet
+
+fn () = @attr address["street"] = "Brusselsestraat"
+fn () = node["left"] = value->process->node["right"] = value->process
+fn () = (node["left"] = value->process)->node["right"] = value->process
+

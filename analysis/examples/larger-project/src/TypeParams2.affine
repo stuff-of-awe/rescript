@@ -1,7 +1,16 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module TypeParams2;
 
-// TODO: Complete semantic implementation
+@genType
+struct item { {id: int}
+
+@genType
+struct items { TypeParams1.ocaml_array<item>
+
+@genType
+struct items2 { array<item>
+
+fn exportSomething = 10
+

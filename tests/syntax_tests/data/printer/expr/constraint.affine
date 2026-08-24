@@ -1,7 +1,15 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module constraint;
 
-// TODO: Complete semantic implementation
+fn x = (Numbers.ten: int)
+
+fn x = @attr (10: int)
+fn x = (@attr 10: int)
+
+fn x = (street["number"]: int)
+fn x = (streets[0]: int)
+
+fn x = (true ? 1 : 0: int)
+

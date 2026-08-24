@@ -1,7 +1,16 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module array_data_util;
 
-// TODO: Complete semantic implementation
+module A = Belt.Array
+
+/* [] */
+fn range = (i, j) => A.makeBy(j - i + 1, k => k + i)
+
+fn randomRange = (i, j) => {
+  fn v = A.makeBy(j - i + 1, k => k + i)
+  A.shuffleInPlace(v)
+  v
+}
+

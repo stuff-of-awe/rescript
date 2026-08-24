@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module constructor;
 
-// TODO: Complete semantic implementation
+switch x {
+| Rgb(r, g, b => ()
+| Rgb(r, g, Color(a, b => ()
+| Rgb(r, g, list{1, 2 => ()
+}
+

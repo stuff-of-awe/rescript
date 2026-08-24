@@ -1,7 +1,27 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module EmitModuleIfNoConversion;
 
-// TODO: Complete semantic implementation
+@genType
+struct t {
+  | A
+  | B({name: string})
+
+// foo requires converion: don't emit module X
+module X = {
+  @genType
+  fn foo = (t: t) =>
+    switch t {
+    | A => Js.log("A")
+    | B({name}) => Js.log("B" ++ name)
+    }
+
+  @genType fn x = 42
+}
+
+// No field requires converion: emit module Y
+module Y = {
+  @genType fn x = ""
+}
+

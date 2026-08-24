@@ -1,7 +1,23 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module StudentCourseLayoutPack;
 
-// TODO: Complete semantic implementation
+fn decodeProps = json => {
+  open Json.Decode
+  (
+    json->field("currentCourseId", string),
+    json->field("courses", list(StudentCourse__Course.decode)),
+    json->field("additionalLinks", list(string)),
+    json->field("coverImage", optional(string)),
+  )
+}
+
+fn (currentCourseId, courses, additionalLinks, coverImage) =
+  DomUtils.parseJsonAttribute(~id="course-header-root", ())->decodeProps
+
+ReactDOMRe.renderToElementWithId(
+  <StudentCourse__Header currentCourseId courses additionalLinks coverImage />,
+  "course-header-root",
+)
+

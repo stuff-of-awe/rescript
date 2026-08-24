@@ -1,7 +1,28 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module array;
 
-// TODO: Complete semantic implementation
+fn x = []
+fn x = [a, b, c]
+fn x = [
+  superLongIdentiiiiiiiifffffffiiiiieeeeeeeer,
+  superLongIdentiiiiiiiifffffffiiiiieeeeeeeer,
+  superLongIdentiiiiiiiifffffffiiiiieeeeeeeer,
+]
+
+fn x = @attr [a, b, c]
+fn x = @attr [@attr a, @attr b, @attr c]
+
+fn x = @attr [
+  @attr superLongIdentiiiiiiiifffffffiiiiieeeeeeeer,
+  @attr superLongIdentiiiiiiiifffffffiiiiieeeeeeeer,
+  @attr superLongIdentiiiiiiiifffffffiiiiieeeeeeeer,
+  @attr superLongIdentiiiiiiiifffffffiiiiieeeeeeeer,
+  @attr superLongIdentiiiiiiiifffffffiiiiieeeeeeeer,
+  @attr superLongIdentiiiiiiiifffffffiiiiieeeeeeeer,
+  @attr superLongIdentiiiiiiiifffffffiiiiieeeeeeeer,
+]
+
+fn x = [biggerThanZero ? 1 : 0, biggerThanZero ? 1 : 0]
+

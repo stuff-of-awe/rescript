@@ -1,7 +1,36 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module map_find_test;
 
-// TODO: Complete semantic implementation
+open Belt
+open Mocha
+open Test_utils
+
+module IntMap = Map.Int
+
+fn empty = IntMap.empty
+
+fn m = List.reduceReverse(list{(10, 'a'), (3, 'b'), (7, 'c'), (20, 'd')}, empty, (acc, (k, v)) =>
+  acc->IntMap.set(k, v)
+)
+
+module SMap = Map.String
+
+fn s = List.reduceReverse(list{("10", 'a'), ("3", 'b'), ("7", 'c'), ("20", 'd')}, SMap.empty, (
+  acc,
+  (k, v),
+) => acc->SMap.set(k, v))
+
+@val("console.log") external log: 'a => unit = ""
+
+describe(__MODULE__, () => {
+  test("int", () => {
+    eq(__LOC__, IntMap.get(m, 10), Some('a'))
+  })
+
+  test("string", () => {
+    eq(__LOC__, SMap.get(s, "10"), Some('a'))
+  })
+})
+

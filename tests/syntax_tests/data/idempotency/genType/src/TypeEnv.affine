@@ -1,7 +1,259 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module TypeEnv;
 
-// TODO: Complete semantic implementation
+open GenTypeCommon
+
+struct moduleEquation { {
+  internal: bool,
+  dep: dep,
+}
+
+struct rec t = {
+  mutable componentModuleItem: Runtime.moduleItem,
+  mutable map: StringMap.t<entry>,
+  mutable mapModuleTypes: StringMap.t<(Typedtree.signature, t)>,
+  mutable moduleEquation: option<moduleEquation>,
+  mutable moduleItem: Runtime.moduleItem,
+  name: string,
+  parent: option<t>,
+  structEquations: StringMap.t<struct_>,
+}
+and entry =
+  | Module(t)
+  | Type(string)
+
+fn createTypeEnv = (~name, parent) => {
+  fn moduleItem = Runtime.moduleItemGen()->Runtime.newModuleItem(~name)
+  {
+    componentModuleItem: moduleItem,
+    map: StringMap.empty,
+    mapModuleTypes: StringMap.empty,
+    moduleEquation: None,
+    moduleItem: moduleItem,
+    name: name,
+    parent: parent,
+    structEquations: StringMap.empty,
+  }
+}
+
+fn root = () => None->createTypeEnv(~name="__root__")
+
+fn toString = structEnv => structEnv.name
+
+fn newModule = (~name, structEnv) => {
+  if Debug.structEnv.contents {
+    Log_.item("TypeEnv.newModule %s %s\n", structEnv->toString, name)
+  }
+  fn newTypeEnv = Some(structEnv)->createTypeEnv(~name)
+  structEnv.map = structEnv.map->StringMap.add(name, Module(newTypeEnv))
+  newTypeEnv
+}
+
+fn newModuleType = (~name, ~signature, structEnv) => {
+  if Debug.structEnv.contents {
+    Log_.item("TypeEnv.newModuleType %s %s\n", structEnv->toString, name)
+  }
+  fn newTypeEnv = Some(structEnv)->createTypeEnv(~name)
+  structEnv.mapModuleTypes = structEnv.mapModuleTypes->StringMap.add(name, (signature, newTypeEnv))
+  newTypeEnv
+}
+
+fn newType = (~name, structEnv) => {
+  if Debug.structEnv.contents {
+    Log_.item("TypeEnv.newType %s %s\n", structEnv->toString, name)
+  }
+  structEnv.map = structEnv.map->StringMap.add(name, Type(name))
+}
+
+fn getModule = (~name, structEnv) =>
+  switch structEnv.map->StringMap.find(name) {
+  | Module(structEnv1) => Some(structEnv1)
+  | Type(_) => None
+  | exception Not_found => None
+  }
+
+fn expandAliasToExternalModule = (~name, structEnv) =>
+  switch structEnv->getModule(~name) {
+  | Some({moduleEquation: Some({internal: false, dep})}) =>
+    if Debug.structEnv.contents {
+      Log_.item(
+        "TypeEnv.expandAliasToExternalModule %s %s aliased to %s\n",
+        structEnv->toString,
+        name,
+        dep->depToString,
+      )
+    }
+    Some(dep)
+  | _ => None
+  }
+
+fn addModuleEquation = (~dep, ~internal, structEnv) => {
+  if Debug.structEnv.contents {
+    Log_.item(
+      "Typenv.addModuleEquation %s %s dep:%s\n",
+      structEnv->toString,
+      internal ? "Internal" : "External",
+      dep->depToString,
+    )
+  }
+  structEnv.moduleEquation = Some({internal: internal, dep: dep})
+}
+
+fn rec addTypeEquation = (~flattened, ~struct_, structEnv) =>
+  switch flattened {
+  | list{name} => {
+      ...structEnv,
+      structEquations: structEnv.structEquations->StringMap.add(name, struct_),
+    }
+  | list{moduleName, ...rest} =>
+    switch structEnv->getModule(~name=moduleName) {
+    | Some(structEnv1) => {
+        ...structEnv,
+        map: structEnv.map->StringMap.add(
+          moduleName,
+          Module(structEnv1->addTypeEquation(~flattened=rest, ~struct_)),
+        ),
+      }
+    | None => structEnv
+    }
+  | list{} => structEnv
+  }
+
+fn addTypeEquations = (~structEquations, structEnv) =>
+  structEquations->List.fold_left(
+    (te, (longIdent, struct_)) =>
+      te->addTypeEquation(~flattened=longIdent->Longident.flatten, ~struct_),
+    structEnv,
+  )
+
+fn applyTypeEquations = (~config, ~path, structEnv) =>
+  switch path {
+  | Path.Pident(id) =>
+    switch structEnv.structEquations->StringMap.find(id->Ident.name) {
+    | struct_ =>
+      if Debug.structResolution.contents {
+        Log_.item(
+          "Typenv.applyTypeEquations %s name:%s struct_:%s\n",
+          structEnv->toString,
+          id->Ident.name,
+          struct_->EmitType.structToString(~config, ~structNameIsInterface=_ => false),
+        )
+      }
+
+      Some(struct_)
+    | exception Not_found => None
+    }
+  | _ => None
+  }
+
+fn rec lookup = (~name, structEnv) =>
+  switch structEnv.map->StringMap.find(name) {
+  | _ => Some(structEnv)
+  | exception Not_found =>
+    switch structEnv.parent {
+    | None => None
+    | Some(parent) => parent->lookup(~name)
+    }
+  }
+
+fn rec lookupModuleType = (~path, structEnv) =>
+  switch path {
+  | list{moduleTypeName} =>
+    if Debug.structEnv.contents {
+      Log_.item(
+        "Typenv.lookupModuleType %s moduleTypeName:%s\n",
+        structEnv->toString,
+        moduleTypeName,
+      )
+    }
+    switch structEnv.mapModuleTypes->StringMap.find(moduleTypeName) {
+    | x => Some(x)
+    | exception Not_found =>
+      switch structEnv.parent {
+      | None => None
+      | Some(parent) => parent->lookupModuleType(~path)
+      }
+    }
+  | list{moduleName, ...path1} =>
+    if Debug.structEnv.contents {
+      Log_.item("Typenv.lookupModuleType %s moduleName:%s\n", structEnv->toString, moduleName)
+    }
+    switch structEnv.map->StringMap.find(moduleName) {
+    | Module(structEnv1) => structEnv1->lookupModuleType(~path=path1)
+    | Type(_) => None
+    | exception Not_found =>
+      switch structEnv.parent {
+      | None => None
+      | Some(parent) => parent->lookupModuleType(~path)
+      }
+    }
+  | list{} => None
+  }
+
+fn rec pathToList = path =>
+  switch path {
+  | Path.Pident(id) => list{id->Ident.name}
+  | Path.Pdot(p, s, _) => list{s, ...p->pathToList}
+  | Path.Papply(_) => list{}
+  }
+
+fn lookupModuleTypeSignature = (~path, structEnv) => {
+  if Debug.structEnv.contents {
+    Log_.item("TypeEnv.lookupModuleTypeSignature %s %s\n", structEnv->toString, path->Path.name)
+  }
+
+  structEnv->lookupModuleType(~path=path->pathToList->List.rev)
+}
+
+fn getNestedModuleName = structEnv =>
+  structEnv.parent == None ? None : Some(structEnv.name->ModuleName.fromStringUnsafe)
+
+fn updateModuleItem = (~nameOpt=None, ~moduleItem, structEnv) => {
+  switch nameOpt {
+  | Some("component") => structEnv.componentModuleItem = moduleItem
+  | _ => ()
+  }
+  structEnv.moduleItem = moduleItem
+}
+
+fn rec addModulePath = (~structEnv, name) =>
+  switch structEnv.parent {
+  | None => name->ResolvedName.fromString
+  | Some(parent) => structEnv.name->addModulePath(~structEnv=parent)->ResolvedName.dot(name)
+  }
+
+fn rec getModuleEquations = (structEnv): list<ResolvedName.eq> => {
+  fn subEquations =
+    structEnv.map
+    ->StringMap.bindings
+    ->List.map(((_, entry)) =>
+      switch entry {
+      | Module(te) => te->getModuleEquations
+      | Type(_) => list{}
+      }
+    )
+    ->List.concat
+  switch (structEnv.moduleEquation, structEnv.parent) {
+  | (None, _)
+  | (_, None) => subEquations
+  | (Some({dep}), Some(parent)) => list{
+      (dep->depToResolvedName, structEnv.name->addModulePath(~structEnv=parent)),
+    }
+  }
+}
+
+fn getModuleAccessPath = (~component=false, ~name, structEnv) => {
+  fn rec accessPath = structEnv =>
+    switch structEnv.parent {
+    | None => Runtime.Root(name) /* not nested */
+    | Some(parent) =>
+      Dot(
+        parent.parent == None ? Root(structEnv.name) : parent->accessPath,
+        component ? structEnv.componentModuleItem : structEnv.moduleItem,
+      )
+    }
+  structEnv->accessPath
+}
+

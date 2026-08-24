@@ -1,7 +1,32 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module QuestionsEditorPack;
 
-// TODO: Complete semantic implementation
+open QuestionsShow__Types
+
+struct props { {
+  communityId: string,
+  target: option<LinkedTarget.t>,
+}
+
+fn decodeProps = json => {
+  open Json.Decode
+  {
+    communityId: json->field("communityId", string),
+    target: json->field("target", nullable(LinkedTarget.decode))->Js.Null.toOption,
+  }
+}
+
+fn props =
+  DomUtils.parseJsonAttribute(
+    ~id="questions-editor",
+    ~attribute="data-json-props",
+    (),
+  )->decodeProps
+
+ReactDOMRe.renderToElementWithId(
+  <QuestionsShow__QuestionEditor communityId=props.communityId target=props.target />,
+  "questions-editor",
+)
+

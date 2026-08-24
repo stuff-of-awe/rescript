@@ -1,7 +1,75 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module InputHelp;
 
-// TODO: Complete semantic implementation
+// This function returns a prefix based on the page state. Now it is a boolean, in the future it may be more complicated.
+fn getPagePrefix = isExplorer => isExplorer ? "explorer/" : ""
+
+fn handleEvent = (action, event) => {
+  ReactEvent.Form.preventDefault(event)
+  action()
+}
+fn handleMouseEvent = (action, event) => {
+  ReactEvent.Mouse.preventDefault(event)
+  action()
+}
+
+fn onlyUpdateValueIfPositiveFloat = (currentValue, updateFunction, value) => {
+  fn (newValue, didUpdate: bool) = // IF the new number isn't a float, don't update.
+  switch Float.fromString(value) {
+  | Some(valueFloat) =>
+    // IF the new number isn't positive, don't update.
+    if valueFloat >= 0. {
+      (value, true)
+    } else {
+      (currentValue, false)
+    }
+  | None =>
+    // If the new value is an empty string fn it through.
+    if value == "" {
+      ("0", true)
+    } else {
+      (currentValue, false)
+    }
+  }
+  updateFunction(_ => newValue)
+  (newValue, didUpdate)
+}
+
+fn onlyUpdateValueIfInRangeFloat = (min, max, currentValue, updateFunction, value) => {
+  fn (newValue, didUpdate: bool) = // IF the new number isn't a float, don't update.
+  switch Float.fromString(value) {
+  | Some(valueFloat) =>
+    // IF the new number isn't positive, don't update.
+    if valueFloat >= min && valueFloat <= max {
+      (value, true)
+    } else {
+      (currentValue, false)
+    }
+  | None =>
+    // If the new value is empty, set it to the minimum
+    if value == "" {
+      (min->Js.Float.toString, true)
+    } else {
+      (currentValue, false)
+    }
+  }
+  updateFunction(_ => newValue)
+  (newValue, didUpdate)
+}
+
+fn onlyUpdateIfPositiveFloat = (currentValue, updateFunction, event) => {
+  ReactEvent.Form.preventDefault(event)
+
+  fn value = ReactEvent.Form.target(event)["value"]->Option.getWithDefault("")
+  onlyUpdateValueIfPositiveFloat(currentValue, updateFunction, value)
+}
+
+fn onlyUpdateIfInRangeFloat = (min, max, currentValue, updateFunction, event) => {
+  ReactEvent.Form.preventDefault(event)
+
+  fn value = ReactEvent.Form.target(event)["value"]->Option.getWithDefault("")
+  onlyUpdateValueIfInRangeFloat(min, max, currentValue, updateFunction, value)
+}
+

@@ -1,7 +1,101 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module bsObj;
 
-// TODO: Complete semantic implementation
+fn user = {
+  "name": "Steve",
+  "age": 30
+}
+
+fn coord = {"x": 1, "y": 2}
+
+fn person = {
+  "name": {
+    "first": "Bob",
+    "last": "Zhmith"
+  },
+  "age": 32
+}
+
+// print parens around constrained expr in rhs
+fn user = {"name": (ceo.name: string)}
+// braces should be preserved on rhs
+fn user = {"name": {ceo.name}}
+fn user = {"name": {
+  ceo.name
+}}
+// braced + constrained expr
+fn user = {"name": {(ceo.name: string)}}
+
+React.jsx(
+  ReactDOM.stringToComponent("div"),
+  {
+    fn ariaCurrent = #page
+    {
+      "aria-current": (ariaCurrent : [
+      | #page
+      | #step
+      | #location
+      | #date
+      | #time
+      | #"true"
+      | #"false"
+      ])
+    }
+  }
+)
+
+React.jsx(
+  ReactDOM.stringToComponent("div"),
+  {
+    fn children = {msg->React.string}
+    {"children": (children: React.element)}
+  }
+)
+
+(@warning("-3") React.jsx)(
+  ReactDOM.stringToComponent("div"),
+  {
+    fn \"data-foo" = "payload"
+    {"data-foo": (\"data-foo": string)}
+  }
+)
+
+// comments
+fn x = {/* foo */ "foo": "bar"}
+fn x = {"foo": /* foo */ "bar"}
+fn x = {"foo": "bar" /* foo */ }
+
+fn x = {
+	// foo
+	"foo": "bar",
+	// bar
+	"bar": "baz",
+	// baz
+	"baz": baz
+}
+
+fn x = {
+	"foo": "bar", // foo
+	"bar": "baz", // bar
+	"baz": baz // baz
+}
+
+fn x = {
+	"foo": /* foo */ "bar",
+	"bar": /* bar */ "baz",
+	"baz": /* bar */ baz
+}
+
+fn x = {
+	/* foo */ "foo": "bar",
+	/* bar */ "bar": "baz",
+	/* bar */ "baz": baz
+}
+
+fn x = {
+	"foo": "bar" /* foo */,
+	"bar": "baz" /* bar */,
+	"baz": baz /* bar */
+}

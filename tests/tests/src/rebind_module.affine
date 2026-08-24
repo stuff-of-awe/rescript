@@ -1,7 +1,18 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module rebind_module;
 
-// TODO: Complete semantic implementation
+struct a { ..
+struct b { ..
+
+struct a += A
+/* A is shadowed so it will available any more,
+   it seems record disamibigution does not 
+   work with extensible struct
+*/
+
+struct b += AA /* name must be unique since 4.06 */
+
+/* TODO: more tests for Local module A */
+

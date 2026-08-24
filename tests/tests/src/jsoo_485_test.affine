@@ -1,7 +1,16 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module jsoo_485_test;
 
-// TODO: Complete semantic implementation
+fn f = () => ref(None) := Some(3)
+
+/* Uncaught ReferenceError: Invalid left-hand side in assignment */
+/*
+function f() {
+  /* None */0 = /* Some */[3];
+  return /* () */0;
+}*/
+
+fn () = f()
+

@@ -1,7 +1,13 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Warp_Types_ResponseType;
 
-// TODO: Complete semantic implementation
+struct rec payload<'a> =
+  | ArrayBufferResponse(option<Js.Typed_array.ArrayBuffer.t>): payload<
+      option<Js.Typed_array.ArrayBuffer.t>,
+    >
+  | DocumentResponse(option<Dom.document>): payload<option<Dom.document>>
+  | JSONResponse(option<Js.Json.t>): payload<option<Js.Json.t>>
+  | TextResponse(option<string>): payload<option<string>>
+

@@ -1,7 +1,31 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module structure1;
 
-// TODO: Complete semantic implementation
+// leading single line 1a
+// leading single line 1b
+/* leading multiline 1c */
+/* leading multiline 1d */
+/* leading multiline attached to node */ fn a = 1 // trailing1 
+
+// leading2
+/* before */ fn b = 2 /* trailing2 */
+/* under b */
+
+/* here */
+
+// lala
+
+/* test */ /* okok*/
+
+// above open
+open /* here */ React // after 
+// trailing
+/* foo */ /* bar */
+
+// another
+// ok
+
+// end
+

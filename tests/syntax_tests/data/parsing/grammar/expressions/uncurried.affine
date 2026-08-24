@@ -1,7 +1,16 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module uncurried;
 
-// TODO: Complete semantic implementation
+fn f = (a, b) => a + b
+fn f = (a, b) => a + b
+fn f = (a, b, c, d) => a + b + c + d
+
+fn f = @attr (a) => @attr2 b => @attr3 (c) => @attr4 d => ()
+fn f = (@attr a, @attr2 b, @attr3 c, @attr4 d) => ()
+fn f = ((@attr a), (@attr2 b), (@attr3 c), (@attr4 d)) => ()
+
+add(1, 2)
+add(2, 3, 4, 5, 6, 7, 8, 9, 10);
+

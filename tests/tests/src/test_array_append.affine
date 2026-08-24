@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module test_array_append;
 
-// TODO: Complete semantic implementation
+fn const_v = Belt.Array.concat([1, 2], [3])
+

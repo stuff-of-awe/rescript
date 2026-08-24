@@ -1,7 +1,29 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module gpr_1762_test;
 
-// TODO: Complete semantic implementation
+/* ;; if bool_of_string "x" then "" else "" */
+
+open Mocha
+open Test_utils
+
+fn v = ref(3)
+
+fn update = () => {
+  incr(v)
+  true
+}
+
+if update() {
+  ""
+} else {
+  ""
+}->ignore
+
+describe(__MODULE__, () => {
+  test("gpr_1762 ref increment test", () => {
+    eq(__LOC__, v.contents, 4)
+  })
+})
+

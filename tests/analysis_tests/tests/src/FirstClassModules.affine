@@ -1,7 +1,75 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module FirstClassModules;
 
-// TODO: Complete semantic implementation
+module struct SomeModule { {
+  module Inner: {
+    fn v: int
+  }
+  struct t { {x: int}
+  fn foo: t => int
+  fn doStuff: string => unit
+  fn doOtherStuff: string => unit
+}
+
+fn someFn = (~ctx: {"someModule": module(SomeModule)}) => {
+  fn module(SomeModule) = ctx["someModule"]
+  //            ^hov
+  //SomeModule.
+  //           ^com
+
+  fn _ff = SomeModule.doStuff
+  //    ^hov
+
+  module M = CompletionFromModule.SomeModule
+  // M.
+  //   ^com
+
+  // M.g
+  //    ^com
+  ()
+}
+
+// Module struct alias + unpack
+module struct S2 { SomeModule
+fn testAliasUnpack = (~ctx: {"someModule": module(SomeModule)}) => {
+  fn module(S2) = ctx["someModule"]
+  // S2.
+  //    ^com
+  ()
+}
+// Functor param completion
+module Functor = (X: SomeModule) => {
+  // X.
+  //   ^com
+  fn _u = X.doStuff
+}
+// First-class struct hover without binding via module pattern
+fn structHover = (~ctx: {"someModule": module(SomeModule)}) => {
+  fn v: module(SomeModule) = ctx["someModule"]
+  //   ^hov
+  ()
+}
+// Nested unpack inside nested module
+module Outer = {
+  fn nested = (~ctx: {"someModule": module(SomeModule)}) => {
+    fn module(SomeModule) = ctx["someModule"]
+    //SomeModule.
+    //           ^com
+    ()
+  }
+}
+// Shadowing: inner binding should be used for completion
+fn shadowing = (
+  ~ctx1: {"someModule": module(SomeModule)},
+  ~ctx2: {"someModule": module(SomeModule)},
+) => {
+  fn module(SomeModule) = ctx1["someModule"]
+  {
+    fn module(SomeModule) = ctx2["someModule"]
+    //SomeModule.
+    //           ^com
+    ()
+  }
+}

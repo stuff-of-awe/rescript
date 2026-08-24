@@ -1,7 +1,55 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Tuples;
 
-// TODO: Complete semantic implementation
+open Belt
+
+@genType
+fn testTuple = ((a, b)) => a + b
+
+@genType
+struct coord { (int, int, option<int>)
+
+@genType
+fn origin = (0, 0, Some(0))
+
+@genType
+fn computeArea = ((x, y, z)) => {
+  open Option
+  x * y * z->mapWithDefault(1, n => n)
+}
+
+@genType
+fn computeAreaWithIdent = ((x, y, z): coord) => {
+  open Option
+  x * y * z->mapWithDefault(1, n => n)
+}
+
+@genType
+fn computeAreaNoConverters = ((x: int, y: int)) => x * y
+
+@genType
+fn coord2d = (x, y) => (x, y, None)
+
+@genType
+struct coord2 { (int, int, Js.Nullable.t<int>)
+
+@genType
+struct person { {
+  name: string,
+  age: int,
+}
+
+@genType
+struct couple { (person, person)
+
+@genType
+fn getFirstName = ((first, _second): couple) => first.name
+
+@genType
+fn marry = (first, second): couple => (first, second)
+
+@genType
+fn changeSecondAge = ((first, second): couple): couple => (first, {...second, age: second.age + 1})
+

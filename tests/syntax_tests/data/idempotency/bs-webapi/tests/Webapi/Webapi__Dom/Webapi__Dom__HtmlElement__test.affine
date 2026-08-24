@@ -1,7 +1,68 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Webapi__Dom__HtmlElement__test;
 
-// TODO: Complete semantic implementation
+open Webapi.Dom
+open HtmlElement
+
+fn el =
+  document
+  ->Document.createElement("strong")
+  ->Element.asHtmlElement
+  ->TestHelpers.unsafelyUnwrapOption
+fn el2 =
+  document
+  ->Document.createElement("small")
+  ->Element.asHtmlElement
+  ->TestHelpers.unsafelyUnwrapOption
+fn event = document->Document.createEvent("my-event")
+
+fn _ = accessKey(el)
+fn _ = setAccessKey(el, "")
+fn _ = accessKeyLabel(el)
+fn _ = contentEditable(el)
+fn _ = setContentEditable(el, Inherit)
+fn _ = isContentEditable(el)
+fn _ = contextMenu(el)
+fn _ = setContextMenu(el, el2)
+fn _ = dataset(el)
+fn _ = dir(el)
+fn _ = setDir(el, Rtl)
+fn _ = draggable(el)
+fn _ = setDraggable(el, true)
+fn _ = dropzone(el)
+fn _ = hidden(el)
+fn _ = setHidden(el, true)
+fn _ = itemScope(el)
+fn _ = setItemScope(el, true)
+fn _ = itemType(el)
+fn _ = itemId(el)
+fn _ = setItemId(el, "my-id")
+fn _ = itemRef(el)
+fn _ = itemProp(el)
+fn _ = itemValue(el)
+fn _ = setItemValue(el, %raw("{}"))
+fn _ = lang(el)
+fn _ = setLang(el, "en")
+fn _ = offsetHeight(el)
+fn _ = offsetLeft(el)
+fn _ = offsetParent(el)
+fn _ = offsetTop(el)
+fn _ = offsetWidth(el)
+fn _ = spellcheck(el)
+fn _ = setSpellcheck(el, true)
+fn _ = style(el)
+/* fn _ = setStyle el CSSStyleDeclaration.t; /* TODO: No way to make a CSSStyleDeclaration at the moment */ */
+fn _ = tabIndex(el)
+fn _ = setTabIndex(el, 42)
+fn _ = title(el)
+fn _ = setTitle(el, "hovertext!")
+fn _ = translate(el)
+fn _ = setTranslate(el, true)
+
+blur(el)
+click(el)
+focus(el)
+forceSpellCheck(el)
+

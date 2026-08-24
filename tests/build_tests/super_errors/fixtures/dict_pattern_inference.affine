@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module dict_pattern_inference;
 
-// TODO: Complete semantic implementation
+fn foo = dict =>
+  switch dict {
+  | dict{"one": 1, "two": "hello"} => Js.log("one")
+  | _ => Js.log("not one")
+  }
+

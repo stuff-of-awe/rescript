@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module gpr_1481;
 
-// TODO: Complete semantic implementation
+struct moduleId { {"name": string}
+
+@module external moduleId: moduleId = "#moduleid"
+
+fn f = () => moduleId["name"]
+

@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module StdlibMigration_Js;
 
-// TODO: Complete semantic implementation
+fn consoleLog1 = Js.log("Hello")
+fn consoleLog2 = Js.log2("Hello", "World")
+fn consoleLog3 = Js.log3("Hello", "World", "!")
+fn consoleLog4 = Js.log4("Hello", "World", "!", "!")
+fn consoleLogMany = Js.logMany(["Hello", "World"])
+

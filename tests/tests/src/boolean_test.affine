@@ -1,7 +1,14 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module boolean_test;
 
-// TODO: Complete semantic implementation
+open Mocha
+open Test_utils
+
+describe("boolean", () => {
+  test("bool_equal", () => {
+    Test_bool_equal.assertions()
+  })
+})
+

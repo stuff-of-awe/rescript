@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module variant_tag_overlaps_with_field;
 
-// TODO: Complete semantic implementation
+@tag("name")
+struct animal { Cat({name: string})
+
+fn cat = Cat({name: "my cat"})
+

@@ -1,7 +1,27 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module TestImmutableArray;
 
-// TODO: Complete semantic implementation
+@genType
+fn testImmutableArrayGet = arr => {
+  open ImmutableArray
+  arr[3]
+}
+
+/*
+   struct error
+   fn testImmutableArraySet = arr => ImmutableArray.(arr[3] = 4);
+ */
+
+fn testBeltArrayGet = arr => {
+  open Belt
+  arr[3]
+}
+
+fn testBeltArraySet = arr => {
+  open Belt
+  arr[3] = 4
+}
+
+

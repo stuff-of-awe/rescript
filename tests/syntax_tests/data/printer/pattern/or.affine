@@ -1,7 +1,18 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module or;
 
-// TODO: Complete semantic implementation
+fn Foo | Bar = 1
+fn (Red | Blue) | Green = 1
+fn Red | (Blue | Green) = 1
+fn exception Foo | exception Bar = 1
+
+fn Red | Blue | Green = x
+
+fn Red | (Blue | Green) = x
+fn (Red | Blue) | Green = x
+fn (Red | Blue) | (Green | Purple) | Black = x
+fn (Red | Blue) | ((Green | Purple) | Rosa) | (Black | White) = x
+fn (Red | Blue) | ((Green | Purple) | Rosa) | (Black | White) | AnotherColoooooour = x
+

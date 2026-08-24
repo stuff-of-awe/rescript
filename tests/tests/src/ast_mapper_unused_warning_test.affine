@@ -1,7 +1,13 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module ast_mapper_unused_warning_test;
 
-// TODO: Complete semantic implementation
+@@warning("-104")
+
+@deriving(jsConverter)
+struct t { [
+  | #A(int)
+  | #B(string)
+]
+

@@ -1,7 +1,20 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module NonrecursiveTypes;
 
-// TODO: Complete semantic implementation
+@genType
+struct notRecursive { int
+
+module M = {
+  @genType
+  struct notRecursive { array<notRecursive>
+
+  @genType
+  struct rec recursive = {self: recursive}
+
+  @genType
+  struct rec mutualRecursive = {a: a}
+  and a = {self: mutualRecursive}
+}
+

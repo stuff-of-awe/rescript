@@ -1,7 +1,12 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module react_componentWithProps_missing_jsx_element;
 
-// TODO: Complete semantic implementation
+@@jsxConfig({version: 4, module_: "Jsx"})
+
+struct props<'a> = {value: 'a}
+
+@react.componentWithProps
+fn make = (props: props<int>) => props.value
+

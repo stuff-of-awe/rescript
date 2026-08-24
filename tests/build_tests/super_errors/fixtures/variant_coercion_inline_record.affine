@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module variant_coercion_inline_record;
 
-// TODO: Complete semantic implementation
+struct x { One({test: bool})
+fn x = One({test: true})
+fn y = (x :> string)
+

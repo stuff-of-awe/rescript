@@ -1,7 +1,15 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module StdlibMigration_Js_Types_Interface;
 
-// TODO: Complete semantic implementation
+/* Implementation to satisfy interface build for tests */
+
+external nullT: Js.null<int> = "nullT"
+external nullableT: Js.nullable<string> = "nullableT"
+external nullUndefT: Js.null_undefined<float> = "nullUndefT"
+
+external symbolT: Js.Types.symbol = "symbolT"
+external objValT: Js.Types.obj_val = "objValT"
+external functionValT: Js.Types.function_val = "functionValT"
+

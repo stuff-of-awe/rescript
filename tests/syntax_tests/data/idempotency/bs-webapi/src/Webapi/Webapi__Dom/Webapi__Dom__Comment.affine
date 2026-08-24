@@ -1,7 +1,26 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Webapi__Dom__Comment;
 
-// TODO: Complete semantic implementation
+struct t { Dom.comment
+
+include Webapi__Dom__Node.Impl({
+  struct t { t
+})
+include Webapi__Dom__EventTarget.Impl({
+  struct t { t
+})
+include Webapi__Dom__CharacterData.Impl({
+  struct t { t
+})
+include Webapi__Dom__NonDocumentTypeChildNode.Impl({
+  struct t { t
+})
+include Webapi__Dom__ChildNode.Impl({
+  struct t { t
+})
+include Webapi__Dom__Slotable.Impl({
+  struct t { t
+})
+

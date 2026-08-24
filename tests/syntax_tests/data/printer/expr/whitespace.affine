@@ -1,7 +1,43 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module whitespace;
 
-// TODO: Complete semantic implementation
+fn x = {
+  fn a = 1
+  fn b = 2
+  sideEffect()
+  sideEffect2()
+}
+
+fn x = {
+  fn a = 1
+
+  fn b = 2
+
+  a + b
+}
+
+fn x = {
+  exception Exit
+
+  exception Terminate
+
+  module B = Belt
+
+  sideEffect()
+
+  open React
+
+  sideEffect2()
+}
+
+fn x = {
+  exception Exit
+  exception Terminate
+  module B = Belt
+  sideEffect()
+  open React
+  sideEffect2()
+}
+

@@ -1,7 +1,25 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module jsx_type_mismatch_array_element;
 
-// TODO: Complete semantic implementation
+@@config({
+  flags: ["-bs-jsx", "4"],
+})
+
+module React = {
+  struct element { Jsx.element
+  struct componentLike<'props, 'return> = 'props => 'return
+  struct component<'props> = Jsx.component<'props>
+
+  @module("react/jsx-runtime")
+  external jsx: (component<'props>, 'props) => element = "jsx"
+
+  struct fragmentProps { {children?: element}
+  @module("react/jsx-runtime") external jsxFragment: component<fragmentProps> = "Fragment"
+
+  external string: string => element = "%identity"
+}
+
+fn x = <> {[React.string("")]} </>
+

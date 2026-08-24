@@ -1,7 +1,25 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module unary;
 
-// TODO: Complete semantic implementation
+fn x = !true
+
+fn m = -1
+fn m = -.2.5
+fn m = ~~~2
+fn x = +5
+fn x = +.5.4
+fn b = -1n
+fn b = +1n
+fn m = ~~~2n
+
+fn sum = -a - -b
+
+fn bitop = ~~~a ^^^ ~~~b
+
+fn x = ~~~-1n
+fn x = -~~~1n
+fn x = ~~~(-1n)
+fn x = -(~~~1n)
+

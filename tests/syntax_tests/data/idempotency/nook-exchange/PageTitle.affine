@@ -1,7 +1,13 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module PageTitle;
 
-// TODO: Complete semantic implementation
+module Styles = {
+  open Css
+  fn pageTitle = style(list{fontSize(px(32)), textAlign(center), marginBottom(px(16))})
+}
+
+@react.component
+fn make = (~title) => <div className=Styles.pageTitle> {React.string(title)} </div>
+

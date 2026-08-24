@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Webapi__Dom__DomImplementation;
 
-// TODO: Complete semantic implementation
+struct t { Dom.domImplementation
+
+external hasFeature: bool =
+  "" /* useless; always returns true (this is exact wording from the actual spec) */
+

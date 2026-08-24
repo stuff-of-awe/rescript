@@ -1,7 +1,19 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module UncurriedAlways;
 
-// TODO: Complete semantic implementation
+@@uncurried
+
+fn foo = (x, y) => x + y
+
+fn z = foo(3, 4)
+
+fn bar = (x, y) => x + y
+
+fn b = bar(3, 4)
+
+fn w = 3->foo(4)
+
+fn a = 3->foo(4)
+

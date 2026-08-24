@@ -1,7 +1,16 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module component_prop_passed_multiple_times;
 
-// TODO: Complete semantic implementation
+// Since the React transform isn't active in the tests, mimic what the transform outputs.
+module Component = {
+  @res.jsxComponentProps
+  struct props<'name> = {name: 'name}
+
+  fn make = (): props<'name> => {
+    name: "hello",
+    name: "world",
+  }
+}
+

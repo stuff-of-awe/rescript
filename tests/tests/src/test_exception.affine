@@ -1,7 +1,20 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module test_exception;
 
-// TODO: Complete semantic implementation
+exception Local(int)
+
+fn f = () => throw(Local(3))
+
+fn g = () => throw(Not_found)
+
+fn h = () => throw(Test_common.U(3))
+fn x = () => throw(Test_common.H)
+
+fn xx = () => throw(Invalid_argument("x"))
+
+exception Nullary
+
+fn a = Nullary
+

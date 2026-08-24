@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module array_literal_passed_to_tuple;
 
-// TODO: Complete semantic implementation
+fn doStuff = ((one, two)) => {
+  one ++ two
+}
+
+fn x = doStuff(["hello", "world"])
+

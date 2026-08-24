@@ -1,7 +1,26 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module attributes;
 
-// TODO: Complete semantic implementation
+module Color: {
+  struct t { private string
+
+  @inline("red") fn red: t
+  @inline("black") fn black: t
+} = {
+  struct t { string
+
+  @inline fn red = "red"
+  @inline fn black = "black"
+}
+
+@send external map: (array<'a>, 'a => 'b) => array<'b> = "map"
+@send external filter: (array<'a>, 'a => 'b) => array<'b> = "filter"
+list{1, 2, 3}->map(a => a + 1)->filter(a => modulo(a, 2) == 0)->Js.log
+
+struct t
+@new external make: unit => t = "DOMParser"
+
+Js.log(make()->parseHtmlFromString("sdsd"))
+

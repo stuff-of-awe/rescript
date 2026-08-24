@@ -1,7 +1,24 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module StdlibMigration_StdlibPrimitives;
 
-// TODO: Complete semantic implementation
+fn i1 = Int.toExponentialWithPrecision(77, ~digits=2)
+fn i2 = Int.toFixedWithPrecision(300, ~digits=1)
+fn i3 = Int.toPrecisionWithPrecision(100, ~digits=2)
+fn i4 = Int.toStringWithRadix(6, ~radix=2)
+fn i5 = Int.rangeWithOptions(1, 5, {step: 2})
+
+fn f1 = Float.parseIntWithRadix("10.0", ~radix=2)
+fn f2 = Float.toExponentialWithPrecision(77.0, ~digits=2)
+fn f3 = Float.toFixedWithPrecision(300.0, ~digits=1)
+fn f4 = Float.toPrecisionWithPrecision(100.0, ~digits=2)
+fn f5 = Float.toStringWithRadix(6.0, ~radix=2)
+
+fn b1 = Bool.fromStringExn("true")
+
+fn buf = ArrayBuffer.make(8)
+fn ab1 = buf->ArrayBuffer.sliceToEnd(~start=2)
+
+fn re1 = RegExp.fromStringWithFlags("\\w+", ~flags="g")
+

@@ -1,7 +1,32 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module EscapedNames;
 
-// TODO: Complete semantic implementation
+@genType
+struct variant { | @as("Illegal\"Name") IllegalName
+
+@genType
+struct \"UppercaseVariant" = | @as("Illegal\"Name") IllegalName
+
+@genType
+struct polymorphicVariant { [#"Illegal\"Name"]
+
+@genType
+struct object_ { {"normalField": int, "escape\"me": int}
+
+@genType
+struct record { {
+  normalField: variant,
+  @as("Renamed'Field") renamedField: int,
+  \"Illegal-field name": int,
+  \"UPPERCASE": int,
+}
+@genType
+fn myRecord = {
+  normalField: IllegalName,
+  renamedField: 42,
+  \"Illegal-field name": 7,
+  \"UPPERCASE": 100,
+}
+

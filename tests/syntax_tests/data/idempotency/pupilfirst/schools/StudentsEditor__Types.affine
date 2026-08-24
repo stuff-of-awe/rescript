@@ -1,7 +1,14 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module StudentsEditor__Types;
 
-// TODO: Complete semantic implementation
+module Team = StudentsEditor__Team
+module Student = StudentsEditor__Student
+module Coach = StudentsEditor__Coach
+module StudentInfo = StudentsEditor__StudentInfo
+module Level = StudentsEditor__Level
+module Page = StudentsEditor__Page
+module Filter = StudentsEditor__Filter
+module SelectedStudent = StudentsEditor__SelectedStudent
+

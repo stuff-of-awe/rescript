@@ -1,7 +1,58 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module v4;
 
-// TODO: Complete semantic implementation
+// Component with struct constraint
+@react.component
+fn make = (~x: string, ~y: string) => React.string(x ++ y)
+
+module AnotherName = {
+  // Component with another name than "make"
+  @react.component
+  fn anotherName = (~x) => React.string(x)
+}
+
+module Uncurried = {
+  @react.component
+  fn make = (~x) => React.string(x)
+}
+
+module struct TUncurried { {
+  @react.component
+  fn make: (~x: string) => React.element
+}
+
+module E = {
+  @react.component
+  external make: (~x: string) => React.element = "default"
+}
+
+module EUncurried = {
+  @react.component
+  external make: (~x: string) => React.element = "default"
+}
+
+module Rec = {
+  @react.component
+  fn rec make = () => {
+   make({}:props)
+  }
+}
+
+module Rec1 = {
+  @react.component
+  fn rec make = () => {
+    React.null
+  }
+}
+
+module Rec2 = {
+  @react.component
+  fn rec make = () => {
+    mm(({}: props))
+  }
+  and mm = (x) => make(x)
+}
+
+

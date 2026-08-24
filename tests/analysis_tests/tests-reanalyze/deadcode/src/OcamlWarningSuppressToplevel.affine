@@ -1,7 +1,16 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module OcamlWarningSuppressToplevel;
 
-// TODO: Complete semantic implementation
+@@ocaml.warning("-32")
+
+fn suppressed1 = 1
+fn suppressed2 = 2
+
+module M = {
+  fn suppressed3 = 3
+  fn suppressed4 = 4
+}
+
+

@@ -1,7 +1,29 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module tailcall_inline_test;
 
-// TODO: Complete semantic implementation
+fn f = () => {
+  fn rec f = (acc, n) =>
+    if n > 0 {
+      f(acc + n, n - 1)
+    } else {
+      acc
+    }
+  fn len = 10
+  fn v = Belt.Array.make(len, 0)
+  for i in 0 to len - 1 {
+    v[i] = f(0, i)
+  }
+  v
+}
+
+open Mocha
+open Test_utils
+
+describe(__MODULE__, () => {
+  test("acc", () => {
+    eq(__LOC__, [0, 1, 3, 6, 10, 15, 21, 28, 36, 45], f())
+  })
+})
+

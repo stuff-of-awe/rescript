@@ -1,7 +1,14 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module typeDefinition;
 
-// TODO: Complete semantic implementation
+struct t { string
+struct t { string and s = int
+struct t { string and s = int and u = float
+
+struct rec t = node<t>
+struct rec t = string and s = int
+struct rec t = string and s = int and u = float
+
+

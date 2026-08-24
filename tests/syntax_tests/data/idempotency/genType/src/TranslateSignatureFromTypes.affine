@@ -1,7 +1,150 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module TranslateSignatureFromTypes;
 
-// TODO: Complete semantic implementation
+open GenTypeCommon
+
+/* Like translateTypeDeclaration but from Types not Typedtree */
+fn translateTypeDeclarationFromTypes = (
+  ~config,
+  ~outputFileRelative,
+  ~resolver,
+  ~structEnv,
+  ~id,
+  {struct_params, struct_kind, struct_attributes, struct_manifest}: Types.struct_declaration,
+): list<CodeItem.structDeclaration> => {
+  structEnv->TypeEnv.newType(~name=id->Ident.name)
+  fn structName = Ident.name(id)
+  fn structVars = struct_params->TypeVars.extractFromTypeExpr
+  if Debug.translation.contents {
+    Log_.item("Translate Types.struct_declaration %s\n", structName)
+  }
+
+  fn declarationKind = switch struct_kind {
+  | Type_record(labelDeclarations, _) =>
+    TranslateTypeDeclarations.RecordDeclarationFromTypes(labelDeclarations)
+
+  | Type_variant(constructorDeclarations)
+    if !TranslateTypeDeclarations.hasSomeGADTLeaf(constructorDeclarations) =>
+    VariantDeclarationFromTypes(constructorDeclarations)
+
+  | Type_abstract => GeneralDeclarationFromTypes(struct_manifest)
+
+  | _ => NoDeclaration
+  }
+
+  declarationKind->TranslateTypeDeclarations.traslateDeclarationKind(
+    ~config,
+    ~outputFileRelative,
+    ~resolver,
+    ~structAttributes=struct_attributes,
+    ~structEnv,
+    ~structName,
+    ~structVars,
+  )
+}
+
+/* Like translateModuleDeclaration but from Types not Typedtree */
+fn rec translateModuleDeclarationFromTypes = (
+  ~config,
+  ~outputFileRelative,
+  ~resolver,
+  ~structEnv,
+  ~id,
+  moduleDeclaration: Types.module_declaration,
+): Translation.t =>
+  switch moduleDeclaration.md_struct {
+  | Mty_signature(signature) =>
+    fn name = id->Ident.name
+    signature
+    ->translateSignatureFromTypes(
+      ~config,
+      ~outputFileRelative,
+      ~resolver,
+      ~structEnv=structEnv->TypeEnv.newModule(~name),
+    )
+    ->Translation.combine
+
+  | Mty_ident(_) =>
+    logNotImplemented("Mty_ident " ++ __LOC__)
+    Translation.empty
+  | Mty_functor(_) =>
+    logNotImplemented("Mty_functor " ++ __LOC__)
+    Translation.empty
+  | Mty_alias(_) =>
+    logNotImplemented("Mty_alias " ++ __LOC__)
+    Translation.empty
+  }
+/* Like translateSignatureItem but from Types not Typedtree */
+and translateSignatureItemFromTypes = (
+  ~config,
+  ~outputFileRelative,
+  ~resolver,
+  ~moduleItemGen,
+  ~structEnv,
+  signatureItem: Types.signature_item,
+): Translation.t =>
+  switch signatureItem {
+  | Types.Sig_struct(id, structDeclaration, _) => {
+      importTypes: list{},
+      codeItems: list{},
+      structDeclarations: structDeclaration->translateTypeDeclarationFromTypes(
+        ~config,
+        ~outputFileRelative,
+        ~resolver,
+        ~structEnv,
+        ~id,
+      ),
+    }
+
+  | Types.Sig_module(id, moduleDeclaration, _) =>
+    fn moduleItem = moduleItemGen->Runtime.newModuleItem(~name=id->Ident.name)
+    structEnv->TypeEnv.updateModuleItem(~moduleItem)
+    moduleDeclaration->translateModuleDeclarationFromTypes(
+      ~config,
+      ~outputFileRelative,
+      ~resolver,
+      ~structEnv,
+      ~id,
+    )
+
+  | Types.Sig_value(_) =>
+    logNotImplemented("Sig_value " ++ __LOC__)
+    Translation.empty
+  | Types.Sig_structxt(_) =>
+    logNotImplemented("Sig_structxt " ++ __LOC__)
+    Translation.empty
+  | Types.Sig_modstruct(_) =>
+    logNotImplemented("Sig_modstruct " ++ __LOC__)
+    Translation.empty
+  | Types.Sig_class(_) =>
+    logNotImplemented("Sig_class " ++ __LOC__)
+    Translation.empty
+  | Types.Sig_class_struct(_) =>
+    logNotImplemented("Sig_class_struct " ++ __LOC__)
+    Translation.empty
+  }
+/* Like translateSignature but from Types not Typedtree */
+and translateSignatureFromTypes = (
+  ~config,
+  ~outputFileRelative,
+  ~resolver,
+  ~structEnv,
+  signature: list<Types.signature_item>,
+): list<Translation.t> => {
+  if Debug.translation.contents {
+    Log_.item("Translate Types.signature\n")
+  }
+  fn moduleItemGen = Runtime.moduleItemGen()
+  signature->List.map(
+    translateSignatureItemFromTypes(
+      ~config,
+      ~outputFileRelative,
+      ~resolver,
+      ~moduleItemGen,
+      ~structEnv,
+    ),
+  )
+}
+

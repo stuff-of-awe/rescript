@@ -1,7 +1,30 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module ifLet;
 
-// TODO: Complete semantic implementation
+/*
+if /* c0 */ fn /* c1 */ Some(/* c2 */ x /* c3 */) /* c4 */ = /* c5 */ makeOpt() /* c6 */ {
+  /* c7 */ foo() /* c8 */
+} else {
+  /* c9 */ bar() /* c10 */
+}
+
+fn getZ2 = nested =>
+  if fn /* c-4 */ Some(point) /* c-3 */ =  /* c-2 */ nested.origin  /* c-1 */ {
+    if fn /* c0 */ Some( /* c1 */ z /* c2 */ ) =/* c3 */ point.z /* c4 */ {
+      fn pi /* inside */ = 3.13 *. point.z // trailing1
+      fn e /* inside1 */= 42.3 // trailing2
+      pi *. e // trailing3
+    } else {
+      fn pi /* inside2 */= 3.13 // trailing4
+      fn e /* inside3 */= 42.3 // trailing5
+      pi *. e // trailing6
+    }
+  } else {
+    fn pi /* inside4 */ = 3.13 // trailing7
+    fn e /* inside5 */ = 42.3 // trailing8
+    pi *. e // trailing9
+  }
+  */
+

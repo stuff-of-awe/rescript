@@ -1,7 +1,17 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module DatePicker;
 
-// TODO: Complete semantic implementation
+@module("react-datepicker") @react.component
+external make: (
+  ~selected: Js.Date.t,
+  ~onChange: Js.Date.t => unit,
+  ~customInput: React.element,
+  ~selectsStart: bool=?,
+  ~selectsEnd: bool=?,
+  ~startDate: Js.Date.t=?,
+  ~endDate: Js.Date.t=?,
+  ~minDate: Js.Date.t=?,
+) => React.element = "default"
+

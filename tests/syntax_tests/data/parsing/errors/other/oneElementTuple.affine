@@ -1,7 +1,14 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module oneElementTuple;
 
-// TODO: Complete semantic implementation
+fn faultyTuple = (a, )
+
+switch faultyTuple {
+| (a, ) => ()
+| _ => ()
+}
+
+struct faultyTuple { (string, )
+

@@ -1,7 +1,18 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module demo;
 
-// TODO: Complete semantic implementation
+exception Stack_overflow
+exception Sys_error(string)
+fn _ = (Js.Int.toString, Js.Float.isNaN)
+
+/* make sure exception runtime is there */
+fn f = x =>
+  switch x {
+  | Not_found => 0
+  | Invalid_argument(_)
+  | Stack_overflow => 1
+  | Sys_error(_) => 2
+  }
+

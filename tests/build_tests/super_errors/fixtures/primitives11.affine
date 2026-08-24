@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module primitives11;
 
-// TODO: Complete semantic implementation
+struct aa { option<string>
+struct bb { option<int>
+struct a { option<aa>
+struct b { option<bb>
+fn a: a = (Some(Some(5)): b)
+

@@ -1,7 +1,80 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module NamedArgs;
 
-// TODO: Complete semantic implementation
+open GenTypeCommon
+
+struct groupedArg {
+  | Group(fields)
+  | Arg(struct_)
+
+@ocaml.doc("
+ * For convenient processing turns consecutive named arguments into a
+ * `NamedArgs` group, and individual non-named arguments into `Arg`s.
+ ")
+fn rec groupReversed = (~revCurGroup, ~revResult, labeledTypes) =>
+  switch (revCurGroup, labeledTypes) {
+  | (list{}, list{(Nolabel, struct_), ...tl}) =>
+    groupReversed(~revCurGroup=list{}, ~revResult=list{Arg(struct_), ...revResult}, tl)
+  /* Add it to the current group, not result. */
+  | (_, list{(OptLabel(name), struct_), ...tl}) =>
+    groupReversed(
+      ~revCurGroup=list{
+        {
+          mutable_: Immutable,
+          nameJS: name,
+          nameRE: name,
+          optional: Optional,
+          struct_: struct_,
+        },
+        ...revCurGroup,
+      },
+      ~revResult,
+      tl,
+    )
+  | (_, list{(Label(name), struct_), ...tl}) =>
+    groupReversed(
+      ~revCurGroup=list{
+        {
+          mutable_: Immutable,
+          nameJS: name,
+          nameRE: name,
+          optional: Mandatory,
+          struct_: struct_,
+        },
+        ...revCurGroup,
+      },
+      ~revResult,
+      tl,
+    )
+  | (list{}, list{}) => revResult
+  | (list{_grpHd, ..._grpTl}, list{} as _tl)
+  /* Just form the group, and recurse ignoring the (None, t) in that case.
+   * it will be handled in recursion. */
+  | (list{_grpHd, ..._grpTl}, list{(Nolabel, _), ..._tl}) =>
+    groupReversed(
+      ~revCurGroup=list{},
+      ~revResult=list{Group(revCurGroup), ...revResult},
+      labeledTypes,
+    )
+  }
+
+@ocaml.doc("
+ * Special reverse that not only reverses the entire list but also the order of
+ * items in the NamedArgs grouping.
+ ")
+fn rec reverse = (~soFar=list{}, lst) =>
+  switch lst {
+  | list{} => soFar
+  | list{Arg(struct_)}
+    if struct_ == unitT && soFar == list{} => // treat a single argument of struct unit as no argument
+    list{}
+  | list{Arg(struct_), ...tl} => reverse(~soFar=list{{aName: "", aType: struct_}, ...soFar}, tl)
+  | list{Group(fields), ...tl} =>
+    reverse(~soFar=list{{aName: "", aType: GroupOfLabeledArgs(List.rev(fields))}, ...soFar}, tl)
+  }
+
+fn group = labeledTypes =>
+  labeledTypes->groupReversed(~revCurGroup=list{}, ~revResult=list{})->reverse
+

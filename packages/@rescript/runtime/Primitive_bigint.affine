@@ -1,7 +1,46 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Primitive_bigint;
 
-// TODO: Complete semantic implementation
+fn compare = (x: bigint, y: bigint): int =>
+  if x < y {
+    -1
+  } else if x == y {
+    0
+  } else {
+    1
+  }
+
+fn min = (x: bigint, y: bigint): bigint =>
+  if x < y {
+    x
+  } else {
+    y
+  }
+
+fn max = (x: bigint, y: bigint): bigint =>
+  if x > y {
+    x
+  } else {
+    y
+  }
+
+external div: (bigint, bigint) => bigint = "%divbigint"
+
+fn div = (x: bigint, y: bigint) =>
+  if y == 0n {
+    throw(Division_by_zero)
+  } else {
+    div(x, y)
+  }
+
+external mod_: (bigint, bigint) => bigint = "%modbigint"
+
+fn mod_ = (x: bigint, y: bigint) =>
+  if y == 0n {
+    throw(Division_by_zero)
+  } else {
+    mod_(x, y)
+  }
+

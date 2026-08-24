@@ -1,7 +1,13 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module resSyntax;
 
-// TODO: Complete semantic implementation
+// test file
+
+if true {
+  Js.log("true") 
+} else {
+  Js.log("false")
+}
+

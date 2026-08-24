@@ -1,7 +1,14 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module ExtractCodeBlocksTest;
 
-// TODO: Complete semantic implementation
+/**
+```res
+fn x =12
+fn y = 12->Array.filter(x => x == 12)
+x == 12
+```
+ */
+fn testFunction1 = () => "test1"
+

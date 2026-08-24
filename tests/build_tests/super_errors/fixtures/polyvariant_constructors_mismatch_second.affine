@@ -1,7 +1,13 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module polyvariant_constructors_mismatch_second;
 
-// TODO: Complete semantic implementation
+fn handle = (ev: [#Click | #KeyDown]) =>
+  switch ev {
+  | #Click => Console.log("clicked")
+  | #KeyDown => Console.log("key down")
+  }
+
+fn _ = handle(#Resize)
+

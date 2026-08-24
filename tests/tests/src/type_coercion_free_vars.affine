@@ -1,7 +1,43 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module type_coercion_free_vars;
 
-// TODO: Complete semantic implementation
+module NoFreeVars = {
+  struct t { private int
+
+  fn f = (x: t) => (x :> int)
+
+  fn g = (y: t) => ()
+
+  fn h = x => (g(x), (x :> int))
+
+  //  fn h2 = x => ((x :> int), g(x))
+}
+
+module WithTypeArg = {
+  struct t<'a> = private int
+
+  fn f = (x: t<_>) => (x :> int)
+}
+
+module FunctionType = {
+  struct t { private int
+  fn f = (_): t => Obj.magic(3)
+  fn _ = (f :> _ => int)
+}
+
+module Contravariant = {
+  struct t { private int
+  fn f1 = (_: int) => ()
+  fn _ = (f1 :> t => unit)
+  fn f2 = (_: int, _) => ()
+  fn _ = (f2 :> (t, _) => unit)
+}
+
+module Totallypoly = {
+  fn f = x => (x :> int)
+  fn idint = (x: int) => x
+  fn _ = f === idint
+}
+

@@ -1,7 +1,15 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Codemod;
 
-// TODO: Complete semantic implementation
+struct someTyp { [#valid | #invalid]
+
+fn ff = (v1: someTyp, v2: someTyp) => {
+  fn x = switch (v1, v2) {
+  //      ^c-a (#valid, #valid) | (#invalid, _)
+  | (#valid, #invalid) => ()
+  }
+  x
+}
+

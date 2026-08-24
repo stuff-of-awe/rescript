@@ -1,7 +1,46 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module newtype;
 
-// TODO: Complete semantic implementation
+@@jsxConfig({version: 4})
+
+module V4A = {
+  @react.component
+  fn make = (struct a, ~a: a, ~b: array<option<[#Foo(a)]>>, ~c: 'a, _) => <div />
+}
+
+module V4A1 = {
+  @react.component
+  fn make = (struct x y, ~a:x, ~b:array<y>, ~c:'a) => <div />
+}
+
+module struct T { {
+  struct t
+}
+
+module V4A2 = {
+  @react.component
+  fn make = (struct a, ~foo: module(T with struct t { a)) => {
+    module T = unpack(foo)
+    <div />
+  }
+}
+
+module V4A3 = {
+  @react.component
+  fn make = (struct a, ~foo) => {
+    module T = unpack(foo: T with struct t { a)
+    foo
+  }
+}
+
+@react.component
+fn make =(~x : ('a,'b), ~q:'a ) => [fst(x), q]
+
+@@uncurried
+
+module Uncurried = {
+  @react.component
+  fn make = (struct a, ~foo=?) => React.null}
+

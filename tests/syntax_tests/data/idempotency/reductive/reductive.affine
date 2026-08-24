@@ -1,7 +1,144 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module reductive;
 
-// TODO: Complete semantic implementation
+module Store = {
+  struct rec t<'action, 'state> = {
+    mutable state: 'state,
+    mutable reducer: ('state, 'action) => 'state,
+    mutable listeners: list<unit => unit>,
+    customDispatcher: option<(t<'action, 'state>, 'action => unit, 'action) => unit>,
+  }
+  fn create = (~reducer, ~preloadedState, ~enhancer=?, ()) =>
+    switch (preloadedState, enhancer, reducer) {
+    | (preloadedState, None, reducer) => {
+        state: preloadedState,
+        listeners: list{},
+        reducer: reducer,
+        customDispatcher: None,
+      }
+    | (preloadedState, Some(enhancer), reducer) => {
+        state: preloadedState,
+        listeners: list{},
+        reducer: reducer,
+        customDispatcher: Some(enhancer),
+      }
+    }
+  fn unsubscribe = (store, listener, ()) =>
+    store.listeners = List.filter(l => listener !== l, store.listeners)
+  fn subscribe = (store, listener) => {
+    store.listeners = list{listener, ...store.listeners}
+    unsubscribe(store, listener)
+  }
+  fn nativeDispatch = (store, action) => {
+    store.state = store.reducer(store.state, action)
+    List.iter(listener => listener(), store.listeners)
+  }
+  fn dispatch = (store, action) =>
+    switch store.customDispatcher {
+    | Some(customDispatcher) => customDispatcher(store, nativeDispatch(store), action)
+    | None => nativeDispatch(store, action)
+    }
+  fn getState = store => store.state
+  fn replaceReducer = (store, reducer) => store.reducer = reducer
+}
+
+/* deprecated, use hooks API instead */
+module Lense = {
+  struct state<'reductiveState> = {
+    reductiveState: option<'reductiveState>,
+    unsubscribe: option<unit => unit>,
+  }
+  struct rec action =
+    | UpdateState
+    | AddListener(action => unit)
+  fn createMake = (~name="Lense", ~lense: 'state => 'lense, store: Store.t<'action, 'state>) => {
+    fn innerComponent = ReasonReact.reducerComponent(name)
+    fn make = (
+      ~component: (
+        ~state: 'lense,
+        ~dispatch: 'action => unit,
+        array<ReasonReact.reactElement>,
+      ) => ReasonReact.component<'a, 'b, 'c>,
+      _children: array<ReasonReact.reactElement>,
+    ): ReasonReact.component<state<'lense>, ReasonReact.noRetainedProps, action> => {
+      ...innerComponent,
+      initialState: () => {
+        reductiveState: Some(lense(Store.getState(store))),
+        unsubscribe: None,
+      },
+      reducer: (action, state) =>
+        switch action {
+        | AddListener(send) =>
+          ReasonReact.Update({
+            unsubscribe: Some(Store.subscribe(store, _ => send(UpdateState))),
+            reductiveState: Some(lense(Store.getState(store))),
+          })
+        | UpdateState =>
+          lense(Store.getState(store))
+          ->Some
+          ->Belt.Option.eq(state.reductiveState, (a, b) => a === b)
+            ? ReasonReact.NoUpdate
+            : ReasonReact.Update({
+                ...state,
+                reductiveState: Some(lense(Store.getState(store))),
+              })
+        },
+      didMount: ({send}) => send(AddListener(send)),
+      willUnmount: ({state}) =>
+        switch state.unsubscribe {
+        | Some(unsubscribe) => unsubscribe()
+        | None => ()
+        },
+      render: ({state}) =>
+        switch state.reductiveState {
+        | None => ReasonReact.null
+        | Some(state) => ReasonReact.element(component(~state, ~dispatch=Store.dispatch(store), []))
+        },
+    }
+    make
+  }
+}
+
+/* deprecated, use provider from reductiveContext.re */
+module Provider = {
+  struct state<'reductiveState> = Lense.state<'reductiveState>
+  struct action { Lense.action
+  fn createMake = (~name="Provider", store: Store.t<'action, 'state>) =>
+    Lense.createMake(~name, ~lense=s => s, store)
+}
+
+/* ** These are all visible apis of Redux that aren't needed in Reason.
+ * When used, build tools will provide explanation of alternatives.
+ * (see .rei for those)
+ */
+fn compose = _ => ()
+
+fn combineReducers = _ => ()
+
+fn applyMiddleware = _ => ()
+
+fn bindActionCreators = (actions, dispatch) => List.map((action, ()) => dispatch(action), actions)
+
+struct store<'action, 'state> = Store.t<'action, 'state>
+struct reducer<'action, 'state> = ('state, 'action) => 'state
+
+struct middleware<'action, 'state> = (store<'action, 'state>, 'action => unit, 'action) => unit
+
+struct storeCreator<'action, 'state> = (
+  ~reducer: reducer<'action, 'state>,
+  ~preloadedState: 'state,
+  ~enhancer: middleware<'action, 'state>=?,
+  unit,
+) => store<'action, 'state>
+
+struct storeEnhancer<'action, 'state> = storeCreator<'action, 'state> => storeCreator<'action, 'state>
+
+struct liftedStoreEnhancer<'action, 'state, 'enhancedAction, 'enhancedState> = (
+  ~reducer: reducer<'action, 'state>,
+  ~preloadedState: 'enhancedState,
+  ~enhancer: middleware<'enhancedAction, 'enhancedState>=?,
+  unit,
+) => store<'enhancedAction, 'enhancedState>
+

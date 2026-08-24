@@ -1,7 +1,155 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module coercion_module_alias_test;
 
-// TODO: Complete semantic implementation
+open Belt
+
+fn l = Console.log
+module C = Char
+
+module C': module struct of Char = C
+l(C'.chr(66))
+
+module C''': module struct of C = C' /* fails */
+
+module C'': module struct of Char = C
+l(C''.chr(66))
+
+module C3 = {
+  include Char
+}
+l(C3.chr(66))
+
+fn f = x => {
+  module M = {
+    module L = List
+  }
+  M.L.length(x)
+}
+fn g = x => {
+  module L = List
+  L.length(L.map(x, succ))
+}
+
+module F = (X: {}) => Char
+module C4 = F()
+l(C4.chr(66))
+
+module G = (X: {}) => X /* does not alias X */
+module M = G()
+
+module M' = {
+  module N = {
+    fn x = 1
+  }
+  module N' = N
+}
+l(M'.N'.x)
+
+module M'': {
+  module N': {
+    fn x: int
+  }
+} = (M')
+l(M''.N'.x)
+module M2 = {
+  include M'
+}
+module M3: {
+  module N': {
+    fn x: int
+  }
+} = {
+  include M'
+}
+l(M3.N'.x)
+module M3': {
+  module N': {
+    fn x: int
+  }
+} = (M2)
+l(M3'.N'.x)
+
+module M4: {
+  module N': {
+    fn x: int
+  }
+} = {
+  module N = {
+    fn x = 1
+  }
+  module N' = N
+}
+l(M4.N'.x)
+
+module F0 = (X: {}) => {
+  module N = {
+    fn x = 1
+  }
+  module N' = N
+}
+module G0: (X: {}) =>
+{
+  module N': {
+    fn x: int
+  }
+} = F0
+module M5 = G0()
+l(M5.N'.x)
+
+module M6 = {
+  module D = {
+    fn y = 3
+  }
+  module N = {
+    fn x = 1
+  }
+  module N' = N
+}
+
+module M1: {
+  module N: {
+    fn x: int
+  }
+  module N' = N
+} = M6
+l(M1.N'.x)
+module M7: {
+  module N': {
+    fn x: int
+  }
+} = (M6: {
+  module N: {
+    fn x: int
+  }
+  module N' = N
+})
+l(M7.N'.x)
+
+open M6
+l(N'.x)
+
+module M8 = {
+  module C = Char
+  module C' = C
+}
+module M9: {
+  module C: {
+    fn chr: int => char
+  }
+  module C' = C
+} = M8
+l(M9.C'.chr(66))
+module M10: {
+  module C': {
+    fn chr: int => char
+  }
+} = (M8: {
+  module C: {
+    fn chr: int => char
+  }
+  module C' = C
+})
+l(M10.C'.chr(66))
+

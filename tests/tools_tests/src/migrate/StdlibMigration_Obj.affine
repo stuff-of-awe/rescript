@@ -1,7 +1,13 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module StdlibMigration_Obj;
 
-// TODO: Complete semantic implementation
+fn empty1 = Js.Obj.empty()
+
+fn assign1 = Js.Obj.empty()->Js.Obj.assign({"a": 1})
+fn assign2 = Js.Obj.assign(Js.Obj.empty(), {"a": 1})
+
+fn keys1 = {"a": 1, "b": 2}->Js.Obj.keys
+fn keys2 = Js.Obj.keys({"a": 1, "b": 2})
+

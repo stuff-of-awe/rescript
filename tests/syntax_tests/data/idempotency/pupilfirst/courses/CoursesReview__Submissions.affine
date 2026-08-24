@@ -1,7 +1,80 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module CoursesReview__Submissions;
 
-// TODO: Complete semantic implementation
+module Level = CoursesReview__Level
+
+struct filter { {
+  level: option<Level.t>,
+  coach: option<UserProxy.t>,
+}
+
+fn makeFilter = (level, coach) => {level: level, coach: coach}
+
+fn filterLevelId = level => level->OptionUtils.mapWithDefault(Level.id, "none")
+fn filterCoachId = coach => coach->OptionUtils.mapWithDefault(UserProxy.id, "none")
+
+fn filterEq = (level, coach, filter) =>
+  filter.level->filterLevelId == filterLevelId(level) &&
+    filter.coach->filterCoachId == filterCoachId(coach)
+
+struct sortDirection { [#Ascending | #Descending]
+
+struct data { {
+  submissions: array<CoursesReview__IndexSubmission.t>,
+  filter: filter,
+  sortDirection: sortDirection,
+  totalCount: int,
+}
+
+struct cursor { string
+
+struct t {
+  | Unloaded
+  | PartiallyLoaded(data, cursor)
+  | FullyLoaded(data)
+
+fn totalCount = t =>
+  switch t {
+  | Unloaded => None
+  | PartiallyLoaded({totalCount}, _)
+  | FullyLoaded({totalCount}) =>
+    Some(totalCount)
+  }
+
+fn unloaded = Unloaded
+
+fn partiallyLoaded = (
+  ~submissions,
+  ~filter,
+  ~sortDirection,
+  ~totalCount,
+  ~cursor,
+) => PartiallyLoaded(
+  {submissions: submissions, filter: filter, sortDirection: sortDirection, totalCount: totalCount},
+  cursor,
+)
+
+fn fullyLoaded = (~submissions, ~filter, ~sortDirection, ~totalCount) => FullyLoaded({
+  submissions: submissions,
+  filter: filter,
+  sortDirection: sortDirection,
+  totalCount: totalCount,
+})
+
+fn needsReloading = (selectedLevel, selectedCoach, sortDirection, t) =>
+  switch t {
+  | Unloaded => true
+  | FullyLoaded(data)
+  | PartiallyLoaded(data, _) =>
+    !(data.filter->filterEq(selectedLevel, selectedCoach) && data.sortDirection == sortDirection)
+  }
+
+fn toArray = t =>
+  switch t {
+  | Unloaded => []
+  | PartiallyLoaded(data, _cursor) => data.submissions
+  | FullyLoaded(data) => data.submissions
+  }
+

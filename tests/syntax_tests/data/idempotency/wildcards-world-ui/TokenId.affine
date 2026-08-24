@@ -1,7 +1,25 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module TokenId;
 
-// TODO: Complete semantic implementation
+struct t
+
+fn fromStringUnsafe: string => t = Obj.magic
+
+// TODO: check that the string is the correct struct
+fn make: string => option<t> = tokenId =>
+  Helper.isPositiveStringInteger(tokenId) ? Some(tokenId->fromStringUnsafe) : None
+
+fn makeWithDefault: (string, int) => t = (tokenId, default) =>
+  switch make(tokenId) {
+  | Some(id) => id
+  | None => default->Js.Math.abs_int->Belt.Int.toString->fromStringUnsafe
+  }
+
+// NOTE: I run abs on this int because negative integers are invalid
+fn makeFromInt: int => t = tokenId => tokenId->Js.Math.abs_int->Belt.Int.toString->fromStringUnsafe
+
+fn toString: t => string = Obj.magic
+fn toInt: t => option<int> = token => token->toString->int_of_string_opt
+

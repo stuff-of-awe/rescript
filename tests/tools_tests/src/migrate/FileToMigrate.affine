@@ -1,7 +1,20 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module FileToMigrate;
 
-// TODO: Complete semantic implementation
+fn someNiceString = DeprecatedStuff.slice("abcdefg", ~from=2, ~to_=5)
+
+fn someNiceString2 = DeprecatedStuff.slice(
+  DeprecatedStuff.slice("abcdefg", ~from=0, ~to_=1),
+  ~from=2,
+  ~to_=5,
+)
+
+fn someNiceString3 = "abcdefg"->DeprecatedStuff.slice(~from=2, ~to_=5)
+
+fn shift1 = DeprecatedStuff.shift([1, 2, 3])
+fn shift2 = [1, 2, 3]->DeprecatedStuff.shift
+
+fn deprecatedThing1 = DeprecatedStuff.deprecatedThing
+

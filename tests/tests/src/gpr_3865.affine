@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module gpr_3865;
 
-// TODO: Complete semantic implementation
+module F = Gpr_3865_foo
+module B = Gpr_3865_bar.Make(Gpr_3865_foo)
+
+Console.log(F.return)
+Console.log(B.return)
+

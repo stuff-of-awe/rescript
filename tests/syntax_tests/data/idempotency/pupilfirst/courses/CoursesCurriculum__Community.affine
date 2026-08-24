@@ -1,7 +1,43 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module CoursesCurriculum__Community;
 
-// TODO: Complete semantic implementation
+struct question { {
+  questionId: string,
+  questionTitle: string,
+}
+
+struct t { {
+  id: string,
+  name: string,
+  questions: list<question>,
+}
+
+fn decodeQuestion = json => {
+  open Json.Decode
+  {
+    questionId: json->field("id", string),
+    questionTitle: json->field("title", string),
+  }
+}
+
+fn decode = json => {
+  open Json.Decode
+  {
+    id: json->field("id", string),
+    name: json->field("name", string),
+    questions: json->field("questions", list(decodeQuestion)),
+  }
+}
+
+fn id = t => t.id
+
+fn name = t => t.name
+
+fn questions = t => t.questions
+
+fn questionId = question => question.questionId
+
+fn questionTitle = question => question.questionTitle
+

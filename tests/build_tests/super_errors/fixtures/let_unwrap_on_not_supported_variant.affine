@@ -1,7 +1,21 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module let_unwrap_on_not_supported_variant;
 
-// TODO: Complete semantic implementation
+@@config({flags: ["-enable-experimental", "LetUnwrap"]})
+
+fn x = switch 1 {
+| 1 => Ok(1)
+| _ => Error(#Invalid)
+}
+
+struct ff { Failed(int) | GoOn
+
+fn xx = Failed(1)
+
+fn ff = {
+  let? Failed(x) = xx
+  Ok(x)
+}
+

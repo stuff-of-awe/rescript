@@ -1,7 +1,14 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module var;
 
-// TODO: Complete semantic implementation
+struct t { 'a
+
+fn t: 'a = x
+fn t: 'a. t = x
+fn t: 'a 'b. t = x
+fn t: 'a 'b 'c. t = x
+
+struct x<'A> = 'A
+

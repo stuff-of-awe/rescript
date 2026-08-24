@@ -1,7 +1,13 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module exoticIdent;
 
-// TODO: Complete semantic implementation
+fn \"struct" = x
+
+fn {\"struct", \"module"} = x
+fn {\"struct": \"let", \"module": \"DangerousPattern"} = x
+fn {Foo.\"struct": \"let", \"module": \"DangerousPattern"} = x
+
+fn \"1" = x
+

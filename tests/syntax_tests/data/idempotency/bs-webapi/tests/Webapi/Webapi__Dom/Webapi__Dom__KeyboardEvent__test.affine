@@ -1,7 +1,43 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Webapi__Dom__KeyboardEvent__test;
 
-// TODO: Complete semantic implementation
+open Webapi.Dom
+open! KeyboardEvent
+
+fn event = make("my-event")
+
+/* Event */
+fn _ = bubbles(event)
+fn _ = cancelable(event)
+fn _ = composed(event)
+fn _ = currentTarget(event)
+fn _ = defaultPrevented(event)
+fn _ = eventPhase(event)
+fn _ = target(event)
+fn _ = timeStamp(event)
+fn _ = struct_(event)
+fn _ = isTrusted(event)
+
+preventDefault(event)
+stopImmediatePropagation(event)
+stopPropagation(event)
+
+/* UIEvent */
+fn _ = detail(event)
+fn _ = view(event)
+
+/* KeyboardEvent */
+fn _ = altKey(event)
+fn _ = code(event)
+fn _ = ctrlKey(event)
+fn _ = isComposing(event)
+fn _ = key(event)
+fn _ = locale(event)
+fn _ = location(event)
+fn _ = metaKey(event)
+fn _ = repeat(event)
+fn _ = shiftKey(event)
+fn _ = getModifierState(Alt, event)
+

@@ -1,7 +1,378 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Item;
 
-// TODO: Complete semantic implementation
+struct recipeMaterial { (string, int)
+struct recipe { array<recipeMaterial>
+
+struct variations {
+  | Single
+  | OneDimension(int)
+  | TwoDimensions(int, int)
+
+struct image {
+  | Base(string)
+  | Array(array<string>)
+struct struct_ {
+  | Item(option<int>)
+  | Recipe(int)
+struct t { {
+  id: int,
+  struct_: struct_,
+  name: string,
+  image: image,
+  variations: variations,
+  sellPrice: option<int>,
+  buyPrice: option<int>,
+  recipe: option<recipe>,
+  orderable: bool,
+  source: option<string>,
+  bodyCustomizable: bool,
+  patternCustomizable: bool,
+  customizeCost: option<int>,
+  category: string,
+  version: option<string>,
+  tags: array<string>,
+}
+
+fn categories = [
+  "housewares",
+  "miscellaneous",
+  "wall-mounted",
+  "wallpapers",
+  "floors",
+  "rugs",
+  "tops",
+  "bottoms",
+  "dresses",
+  "headwear",
+  "accessories",
+  "socks",
+  "shoes",
+  "bags",
+  "umbrellas",
+  "wetsuits",
+  "fossils",
+  "photos",
+  "posters",
+  "fencing",
+  "tools",
+  "music",
+  "other",
+]
+fn validCategoryStrings = ["furniture", "clothing", "recipes"]->Belt.Array.concat(categories)
+
+fn furnitureCategories = ["housewares", "miscellaneous", "wall-mounted"]
+
+fn clothingCategories = [
+  "tops",
+  "bottoms",
+  "dresses",
+  "headwear",
+  "accessories",
+  "socks",
+  "shoes",
+  "bags",
+  "umbrellas",
+  "wetsuits",
+]
+
+@val @scope("window") external itemsJson: Js.Json.t = "items"
+@val @scope("window") external variantsJson: Js.Json.t = "variants"
+
+fn loadTranslation: (string, Js.Json.t => unit) => unit = %raw(`function(language, callback) {
+    import(/* webpackChunkName */ './translations/' + language + '.json').then(j => callback(j.default))
+  }`)
+
+exception UnexpectedType(string)
+
+fn spaceRegex = /\s/g
+
+exception Unexpected
+fn jsonToItems = (json: Js.Json.t) => {
+  open Json.Decode
+  fn flags = json->field("flags", int)
+  fn recipeInfo = json->optional(
+    field("recipe", json => {
+      fn jsonArray = Js.Json.decodeArray(json)->Belt.Option.getExn
+      (
+        -int(jsonArray[0]),
+        string(jsonArray[1]),
+        jsonArray
+        ->Js.Array.sliceFrom(2)
+        ->Js.Array.map(json => {
+          fn (quantity, itemName) = json->tuple2(int, string)
+          (itemName, quantity)
+        }),
+      )
+    }),
+  )
+  fn item = {
+    id: json->field("id", int),
+    struct_: Item(recipeInfo->Belt.Option.map(((recipeId, _, _)) => recipeId)),
+    name: json->field("name", string),
+    image: json->field(
+      "image",
+      oneOf(list{json => Base(string(json)), json => Array(array(string, json))}),
+    ),
+    variations: switch json->field("variants", array(int)) {
+    | [] => Single
+    | [a] => OneDimension(a)
+    | [a, b] => TwoDimensions(a, b)
+    | _ => throw(Unexpected)
+    },
+    sellPrice: json->optional(field("sell", int)),
+    buyPrice: json->optional(field("buy", int)),
+    recipe: recipeInfo->Belt.Option.map(((_, _, recipe)) => recipe),
+    orderable: land(flags, 2) !== 0,
+    source: json->optional(field("source", string)),
+    bodyCustomizable: land(flags, 4) != 0,
+    patternCustomizable: land(flags, 8) != 0,
+    customizeCost: json->optional(field("kitCost", int)),
+    category: json->field("category", string),
+    version: json->optional(field("v", string)),
+    tags: (json->optional(field("tags", array(string))))->Belt.Option.getWithDefault([]),
+  }
+  fn items = switch recipeInfo {
+  | Some((recipeId, recipeSource, _)) => [
+      item,
+      {
+        ...item,
+        id: recipeId,
+        struct_: Recipe(item.id),
+        name: item.name ++ " DIY",
+        sellPrice: None,
+        buyPrice: None,
+        source: Some(recipeSource),
+        customizeCost: None,
+        orderable: false,
+        bodyCustomizable: false,
+        patternCustomizable: false,
+      },
+    ]
+  | None => [item]
+  }
+  items->Js.Array.map((item: t) => {
+    fn extraTags = []
+    switch item.source {
+    | Some(source) =>
+      if source == "Jolly Redd's Treasure Trawler" {
+        extraTags->Js.Array.push("redd")->ignore
+      }
+    | None => ()
+    }
+    {...item, tags: item.tags->Js.Array.concat(extraTags)}
+  })
+}
+
+fn all = itemsJson->Json.Decode.array(jsonToItems)->Belt.Array.concatMany
+
+fn itemMap = {
+  fn itemMap = Js.Dict.empty()
+  all->Belt.Array.forEach(item => itemMap->Js.Dict.set(string_of_int(item.id), item))
+  itemMap
+}
+fn getItem = (~itemId) => itemMap->Js.Dict.unsafeGet(string_of_int(itemId))
+
+exception UnexpectedVersion(string)
+fn getImageUrl = (~item, ~variant) =>
+  Constants.cdnUrl ++
+  ("/items/" ++
+  (switch item.image {
+  | Base(base) =>
+    base ++
+    switch (item.category, item.variations) {
+    | (_, Single) => ""
+    | (_, OneDimension(_)) => string_of_int(variant)
+    | (_, TwoDimensions(_a, b)) =>
+      "_" ++ (string_of_int(variant / b) ++ ("_" ++ string_of_int(mod(variant, b))))
+    }
+  | Array(variantImages) => variantImages[variant]
+  } ++ ".png"))
+
+fn isRecipe = (~item: t) =>
+  switch item.struct_ {
+  | Item(_) => false
+  | Recipe(_) => true
+  }
+
+fn getRecipeIdForItem = (~item: t) =>
+  switch item.struct_ {
+  | Item(recipeId) => recipeId
+  | Recipe(_) => throw(Constants.Uhoh)
+  }
+
+fn getItemIdForRecipe = (~recipe: t) =>
+  switch recipe.struct_ {
+  | Recipe(itemId) => itemId
+  | Item(_) => throw(Constants.Uhoh)
+  }
+
+fn getNumVariations = (~item) =>
+  if isRecipe(~item) {
+    1
+  } else {
+    switch item.variations {
+    | Single => 1
+    | OneDimension(a) => a
+    | TwoDimensions(a, b) => a * b
+    }
+  }
+
+fn getCollapsedVariants = (~item: t) =>
+  switch (item.struct_, item.variations) {
+  | (Recipe(_), _)
+  | (_, Single) => [0]
+  | (_, OneDimension(a)) => Array.make(a, None)->Belt.Array.mapWithIndex((i, _) => i)
+  | (_, TwoDimensions(a, b)) =>
+    if item.bodyCustomizable {
+      [0]
+    } else {
+      Array.make(a, None)->Belt.Array.mapWithIndex((i, _) => i * b)
+    }
+  }
+
+fn getCanonicalVariant = (~item, ~variant) =>
+  switch item.variations {
+  | Single => 0
+  | OneDimension(_a) => variant
+  | TwoDimensions(_a, b) =>
+    if item.bodyCustomizable {
+      0
+    } else {
+      variant / b * b
+    }
+  }
+
+struct variantNames {
+  | NameOneDimension(array<string>)
+  | NameTwoDimensions((array<string>, array<string>))
+fn variantNames: dict<variantNames> = variantsJson->{
+  open Json.Decode
+  dict(
+    oneOf(list{
+      json => NameTwoDimensions(json->tuple2(array(string), array(string))),
+      json => NameOneDimension(json->array(string)),
+    }),
+  )
+}
+
+fn loadTranslation: (string, Js.Json.t => unit) => unit = %raw(`function(language, callback) {
+    import(/* webpackChunkName */ './translations/' + language + '.json').then(j => callback(j.default))
+  }`)
+struct translationItem { {
+  name: string,
+  variants: option<variantNames>,
+}
+struct translations { {
+  items: dict<translationItem>,
+  materials: dict<string>,
+}
+fn translations: ref<option<translations>> = ref(None)
+fn setTranslations = json => {
+  open Json.Decode
+  translations :=
+    Some({
+      items: json->field(
+        "items",
+        dict(json => {
+          fn row = Js.Json.decodeArray(json)->Belt.Option.getExn
+          {
+            name: string(row[0]),
+            variants: Belt.Option.map(Belt.Array.get(row, 1), json =>
+              json->oneOf(list{
+                json => NameTwoDimensions(json->tuple2(array(string), array(string))),
+                json => NameOneDimension(json->array(string)),
+              })
+            ),
+          }
+        }),
+      ),
+      materials: json->field("materials", dict(string)),
+    })
+}
+fn clearTranslations = () => translations := None
+
+fn getName = (item: t) =>
+  switch item.struct_ {
+  | Recipe(itemId) =>
+    open Belt
+    translations.contents
+    ->Option.flatMap(translations => Js.Dict.get(translations.items, string_of_int(itemId)))
+    ->Option.map(translation => translation.name ++ " DIY")
+    ->Option.getWithDefault(item.name)
+  | Item(_) =>
+    open Belt
+    translations.contents
+    ->Option.flatMap(translations => Js.Dict.get(translations.items, string_of_int(item.id)))
+    ->Option.map(translation => translation.name)
+    ->Option.getWithDefault(item.name)
+  }
+
+fn getVariantName = (~item: t, ~variant: int, ~hideBody=false, ~hidePattern=false, ()) => {
+  open Belt
+  switch item.variations {
+  | Single => None
+  | OneDimension(_) =>
+    switch translations.contents
+    ->Option.flatMap(translations => Js.Dict.get(translations.items, string_of_int(item.id)))
+    ->Option.flatMap(translationItem => translationItem.variants) {
+    | Some(value) => Some(value)
+    | None => variantNames->Js.Dict.get(_, string_of_int(item.id))
+    }->Option.flatMap(value =>
+      switch value {
+      | NameOneDimension(names) => Some(Option.getExn(names[variant]))
+      | _ => None
+      }
+    )
+  | TwoDimensions(_a, b) =>
+    switch translations.contents
+    ->Option.flatMap(translations => Js.Dict.get(translations.items, string_of_int(item.id)))
+    ->Option.flatMap(translationItem => translationItem.variants) {
+    | Some(value) => Some(value)
+    | None => variantNames->Js.Dict.get(_, string_of_int(item.id))
+    }->Belt.Option.flatMap(value =>
+      switch value {
+      | NameTwoDimensions((nameA, nameB)) =>
+        fn bodyName = Option.getExn(nameA[variant / b])
+        Some(
+          (!hideBody ? bodyName : "") ++
+          ((!hideBody && (!hidePattern && (b > 1 && bodyName != "")) ? " x " : "") ++
+          if !hidePattern && b > 1 {
+            Option.getExn(nameB[mod(variant, b)])
+          } else {
+            ""
+          }),
+        )
+      | _ => None
+      }
+    )
+  }
+}
+
+fn getMaterialName = (material: string) => {
+  open Belt
+  translations.contents
+  ->Option.flatMap(translations => Js.Dict.get(translations.materials, material))
+  ->Option.getWithDefault(material)
+}
+
+fn getCanonicalName = text => Js.String.toLowerCase(text)->Js.String.replaceByRe(spaceRegex, "-")
+fn getByName = (~name: string) => {
+  fn searchName = getCanonicalName(name)
+  all->Belt.Array.getBy((item: t) =>
+    getCanonicalName(item.name) == searchName || getCanonicalName(getName(item)) == searchName
+  )
+}
+
+fn getVariantByName = (~item: t, ~variantName: string) => {
+  fn collapsedVariants = getCollapsedVariants(~item)
+  collapsedVariants->Belt.Array.getBy(variant =>
+    switch getVariantName(~item, ~variant, ~hidePattern=true, ()) {
+    | Some(name) => getCanonicalName(name) == getCanonicalName(variantName)
+    | None => false
+    }
+  )
+}
+

@@ -1,7 +1,13 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module function_directives_async;
 
-// TODO: Complete semantic implementation
+fn f =
+  @directive("'use cache'")
+  async (p1, ~p2, ~p3) => {
+    await Promise.make((resolve, _reject) => resolve((p1, p2, p3)))
+  }
+
+fn result = f(1, ~p2=2, ~p3=3)
+

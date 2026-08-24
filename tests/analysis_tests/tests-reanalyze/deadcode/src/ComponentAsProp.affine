@@ -1,7 +1,23 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module ComponentAsProp;
 
-// TODO: Complete semantic implementation
+@ocaml.doc(
+  " This is like declaring a normal ReasonReact component's `make` function, except the body is a the interop hook wrapJsForReason "
+)
+@genType
+@react.component
+fn make = (~title, ~description, ~button=?) => {
+  <div>
+    <div>
+      title
+      description
+      {switch button {
+      | Some(button) => button
+      | None => React.null
+      }}
+    </div>
+  </div>
+}
+

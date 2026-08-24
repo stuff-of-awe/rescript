@@ -1,7 +1,49 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module ExhaustiveSwitch;
 
-// TODO: Complete semantic implementation
+struct someVariant { One | Two | Three(option<bool>)
+struct somePolyVariant { [#one | #two | #three(option<bool>) | #"exotic ident" | #"switch"]
+
+fn withSomeVariant = One
+fn withSomePoly: somePolyVariant = #one
+fn someBool = true
+fn someOpt = Some(true)
+
+// switch withSomeVarian
+//                      ^com
+
+// switch withSomePol
+//                   ^com
+
+// switch someBoo
+//               ^com
+
+// switch someOp
+//              ^com
+
+struct rcrd { {someVariant: someVariant}
+
+fn getV = r => r.someVariant
+
+fn x: rcrd = {
+  someVariant: One,
+}
+
+fn vvv = Some(x->getV)
+
+// switch x->getV
+//           ^xfm
+
+// x->getV
+// ^xfm  ^
+
+// vvv
+//  ^xfm
+
+// ^ve+ 11.1
+// switch withSomeVarian
+//                      ^com
+// ^ve-
+

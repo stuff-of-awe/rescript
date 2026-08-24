@@ -1,7 +1,30 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module InactiveStudentsPanel__Student;
 
-// TODO: Complete semantic implementation
+struct t { {
+  id: string,
+  name: string,
+  avatarUrl: string,
+  teamId: string,
+}
+
+fn id = t => t.id
+
+fn teamId = t => t.teamId
+
+fn name = t => t.name
+
+fn avatarUrl = t => t.avatarUrl
+
+fn decode = json => {
+  open Json.Decode
+  {
+    id: json->field("id", string),
+    teamId: json->field("teamId", string),
+    name: json->field("name", string),
+    avatarUrl: json->field("avatarUrl", string),
+  }
+}
+

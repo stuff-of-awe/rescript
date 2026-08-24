@@ -1,7 +1,21 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module gpr_5071_test;
 
-// TODO: Complete semantic implementation
+@@config({
+  flags: ["-w", "-16"],
+})
+
+module H: {
+  @react.component
+  fn make: (~s: string=?) => React.element
+} = {
+  @react.component
+  fn make = (~s=?) =>
+    switch s {
+    | Some(s) => React.string(s)
+    | None => React.null
+    }
+}
+

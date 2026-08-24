@@ -1,7 +1,21 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Window;
 
-// TODO: Complete semantic implementation
+struct location { {
+  search: string,
+  href: string,
+}
+struct locationState
+
+struct history { {replaceState: (locationState, string, string) => unit}
+
+struct rec window = {
+  history: history,
+  location: location,
+  mutable global: window,
+}
+
+@val external window: window = "window"
+

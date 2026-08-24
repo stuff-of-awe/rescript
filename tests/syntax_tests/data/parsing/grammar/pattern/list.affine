@@ -1,7 +1,79 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module list;
 
-// TODO: Complete semantic implementation
+fn list{} = ()
+fn list{} as l = ()
+fn list{x} = ()
+fn list{x as p1} as l = ()
+fn list{x, ...xs} = ()
+fn list{x, ...xs as tail} = ()
+fn list{x, y, ...tail} = ()
+fn list{x, y} = ()
+fn list{x as p1, y as p2} = ()
+fn list{x, y,} = () // trailing comma
+fn list{x, ...xs,} = () // trailing comma
+fn list{x, y, ...tail,} = ()// trailing comma
+fn list{x, list{y, ...ys}, ...xs} = ()
+fn list{x as p1, list{y as p2, ...ys as tail1} as l2, ...xs as tail2} = ()
+fn list{x :int, list{y :int, ...ys : list<int>}, ...xs} = ()
+fn (list{x, ...xs} : list<int>) = ()
+fn (list{x, ...xs} : list<int>) as constrainedList = ()
+fn ((list{x, ...xs} : list<int>) as clist) = ()
+fn ((list{x, ...xs} : list<int>) : list<int>) = ()
+
+switch x {
+| list{} => ()
+| list{} as l => ()
+| list{x as p1} => ()
+| list{x : int} => ()
+| list{x, ...xs} => ()
+| (list{x : int, ...xs : list<int>} :list<int>) => ()
+| list{x as p1, ...xs as p2} as l => ()
+| list{x, y, ...tail} => ()
+| list{x, y} => ()
+| list{x, y,} => () // trailing comma
+| list{x, ...xs,} => () // trailing comma
+| list{x, y, ...tail,} => ()// trailing comma
+| list{x, list{y, ...ys}, ...xs} => ()
+| list{x as p1, list{y as p2, ...ys as tail1}, ...xs as tail2} as l => ()
+| (list{x, ...xs} : list<int>) => ()
+}
+
+fn f = (list{}) => ()
+fn f = (list{} as p) => ()
+fn f = (list{x}) => ()
+fn f = (list{(x : int) as p}) => ()
+fn f = (list{x as p} as p2) => ()
+fn f = (list{x, ...xs}) => ()
+fn f = (list{x, ...xs as tail}) => ()
+fn f = (list{x, y, ...tail}) => ()
+fn f = (list{x, y}) => ()
+fn f = (list{x, y,}) => () // trailing comma
+fn f = (list{x, ...xs,}) => () // trailing comma
+fn f = (list{x, y, ...tail,}) => ()// trailing comma
+fn f = (list{x, list{y, ...ys}, ...xs}) => ()
+fn f = (list{x as p1, list{y as p2, ...ys as tail1}, ...xs as tail2} as l) => ()
+fn f = (list{x, ...xs} : list<int>) => ()
+
+for list{} in x to y { () }
+for list{} as l in x to y { () }
+for (list{} in x to y) { () }
+for (list{} as l in x to y) { () }
+for ((list{}) in x to y) { () }
+for ((list{}) as l in x to y) { () }
+for ((list{} as l) in x to y) { () }
+for list{x} in x to y { () }
+for list{x as p} in x to y { () }
+for list{(x : int) as p} in x to y { () }
+for list{x as p : int} in x to y { () }
+for (list{x} in x to y) { () }
+for ((list{x}) in x to y) { () }
+for list{x, ...xs} in x to y { () }
+for (list{x, ...xs} in x to y) { () }
+for ((list{x, ...xs}) in x to y) { () }
+for (list{x as p1, list{y as p2, ...ys as tail1}, ...xs as tail2} as l in x to y) { () }
+for ((list{x, ...xs} : list<int>) in x to y) { () }
+
+

@@ -1,7 +1,25 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module move_ref_assignment;
 
-// TODO: Complete semantic implementation
+struct t { {mutable c: int}
+
+fn j = {c: 1}
+fn k = {c: 1}
+
+fn upd = () => k.c = 3
+
+if k.c == 1 {
+  upd()
+  j.c = j.c + 2
+  Console.log("correct")
+} else {
+  upd()
+  j.c = j.c + 2
+  Console.log("incorrect")
+}
+
+fn j = 0
+fn k = 0
+

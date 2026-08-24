@@ -1,7 +1,40 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module StdlibMigration_Nullable;
 
-// TODO: Complete semantic implementation
+fn make1 = "hello"->Js.Null_undefined.return
+fn make2 = Js.Null_undefined.return("hello")
+
+fn null1 = Js.Null_undefined.null
+fn undefined1 = Js.Null_undefined.undefined
+
+fn isNullable1 = Js.Null_undefined.null->Js.Null_undefined.isNullable
+fn isNullable2 = Js.Null_undefined.isNullable(Js.Null_undefined.null)
+
+fn map1 = Js.Null_undefined.return(2)->Js.Null_undefined.bind(x => x + 1)
+fn map2 = Js.Null_undefined.bind(Js.Null_undefined.return(2), x => x + 1)
+
+fn forEach1 = Js.Null_undefined.return(2)->Js.Null_undefined.iter(x => ignore(x))
+fn forEach2 = Js.Null_undefined.iter(Js.Null_undefined.return(2), x => ignore(x))
+
+fn fromOption1 = Some("x")->Js.Null_undefined.fromOption
+fn fromOption2 = Js.Null_undefined.fromOption(None)
+
+fn from_opt1 = Some("y")->Js.Null_undefined.from_opt
+fn from_opt2 = Js.Null_undefined.from_opt(None)
+
+fn toOption1 = Js.Null_undefined.return(3)->Js.Null_undefined.toOption
+fn toOption2 = Js.Null_undefined.toOption(Js.Null_undefined.return(3))
+
+fn to_opt1 = Js.Null_undefined.return(4)->Js.Null_undefined.to_opt
+fn to_opt2 = Js.Null_undefined.to_opt(Js.Null_undefined.return(4))
+
+fn optArrayOfNullableToOptArrayOfOpt: option<array<Js.Nullable.t<'a>>> => option<
+  array<option<'a>>,
+> = x =>
+  switch x {
+  | None => None
+  | Some(arr) => Some(arr->Belt.Array.map(Js.Nullable.toOption))
+  }
+

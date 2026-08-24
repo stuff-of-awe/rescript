@@ -1,7 +1,33 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module StudentTopNavPack;
 
-// TODO: Complete semantic implementation
+open StudentTopNav__Types
+
+struct props { {
+  schoolName: string,
+  logoUrl: option<string>,
+  links: list<NavLink.t>,
+  isLoggedIn: bool,
+}
+
+fn decodeProps = json => {
+  open Json.Decode
+  {
+    schoolName: json->field("schoolName", string),
+    logoUrl: json->field("logoUrl", nullable(string))->Js.Null.toOption,
+    links: json->field("links", list(NavLink.decode)),
+    isLoggedIn: json->field("isLoggedIn", bool),
+  }
+}
+
+fn props = DomUtils.parseJsonTag(~id="student-top-nav-props", ())->decodeProps
+
+ReactDOMRe.renderToElementWithId(
+  <StudentTopNav
+    schoolName=props.schoolName logoUrl=props.logoUrl links=props.links isLoggedIn=props.isLoggedIn
+  />,
+  "student-top-nav",
+)
+

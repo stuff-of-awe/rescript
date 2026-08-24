@@ -1,7 +1,58 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module typeInformation;
 
-// TODO: Complete semantic implementation
+// [struct-equation]  [struct-representation]  { struct-constraint } 
+
+// no struct-equation, no struct-representation
+struct t
+
+struct t { Module.t
+struct t { Module.t constraint 'a = int
+struct t { Module.t constraint 'a = int constraint 'b = string
+struct t { {a: int}
+struct t { {a: int} constraint 'a = int
+struct t { {a: int} constraint 'a = int constraint 'b = string
+struct t { Module.t = {a: int}
+struct t { Module.t = {a: int} constraint 'a = int
+struct t { Module.t = {a: int} constraint 'a = int constraint 'b = string
+
+struct t { node 
+struct t { node constraint 'a = int
+struct t { node constraint 'a = int constraint 'b = string
+struct t { node = {a: int}
+struct t { node = {a: int} constraint 'a = int
+struct t { node = {a: int} constraint 'a = int constraint 'b = string
+
+// constructor declaration
+struct t { Red
+struct t { Red constraint 'a = string
+struct t { Red constraint 'a = string constraint 'b = int
+struct t { Red | Blue
+struct t { Red | Blue constraint 'a = string constraint 'b = int
+
+struct t { Red
+struct t { Red constraint 'a = string
+struct t { Red constraint 'a = string constraint 'b = int
+struct t { Red | Blue
+struct t { Red | Blue constraint 'a = string constraint 'b = int
+
+struct t { ..
+
+struct t { | Red
+struct t { | Red constraint 'a = string
+struct t { | Red constraint 'a = string constraint 'b = int
+struct t { | Red | Blue
+struct t { | Red | Blue constraint 'a = string constraint 'b = int
+
+struct t { private Green 
+struct t { private Green  constraint 'a = unit
+struct t { private Green  constraint 'a = unit constraint 'b = unit
+
+struct t { {x: int, y: int}
+
+struct callback { ReactEvent.Mouse.t => unit as 'callback
+struct callback { ReactEvent.Mouse.t => (unit as 'u)
+struct callback { (ReactEvent.Mouse.t => unit) as 'callback
+

@@ -1,7 +1,16 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module CompletableComponent;
 
-// TODO: Complete semantic implementation
+struct status { On | Off
+
+@@jsxConfig({version: 4})
+
+@react.component
+fn make = (~status: status, ~name: string) => {
+  ignore(status)
+  ignore(name)
+  React.null
+}
+

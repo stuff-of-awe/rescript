@@ -1,7 +1,431 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module jsx;
 
-// TODO: Complete semantic implementation
+fn _ = <div> </div>
+fn _ = <div></div>
+fn _ = <div className="menu"> </div>
+// handle weird whitespace
+fn _ = <   div className   =   "menu"  > <   /    div>
+// handle weird whitespace
+fn _ = < 
+  div
+className 
+  = 
+  "menu" 
+  >
+  <
+  / 
+  div
+>
+fn _ = <div className="menu"></div>
+fn _ = <div className="menu" onClick={_ => Js.log("click")}> </div>
+fn _ = <div className="menu" onClick={_ => Js.log("click")}></div>
+
+fn _ = <Navbar />
+fn _ = <Navbar> </Navbar>
+fn _ = <Navbar></Navbar>
+fn _ = <Navbar className="menu"> </Navbar>
+
+fn _ = <Dot.Up />
+fn _ = <Dot.Up> </Dot.Up>
+fn _ = <Dot.Up></Dot.Up>
+fn _ = <Dot.Up><Dot.low /></Dot.Up>
+fn _ = <Dot.Up><Dot.Up /></Dot.Up>
+fn _ = <Dot.Up className="menu"> </Dot.Up>
+
+fn _ = <Dot.low />
+fn _ = <Dot.low> </Dot.low>
+fn _ = <Dot.low></Dot.low>
+fn _ = <Dot.low><Dot.Up /></Dot.low>
+fn _ = <Dot.low><Dot.low /></Dot.low>
+fn _ = <Dot.low className="menu"> </Dot.low>
+
+// punning
+fn _ = <el punned> </el>
+fn _ = <el ?punned> </el>
+fn _ = <el punned />
+fn _ = <el ?punned />
+
+// optional jsx-expr
+fn _ = <el a=?b> </el>
+fn _ = <el a=?b />
+
+// fragment
+fn _ = <> </>
+// weird whitespace
+fn _ = <
+  > 
+<
+  /
+  >
+
+// parse nested jsx
+fn _ =
+  <div className="menu">
+    <div className="submenu"> sub1 </div>
+    <div className="submenu"> sub2 </div>
+  </div>
+  
+// parse nested jsx with weird whitespace
+fn _ =
+  < div className="menu">
+    <       div className="submenu"> sub1 <  /   div>
+    <     div className="submenu"> sub2 <   /  div>
+  <    /    div>
+
+// children
+fn _ = <div> ident [1, 2, 3] {call(a, b)} x.y.z </div>
+
+// jsx as prop
+fn _ = <Outer inner=<Inner /> />
+
+fn _ = <div onClick=onClickHandler> <> "foobar" </> </div>
+
+
+fn _ =
+   <Window
+      style={
+        width: 10,
+        height: 10,
+        paddingTop: 10,
+        paddingLeft: 10,
+        paddingRight: 10,
+        paddingBottom: 10,
+      }
+  />
+
+fn _ = <OverEager fiber=Metal.fiber />
+
+
+fn arrayOfListOfJsx = [<> </>]
+fn arrayOfListOfJsx = [<> <Foo> </Foo> </>]
+fn arrayOfListOfJsx = [<> <Foo /> </>, <> <Bar /> </> ]
+
+
+fn sameButWithSpaces = [ <> </>]
+fn sameButWithSpaces = [ <> <Foo /> </>]
+fn sameButWithSpaces = [ <> <Foo /> </>, <> <Bar /> </>]
+fn sameButWithSpaces = [ <> <Foo /> </>, <> <Bar /> </>]
+
+/*
+ * Test named tag right next to an open bracket.
+ */
+fn arrayOfJsx = [];
+fn arrayOfJsx = [<Foo> </Foo>];
+fn arrayOfJsx = [<Foo />, <Bar /> ]
+
+fn sameButWithSpaces = []
+fn sameButWithSpaces = [<Foo />]
+fn sameButWithSpaces = [<Foo />, <Bar />]
+
+
+// doesn't make sense, make sure we have test coverage
+fn _ = <a /> < <b />
+fn _ = <a /> > <b />
+fn _ = <a> </a> < <b> </b>
+fn _ = <a> </a> > <b> </b>
+
+fn y =
+  <Routes
+    path=Routes.stateToPath(state)
+    isHistorical=true
+    onHashChange={(_oldPath,_oldUrl,newUrl) =>
+      updater((latestComponentBag,_) => {
+         fn currentActualPath = Routes.hashOfUri(newUrl);
+         fn pathFromState = Routes.stateToPath(latestComponentBag.state);
+         currentActualPath == pathFromState ?
+           None : dispatchEventless(State.UriNavigated(currentActualPath),latestComponentBag,())
+       },
+       ()
+     )
+   }
+  />
+
+fn z =
+  <div
+    style=ReactDOMRe.Style.make(
+              ~width,
+              ~height,
+              ~color,
+              ~backgroundColor,
+              ~margin,
+              ~padding,
+              ~border,
+              ~borderColor,
+              ~someOtherAttribute,
+              ())
+    key=string_of_int(1)
+  />
+
+fn omega =
+  <div
+    aList=list{
+      width,
+      height,
+      color,
+      backgroundColor,
+      margin,
+      padding,
+      border,
+      borderColor,
+      someOtherAttribute
+    }
+    key=string_of_int(1)
+  />
+
+fn someArray = <div
+ anArray=[width, height, color, backgroundColor, margin, padding, border,borderColor,someOtherAttribute] key=string_of_int(1) />
+
+fn tuples =
+  <div
+    aTuple=(width,
+            height,
+            color,
+            backgroundColor,
+            margin,
+            padding,
+            border,
+            borderColor,
+            someOtherAttribute,
+            definitelyBreakere)
+    key=string_of_int(1)
+  />
+
+fn icon =
+  <Icon
+    name={switch (state.volume) {
+     | v when v < 0.1 => "sound-off"
+     | v when v < 0.11 => "sound-min"
+     | v when v < 0.51 => "sound-med"
+     | _ => "sound-max"
+     }
+   }
+  />
+
+fn _ = <MessengerSharedPhotosAlbumViewPhotoReact
+  ref=?(
+         foo["bar"] === baz ?
+           Some(foooooooooooooooooooooooo(setRefChild)) : None
+       )
+  key=node["legacy_attachment_id"]
+/>
+
+/* punning */
+fn _ = <Foo bar />
+
+/* punning for explicitly passed optional */
+fn _ = <Foo bar=?bar />
+
+/* don't pun explicitly passed optional with module identifier */
+fn _ = <Foo bar=?Baz.bar />
+
+fn x = <div />
+
+fn _ = <div asd=1></div>
+
+foo["bar"] = <bar />
+foo #= <bar />
+foo #=<bar />
+
+fn x =[<div />]
+
+
+fn z = (<div />)
+
+fn z = (<Button onClick=handleStaleClick />, <Button onClick=handleStaleClick />)
+
+fn y = [<div />, <div />];
+
+fn y = [<Button onClick=handleStaleClick />, <Button onClick=handleStaleClick />]
+
+fn _ = <Description term={<Text text="Age" />}> child </Description>
+fn _ = <Description term={Text.createElement(~text="Age", ~children=[], ())}> child </Description>
+fn _ = <Description term={@JSX Text.createElement(~text="Age", ())}> child </Description>
+
+fn _ = <Description term={<Text superLongPunnedProp anotherSuperLongOneCrazyLongThingHere text="Age" />}> child </Description>
+
+fn _ = <Foo bar={<Baz superLongPunnedProp anotherSuperLongOneCrazyLongThingHere/>}/>
+
+fn _ = <div><span>(str("hello"))</span></div>
+
+fn _ =<description term={<text text="Age" />}>child</description>
+
+fn _ = <description term={text(~text="Age",~children=[], ())}>child</description>
+fn _ = <description term={@JSX text(~text="Age",~children=[])}>child</description>
+fn _ = <description term={@JSX text(~text="Age", ())}>child</description>
+
+fn _ = <description term={<div superLongPunnedProp anotherSuperLongOneCrazyLongThingHere text="Age" />}> child </description>
+
+fn _ = <div onClick={(event) => handleChange(event)} />
+fn _ = <div onClick={(eventWithLongIdent) => handleChange(eventWithLongIdent)} />
+fn _ = <div
+  onClick={(event) => {
+    Js.log(event)
+    handleChange(event)
+  }}
+/>
+
+fn _ = <StaticDiv
+  onClick={(foo, bar, baz, lineBreak, identifier) => {
+    doStuff(foo, bar, baz);
+    bar(lineBreak, identifier);
+  }}
+/>
+
+fn _ = <AttrDiv onClick={@bar (event) => handleChange(event)} />
+fn _ = <AttrDiv onClick={@bar (eventLongIdentifier) => handleChange(eventLongIdentifier)} />
+
+fn _ = <StaticDivNamed
+  onClick={(
+    ~foo,
+    ~bar,
+    ~baz,
+    ~lineBreak,
+    ~identifier,
+    ()
+  ) =>
+    bar(lineBreak, identifier)
+  }
+/>
+
+fn _ = <div
+  onClick={(e): event => {
+    doStuff()
+    bar(foo)
+  }}
+/>
+
+fn _ = <div
+  onClick={(e, e2): event => {
+    doStuff()
+    bar(foo)
+  }}
+/>
+
+fn _ = <div
+  onClick={(
+    foo,
+    bar,
+    baz,
+    superLongIdent,
+    breakLine,
+  ): (
+    event,
+    event2,
+    event3,
+    event4,
+    event5
+  ) => {
+    doStuff()
+    bar(foo)
+  }}
+/>
+
+fn _ = <div
+  onClick={(
+    foo,
+    bar,
+    baz,
+    superLongIdent,
+    breakLine,
+  ): (
+    event,
+    event2,
+    event3,
+    event4,
+    event5
+  ) =>
+    doStuff()
+  }
+/>;
+
+fn _ = <div>
+  {switch(color) {
+    | Black => ReasonReact.string("black")
+    | Red => ReasonReact.string("red")
+    }}
+</div>
+
+fn _ = <div
+ style={
+   @foo
+   ReactDOMRe.Style.make(
+     ~width="20px",
+     ~height="20px",
+     ~borderRadius="100%",
+     ~backgroundColor="red",
+   )
+ }
+/>
+
+fn _ = <div callback={reduce(() => !state)} />
+
+fn _ = <button ?id className={Cn.make(["button", "is-fullwidth"])} onClick>
+  {"Submit"->ste}
+</button>
+
+fn _ = <button ?id className={Cn.make(list{"button", "is-fullwidth"})} onClick>
+  {"Submit"->ste}
+</button>
+
+fn _ = <button ?id className={Cn.make(("button", "is-fullwidth"))} onClick>
+  {"Submit"->ste}
+</button>
+
+fn _ = <button ?id className={Cn.make({a: b})} onClick>
+  {"Submit"->ste}
+</button>
+
+fn _ = <X y={z->Belt.Option.getWithDefault("")} />
+
+fn _ = <div style={getStyle()}> {ReasonReact.string("BugTest")} </div>;
+
+fn _ = <div>
+  {
+    fn left = limit->Int.toString
+    `${left} characters left`->React.string
+  }
+</div>
+
+fn _ = <View style=styles["backgroundImageWrapper"]>
+  {
+    // TODO: semicolon
+    fn uri = "/images/header-background.png";
+    <Image
+      resizeMode=Contain
+      style=styles["backgroundImage"]
+      uri
+    />
+  }
+</View>
+
+<div>
+  {possibleGradeValues
+  ->List.filter(g => g <= state.maxGrade)
+  ->List.map(possibleGradeValue =>
+      <option
+        key={possibleGradeValue->string_of_int}
+        value={possibleGradeValue->string_of_int}>
+        {possibleGradeValue->string_of_int->str}
+      </option>
+    )
+  ->Array.of_list
+  ->ReasonReact.array}
+</div>;
+
+// https://github.com/rescript-lang/syntax/issues/113
+// <= should be scanned as <=
+<div>  {Js.log(a <= 10)} </div>
+<div> <div> {Js.log(a <= 10)} </div> </div>
+<div> <div onClick={_ => Js.log(a <= 10) }> <div> {Js.log(a <= 10)} </div> </div> </div>
+
+
+fn _ = <A x="y" {...str} />
+
+fn _ = <p-x-y></p-x-y>
+fn _ = <V.x-y> </V.x-y>
+fn _ = <a-b-c />
+fn _ = <V.x-y-z></V.x-y-z>
+

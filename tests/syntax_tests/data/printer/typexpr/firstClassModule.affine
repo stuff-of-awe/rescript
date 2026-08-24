@@ -1,7 +1,31 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module firstClassModule;
 
-// TODO: Complete semantic implementation
+struct t { module(S)
+struct t { module(Hashmap with struct key { string)
+struct t { module(Hashmap with struct key { string and struct value { int)
+struct t { module(Hashmap with struct key { string and struct value { int and struct superLongThingHere { definitelyLineBreak)
+
+struct t { constr<module(S)>
+
+external foo: module(S) = "primitive"
+
+fn x: module(S) = y
+
+
+fn x: module(Hashmap with struct key { string and struct value { int and struct superLongThingHere { definitelyLineBreak) = y
+
+struct toValueLikeInstance { t<'a> => module(RxValueLikeInstance.S with struct a { 'a)
+struct t<'a> = module(Test with struct a { 'a)
+struct t { ref<module(Console)>
+
+fn devices: Hastbl.t<string, module(DEVICE)> = xyz
+
+
+// attributes
+struct t { @attr module(S)
+external foo: @attr module(S) = "primitive"
+fn devices: @attr Hastbl.t<string, module(DEVICE)> = xyz
+

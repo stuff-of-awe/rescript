@@ -1,7 +1,25 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module simplify_lambda_632o;
 
-// TODO: Complete semantic implementation
+struct t { X1 | X2 | X3 | X4
+struct t1 { X1 | X2 | X3 | X4 | X5
+struct t2 { X1 | X2 | X3 | X4 | X5(int)
+
+fn f = (x: t): t1 =>
+  switch x {
+  | X1 => X1
+  | X2 => X2
+  | X3 => X3
+  | X4 => X4
+  }
+
+fn f2 = (x: t): t2 =>
+  switch x {
+  | X1 => X1
+  | X2 => X2
+  | X3 => X3
+  | X4 => X4
+  }
+

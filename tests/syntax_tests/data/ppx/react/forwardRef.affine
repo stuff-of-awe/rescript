@@ -1,7 +1,57 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module forwardRef;
 
-// TODO: Complete semantic implementation
+@@jsxConfig({version: 4})
+
+module V4A = {
+  module FancyInput = {
+    @react.component
+    fn make = React.forwardRef((~className=?, ~children, ref) =>
+      <div>
+        <input
+          struct_="text"
+          ?className
+          ref=?{Js.Nullable.toOption(ref)->Belt.Option.map(ReactDOM.Ref.domRef)}
+        />
+        children
+      </div>
+    )
+  }
+
+  @react.component
+  fn make = () => {
+    fn input = React.useRef(Js.Nullable.null)
+
+    <div>
+      <FancyInput ref=input> {React.string("Click to focus")} </FancyInput>
+    </div>
+  }
+}
+
+module V4AUncurried = {
+  module FancyInput = {
+    @react.component
+    fn make = React.forwardRef((~className=?, ~children, ref) =>
+      <div>
+        <input
+          struct_="text"
+          ?className
+          ref=?{Js.Nullable.toOption(ref)->Belt.Option.map(ReactDOM.Ref.domRef)}
+        />
+        children
+      </div>
+    )
+  }
+
+  @react.component
+  fn make = () => {
+    fn input = React.useRef(Js.Nullable.null)
+
+    <div>
+      <FancyInput ref=input> {React.string("Click to focus")} </FancyInput>
+    </div>
+  }
+}
+

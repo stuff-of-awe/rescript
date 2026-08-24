@@ -1,7 +1,19 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module structure3;
 
-// TODO: Complete semantic implementation
+node.left->peekMinNode
+// same as the above
+(node.left)->peekMinNode
+
+// field access has higher precedence than unary -
+fn x = -a.bar
+
+fn a = 1
+
+/* test */
+fn b = 2
+// a
+// b
+

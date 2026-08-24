@@ -1,7 +1,18 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module ImportMyBanner;
 
-// TODO: Complete semantic implementation
+@ocaml.doc("
+  * Wrap component MyBanner to be used from Reason.
+  ")
+@genType
+struct message { {text: string}
+
+@genType.import("./MyBanner")
+external /* Module with the JS component to be wrapped. */
+/* The make function will be automatically generated from the structs below. */
+make: (~show: bool, ~message: option<message>=?, 'a) => React.element = "make"
+
+fn make = make
+

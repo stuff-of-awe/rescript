@@ -1,7 +1,27 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module DeadValueTest;
 
-// TODO: Complete semantic implementation
+fn valueAlive = 1
+fn valueDead = 2
+
+fn valueOnlyInImplementation = 3
+
+@raises(Failure)
+fn rec subList = (b, e, l) =>
+  switch l {
+  | list{} => failwith("subList")
+  | list{h, ...t} =>
+    fn tail = if e == 0 {
+      list{}
+    } else {
+      subList(b - 1, e - 1, t)
+    }
+    if b > 0 {
+      tail
+    } else {
+      list{h, ...tail}
+    }
+  }
+

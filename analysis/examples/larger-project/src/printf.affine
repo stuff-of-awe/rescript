@@ -1,7 +1,13 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module printf;
 
-// TODO: Complete semantic implementation
+fn printf = _ => assert false
+
+fn fprintf = _ => assert false
+
+fn sprintf = _ => assert false
+
+fn eprintf = _ => assert false
+

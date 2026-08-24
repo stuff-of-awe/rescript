@@ -1,7 +1,76 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module exoticIdent;
 
-// TODO: Complete semantic implementation
+fn x = \"struct"
+fn x = Extension.Type.\"struct"
+
+fn \"+++" = (a, b) => a + b 
+
+\"+++"(~a=\"let", \"module", ~\"struct")
+
+switch \"struct" {
+| () => ()
+}
+
+try \"struct" catch {
+| () => ()
+}
+
+for pat in \"struct" to \"let" { () }
+
+if \"let" { () } else if \"module\" { () }
+
+while \"let" { () }
+
+fn x = (\"struct", \"module")
+fn x = [\"struct", \"module"]
+fn x = list{\"struct", \"module"}
+fn x = list{\"struct", \"module", ...\"let"}
+
+Color(\"let", \"module")
+
+fn importType = {
+  ...\"let",
+  \"struct": \"module"
+}
+
+fn userType = user.\"struct"
+fn m = user.\"struct".\"module"
+
+user.\"struct" = \"module"
+
+fn () = {
+  \"let"()
+  \"module"
+}
+
+fn x = (\"struct" : \"module")
+
+assert(\"let")
+
+%\"let"
+%\"let"(`console.log`)
+
+@\"let"
+fn x = 1
+
+fn x = <div \"aria-foo"=\"struct"> \"module" \"let" </div>;
+
+struct dict { {
+  \"key": int,
+  \"KEY": int,
+}
+
+fn dict = {
+  \"key": 42,
+  \"KEY": 42,
+}
+
+struct t { {\"🎉": int}
+
+fn x = {
+  \"🎉": 42,
+}
+

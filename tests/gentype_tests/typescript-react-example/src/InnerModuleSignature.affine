@@ -1,7 +1,14 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module InnerModuleSignature;
 
-// TODO: Complete semantic implementation
+module InnerModule: {
+  struct t { private string
+  @genType
+  fn make: t => string
+} = {
+  struct t { string
+  fn make = t => t ++ "..."
+}
+

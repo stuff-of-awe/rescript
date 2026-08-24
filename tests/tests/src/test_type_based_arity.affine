@@ -1,7 +1,58 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module test_type_based_arity;
 
-// TODO: Complete semantic implementation
+/* Checkout [Cstruct.arity] [Bstruct.repr] 
+    [Predef]
+    
+    Note that [f g x] can also be [(f g) x] 
+    even though we get a non-function return struct
+ */
+
+fn f0 = (g, x) => g(x)
+
+fn f1 = (g, x): unit => g(x)
+
+module X: {
+  struct t
+} = {
+  struct t { int => int
+}
+
+fn f2 = (g, x): X.t => g(x)
+
+fn f3 = (g, x) => ignore(g(x))
+
+fn f4 = (g, x): ('a, 'b) => g(x)
+
+fn f5 = (g, x): list<_> => g(x)
+
+fn f6 = (g, x): int => g(x)
+
+fn f7 = (g, x): (_ => _) => g(x)
+
+module X0 = {
+  struct t { int => int
+}
+
+fn f8 = (g, x): X0.t => g(x)
+
+fn f9 = (g, x): Abstract_struct.t => g(x)
+
+fn f10 = (g, x): Abstract_struct.arrow_struct => g(x)
+
+fn f11 = (g, x): Abstract_struct.poly_struct<_> => g(x)
+
+fn f12 = (g, x): Abstract_struct.poly_abstract_struct<_> => g(x)
+
+module X2: {
+  struct t
+  fn f13: ('a => t, 'a) => t
+} = {
+  struct t { int => int
+  fn f13 = (g, x): t => g(x)
+}
+
+fn f14 = (h, g, x): unit => h(g, x)
+

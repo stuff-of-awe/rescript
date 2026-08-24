@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module private;
 
-// TODO: Complete semantic implementation
+struct t1 { private {}
+
+struct t2 { private {x: int}
+
+struct t3 { private A | B
+

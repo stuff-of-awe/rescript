@@ -1,7 +1,80 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Stdlib_Exn;
 
-// TODO: Complete semantic implementation
+/* Copyright (C) 2015-2016 Bloomberg Finance L.P.
+ * Copyright (C) 2017- Hongbo Zhang, Authors of ReScript
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+struct t { unknown
+
+@@warning("-38") /* unused extension constructor */
+exception Error = JsExn
+
+fn asJsExn: exn => option<t> = exn =>
+  switch Obj.magic(exn) {
+  | Error(t) => Some(t)
+  | _ => None
+  }
+
+@get external stack: t => option<string> = "stack"
+@get external message: t => option<string> = "message"
+@get external name: t => option<string> = "name"
+@get external fileName: t => option<string> = "fileName"
+
+struct error
+@new external makeError: string => error = "Error"
+
+external anyToExnInternal: 'a => exn = "%wrap_exn"
+
+fn raiseError = str => throw((Obj.magic((makeError(str): error)): exn))
+
+struct eval_error
+@new external makeEvalError: string => eval_error = "EvalError"
+
+fn raiseEvalError = str => throw((Obj.magic((makeEvalError(str): eval_error)): exn))
+
+struct range_error
+@new external makeRangeError: string => range_error = "RangeError"
+
+fn raiseRangeError = str => throw((Obj.magic((makeRangeError(str): range_error)): exn))
+
+struct reference_error
+
+@new external makeReferenceError: string => reference_error = "ReferenceError"
+
+fn raiseReferenceError = str => throw(Obj.magic(makeReferenceError(str)))
+
+struct syntax_error
+@new external makeSyntaxError: string => syntax_error = "SyntaxError"
+
+fn raiseSyntaxError = str => throw(Obj.magic(makeSyntaxError(str)))
+
+struct struct_error
+@new external makeTypeError: string => struct_error = "TypeError"
+
+fn raiseTypeError = str => throw(Obj.magic(makeTypeError(str)))
+
+struct uri_error
+@new external makeURIError: string => uri_error = "URIError"
+
+fn raiseUriError = str => throw(Obj.magic(makeURIError(str)))
+
+/* TODO add predicate to tell which error is which " */
+
+/*
+exception EvalError of error
+exception RangeError of error
+exception ReferenceError of error
+exception SyntaxError of error
+exception TypeError of error
+
+ The URIError object represents an error when a global URI handling function was used in a wrong way. 
+exception URIError of error    
+*/
+
+external ignore: t => unit = "%ignore"
+

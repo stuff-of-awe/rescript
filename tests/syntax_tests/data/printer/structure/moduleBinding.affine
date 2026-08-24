@@ -1,7 +1,14 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module moduleBinding;
 
-// TODO: Complete semantic implementation
+module React = {
+  struct t
+
+  fn render = () => Js.log("foo")
+}
+
+module Make: () => S = (Config, ()) => {}
+module rec Make: (Config, ()) => S = (Config: Config, ()): S => {}
+

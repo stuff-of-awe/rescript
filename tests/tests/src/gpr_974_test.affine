@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module gpr_974_test;
 
-// TODO: Complete semantic implementation
+fn _ = {
+  assert(Js.Null_undefined.toOption(Js.Null_undefined.return("")) == Some(""))
+  assert(Js.Undefined.toOption(Js.Undefined.return("")) == Some(""))
+  assert(Js.Null.toOption(Js.Null.return("")) == Some(""))
+}
+

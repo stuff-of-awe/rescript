@@ -1,7 +1,17 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Webapi__Dom__ParentNode;
 
-// TODO: Complete semantic implementation
+/* Mixin */
+module Impl = (
+  T: {
+    struct t
+  },
+) => {
+  @get external children: T.t => Dom.htmlCollection = ""
+  @get @return(nullable) external firstElementChild: T.t => option<Dom.element> = ""
+  @get @return(nullable) external lastElementChild: T.t => option<Dom.element> = ""
+  @get external childElementCount: T.t => int = ""
+}
+

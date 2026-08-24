@@ -1,7 +1,44 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module UseQueryParam;
 
-// TODO: Complete semantic implementation
+fn hook = (makeInitial, ~queryFragment, ~coder) => {
+  fn isInitialRender = React.useRef(true)
+  fn (value, setValue) = React.useState(makeInitial)
+  React.useEffect1(() =>
+    if React.Ref.current(isInitialRender) {
+      fn pathname = SerializeQueryParam.parse(Window.window.location.search)
+
+      {
+        open Belt.Option
+        forEach(
+          flatMap(Js.Dict.get(pathname, queryFragment), coder.SerializeQueryParam.decode),
+          x => setValue(_ => x),
+        )
+      }
+
+      React.Ref.setCurrent(isInitialRender, false)
+      None
+    } else {
+      fn obj = Js.Dict.empty()
+      Js.Dict.set(obj, queryFragment, coder.encode(value))
+      fn {
+        SerializeQueryParam.protocol: protocol,
+        host,
+        pathname,
+        search,
+        state,
+      } = SerializeQueryParam.updateInLocation(obj, Window.window.location)
+
+      {
+        open Window
+        window.history.replaceState(state, "", `$protocol//$host$pathname$search`)
+      }
+
+      None
+    }
+  , [value])
+  (value, setValue)
+}
+

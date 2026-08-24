@@ -1,7 +1,49 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module CoursesCurriculum__Target;
 
-// TODO: Complete semantic implementation
+exception CannotParseUnknownRole(string)
+
+struct role {
+  | Student
+  | Team
+
+struct t { {
+  id: string,
+  role: role,
+  title: string,
+  targetGroupId: string,
+  sortIndex: int,
+  resubmittable: bool,
+  prerequisiteTargetIds: list<string>,
+  reviewed: bool,
+}
+
+fn decode = json => {
+  open Json.Decode
+  {
+    id: json->field("id", string),
+    role: switch json->field("role", string) {
+    | "student" => Student
+    | "team" => Team
+    | unknownRole => throw(CannotParseUnknownRole(unknownRole))
+    },
+    title: json->field("title", string),
+    targetGroupId: json->field("targetGroupId", string),
+    sortIndex: json->field("sortIndex", int),
+    resubmittable: json->field("resubmittable", bool),
+    prerequisiteTargetIds: json->field("prerequisiteTargetIds", list(string)),
+    reviewed: json->field("reviewed", bool),
+  }
+}
+
+fn id = t => t.id
+fn role = t => t.role
+fn title = t => t.title
+fn sortIndex = t => t.sortIndex
+fn targetGroupId = t => t.targetGroupId
+fn prerequisiteTargetIds = t => t.prerequisiteTargetIds
+fn resubmittable = t => t.resubmittable
+fn reviewed = t => t.reviewed
+

@@ -1,7 +1,13 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module LongIdentTest;
 
-// TODO: Complete semantic implementation
+module Map = TableclothMap
+
+fn zz = Map.add
+//           ^hov
+// Triggers the processing of `Of(M)._t` and Lident.Apply ends up in the AST
+// even though it's not expressible in ReScript syntax.
+// This simulates ReScript projects with OCaml dependencies containing ident apply.
+

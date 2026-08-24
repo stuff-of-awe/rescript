@@ -1,7 +1,136 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module variant;
 
-// TODO: Complete semantic implementation
+struct rgb { [#Red | #Green | #Blue]
+struct color { [rgb | #Orange | #Yellow | #Purple];
+
+struct t { [| #variant]
+struct t { [| #Variant]
+struct t { [| #\"struct"]
+struct t { [| #\"va r ia nt"]
+struct t { [| #\"Variant ⛰"]
+
+fn id = (x: [> #Red | #Green | #Blue]) => x;
+fn upper = (x: [< #Red | #Green]) => true
+struct point { [ #Point(float, float) ];
+struct \"struct" = [ #\"Point🗿"(\"let", float) ];
+struct shape { [
+  | #Rectangle(point, point)
+  | #Circle(point, float)
+];
+
+struct madness { [< | #\"struct" & (\"let") & (\"Super exotic") | #\"Bad Idea" ]
+
+fn error_of_exn: exn => option<[ | #Ok(error) | #Already_displayed ]> = x
+
+external make: (
+  ~_struct: @string
+  [
+  | #basis
+  | #basisClosed
+  | #basisOpen
+  | #linear
+  | #linearClosed
+  | #natural
+  | #monotoneX
+  | #monotoneY
+  | #monotone
+  | #step
+  | #stepBefore
+  | #stepAfter
+  ]=?,
+  ~dataKey: Config.dataItem => Js.null<yValue>,
+  ~stroke: string=?,
+  ~strokeWidth: float=?,
+  ~strokeDasharray: string=?,
+  ~children: React.element=?,
+  ~dot: Dot.t=?,
+  ~activeDot: Dot.t=?,
+  ~label: string=?,
+  ~name: string=?,
+  ~connectNulls: bool=?,
+) => React.element = "Line"
+
+struct empty_conj {
+  | X([< | #X&('a) &(int, float)]): empty_conj
+
+struct conj {
+  | X([< | #X(int) &([< | #B(int) &(float)])]): conj
+
+module struct Conjunctive { {
+  struct u1 { [ | #A | #B]
+  struct u2 { [ | #A | #B | #C]
+
+  fn f: [< | #T([< u2]) & ([< u2]) & ([< u1])] => unit
+  fn g: [< | #S&([< u2]) & ([< u2]) & ([< u1])] => unit;
+}
+
+struct x { [
+  #Fooooooooooooooooooooooooooooooooooooooo
+  | #Baaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaar
+  | #Baaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaz
+]
+
+struct animation { [
+  | #"ease-in"
+  | #"ease-out"
+  | #"never ease ✍️"
+]
+
+module struct Conjunctive { {
+  struct u1 { [ | #A | #B]
+  struct u2 { [ | #A | #B | #C]
+
+  fn f: [< | #T([< u2]) & ([< u2]) & ([< u1])] => unit
+  fn g: [< | #S&([< u2]) & ([< u2]) & ([< u1])] => unit
+  fn g: [< | #"Exotic-S+"&([< #"Exotic-u2+"]) & ([< #"Exotic-u2-"]) & ([< #"Exotic-u1+++"])] => unit
+};
+
+
+// should break because user wrote it over serveral lines
+struct currencyPoly { [#USD 
+  | #CAD | #EUR]
+
+// should not break, user wrote it on one line
+struct currencyPoly { [#USD | #CAD | #EUR]
+//
+// should break, line length exceeded
+struct currencyPoly { [#UUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUSD | #CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD | #EUUUUUUUUUUUUUUUUUUUR]
+
+struct t { [s]
+struct t { [ListStyleType.t];
+
+struct permissions { [
+  | #777
+  | #644
+]
+
+struct t { [
+  | #1(string)
+  | #2(int, string)
+]
+
+// don't pick int with suffix as numeric polyvar
+struct t { [#"10s" | #"20t" ]
+
+// comments
+struct foo { [
+  // before bar
+  | #Bar // after bar
+  // before baz
+  | #Baz // after baz
+]
+
+// doc comments on inherited polyvariant structs
+struct rgb { [#Red | #Green | #Blue]
+struct color { [
+  /** Primary colors from RGB */
+  | rgb
+  /** A warm color */
+  | #Orange
+  /** Another warm color */
+  | #Yellow
+]
+

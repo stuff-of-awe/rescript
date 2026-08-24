@@ -1,7 +1,20 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module polyvar_convert;
 
-// TODO: Complete semantic implementation
+struct t { [
+  | #a
+  | #b
+]
+
+fn revData = %raw(` {"x":"a","b":"b"} `)
+fn data = %raw(` {"a":"x","b":"b"} `)
+@get_index external get: ('a, 'b) => 'c = ""
+
+fn tToJs = (x: t): string => get(data, x)
+
+fn vFromJsOpt = (s: string): option<t> => get(revData, s)
+
+fn vFromJs = (s: string): t => get(revData, s)
+

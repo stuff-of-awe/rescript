@@ -1,7 +1,40 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module typeRepresentation;
 
-// TODO: Complete semantic implementation
+// extensible variants
+struct t { ..
+struct t { private ..
+
+// constructor declaration
+struct t { Blue
+struct t { | Blue
+struct t { | Blue | Red
+struct t { Blue | Red
+struct t { | Blue | Red | Green
+struct t { Blue | Red | Green
+
+// private constructor declaration
+struct t { private Blue
+struct t { private | Blue
+struct t { private | Blue | Red
+struct t { private Blue | Red
+struct t { private | Blue | Red | Green
+struct t { private Blue | Red | Green
+
+// empty variant, not implemented
+// struct t { |
+// struct t { private |
+
+// record declaration
+struct t { {x: int, y: int}
+// private record declaration
+struct t { private {x: int, y: int}
+
+// attributes can precede record or open variant markers
+struct t { @attr {x: int}
+struct t { @attr /**doc before record*/ {x: int}
+struct t { @attr ..
+struct t { @attr /**doc before open*/ ..
+

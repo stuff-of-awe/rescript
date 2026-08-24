@@ -1,7 +1,230 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module if;
 
-// TODO: Complete semantic implementation
+fn name = if true {
+  user.name
+}
+
+fn name = if true {
+  user.name
+} else {
+  "steve"
+}
+
+fn name = if true {
+  user.name
+} else if false {
+  user.lastName
+} else {
+  defaultName
+}
+
+fn () = if true {
+  fn a = 1
+  fn b = 2
+  open Belt
+  sideEffect()
+  ()
+} else {
+  fn a = 5
+  fn b = 6
+  open React
+  render()
+  ()
+}
+
+fn x = @attr if truth {
+  sideEffect()
+}
+
+if inclusions[index] = (uid, url) {
+  onChange(inclusions)
+}
+
+
+// Basic
+// if fn Some(x) = foo() {
+  // doSomethingWithX(x)
+// }
+
+// Else branch
+// if fn Some(x) = foo(){
+  // doSomethingWithX(x)
+// } else {
+  // doSomethingElse()
+// }
+
+// Else-if support
+// if fn Some(x) = foo(){
+  // doSomethingWithX(x)
+// } else if fn Some(y) = bar(){
+  // doSomethingWithY(y)
+// } else {
+  // doSomethingElse()
+// }
+
+// Mixed conditions, pattern start
+// if fn Some(x) = foo(){
+  // doSomethingWithX(x)
+// } else if n > 10 {
+  // doSomethingWithForN()
+// } else {
+  // doSomethingElse()
+// }
+
+// Mixed conditions, condition start
+// if n > 10 {
+  // doSomethingWithForN()
+// } else if fn Some(x) = foo() {
+  // doSomethingWithX(x)
+// } else {
+  // doSomethingElse()
+// }
+
+// Maintains attrs correctly
+// if n > 10 {
+  // @aa
+  // doSomethingWithForN()
+// } else if fn @bb Some(@cc x) = @dd foo() {
+  // @ee
+  // doSomethingWithY(x)
+// } else {
+  // @ff
+  // doSomethingElse()
+// }
+
+// if fn Some(x) = foo() {
+  // doSomethingWithX(x)
+// } else if fn Some(y) = bar() {
+  // doSomethingWithY(y)
+// } else if fn Some(z) = baz() {
+  // doSomethingWithZ(z)
+// }
+
+// full destructuring
+// if fn Some(Thing(With({
+  // many: Internal([Components, q]),
+// }))) as p = foo() {
+  // doSomethingWithE(e)
+// }
+
+// Assignment
+// fn a = if fn Some(x) = foo() {
+  // x
+// } else {
+  // 123
+// }
+
+// Nesting
+// fn getZ = nested =>
+  // if fn Some(point) = nested.origin {
+    // if fn Some(z) = point.z {
+      // z
+    // } else {
+      // 0
+    // }
+  // } else {
+    // 0
+  // }
+
+// Deep nesting
+// fn getZ = nested =>
+  // if fn Some(nested) = nested.a {
+    // if fn Some(nested) = nested.b {
+      // if fn Some(nested) = nested.c {
+        // if fn Some(nested) = nested.d {
+          // if fn Some(nested) = nested.e {
+            // if fn Some(nested) = nested.f {
+              // if fn Some(nested) = nested.g {
+                // z
+              // } else {
+                // 0
+              // }
+            // } else {
+              // 0
+            // }
+          // } else if fn Some(nested) = nested.g {
+            // z
+          // } else {
+            // 0
+          // }
+        // } else {
+          // a ? b : c
+        // }
+      // } else {
+        // 0
+      // }
+    // } else {
+      // 0
+    // }
+  // } else {
+    // 0
+  // }
+
+// Break testing
+// if fn Some(suuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuperLongName) = anotherSuuuuuuuuuuuuuuuuuuuuuuuuuuuperLongName() {
+  // foo()
+// }
+
+// if fn Some(suuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuperLongName) = anotherSuuuuuuuuuuuuuuuuuuuuuuuuuuuperLongNameanotherSuuuuuuuuuuuuuuuuuuuuuuuuuuuperLongName(withSomeArgsThatAreAlsoLarge, withManyArgsThatAreAlsoLarge) {
+  // foo()
+// }
+
+// if fn { suuuuuuuuuuuuuuuuuuuuuuuuuuuperLongName, suuuuuuuuuuuuuuuuuuuuuuuuuuuperLongName2, suuuuuuuuuuuuuuuuuuuuuuuuuuuperLongName3 } = buildMyRecord() {
+  // foo()
+// }
+
+// Complex nesting
+// if fn Some(Thing(With({many: Internal([Components, q])}))) as p = foo() {
+  // if fn Other(Thing(With({many: Internal([Components, q])}))) as p = foo() {
+    // doSomethingElse(e)
+  // }
+  // doSomethingWithE(e)
+// } else if fn Some(Thing(With({
+  // many: Internal([Components, q]),
+// }))) as p = foo() {
+  // doSomethingWithE(e)
+// } else if fn Some(Thing(With({
+  // many: Internal([Components, q]),
+// }))) as p = foo() {
+  // doSomethingWithE(e)
+// }
+
+// Ternary
+// fn a = b
+  // ? if fn Some(x) = foo() {
+      // 1
+    // } else {
+      // 2
+    // }
+  // : 3
+
+// fn a = b
+  // ? 1
+  // : if fn Some(x) = foo() {
+      // 1
+    // } else {
+      // 2
+    // }
+
+// fn a = b
+  // ? if fn Some(x) = foo() {
+      // 1
+    // } else {
+      // 2
+    // }
+  // : if fn Some(x) = foo() {
+      // 1
+    // } else {
+      // 2
+    // }
+
+// print parens correct
+// if fn Some(x) = (3: option<int>) {
+  // (x: int)
+// } else {
+  // (20: int)
+// }
+

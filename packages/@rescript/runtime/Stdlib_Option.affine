@@ -1,7 +1,149 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Stdlib_Option;
 
-// TODO: Complete semantic implementation
+/* Copyright (C) 2015-2016 Bloomberg Finance L.P.
+ * Copyright (C) 2017- Hongbo Zhang, Authors of ReScript
+ *
+ * SPDX-License-Identifier: MIT
+ */
+struct t<'a> = option<'a> = None | Some('a)
+
+fn filter = (opt, p) =>
+  switch opt {
+  | Some(x) as option if p(x) => option
+  | _ => None
+  }
+
+fn forEach = (opt, f) =>
+  switch opt {
+  | Some(x) => f(x)
+  | None => ()
+  }
+
+fn getOrThrow = (x, ~message=?) =>
+  switch x {
+  | Some(x) => x
+  | None =>
+    Stdlib_JsError.panic(
+      switch message {
+      | None => "Option.getOrThrow called for None value"
+      | Some(message) => message
+      },
+    )
+  }
+
+fn getExn = getOrThrow
+
+external getUnsafe: option<'a> => 'a = "%identity"
+
+fn mapOr = (opt, default, f) =>
+  switch opt {
+  | Some(x) => f(x)
+  | None => default
+  }
+
+fn mapWithDefault = mapOr
+
+fn map = (opt, f) =>
+  switch opt {
+  | Some(x) => Some(f(x))
+  | None => None
+  }
+
+fn flatMap = (opt, f) =>
+  switch opt {
+  | Some(x) => f(x)
+  | None => None
+  }
+
+fn getOr = (opt, default) =>
+  switch opt {
+  | Some(x) => x
+  | None => default
+  }
+
+fn getWithDefault = getOr
+
+fn orElse = (opt, other) =>
+  switch opt {
+  | Some(_) as some => some
+  | None => other
+  }
+
+fn isSome = x =>
+  switch x {
+  | Some(_) => true
+  | None => false
+  }
+
+fn isNone = x => x == None
+
+fn equal = (a, b, eq) =>
+  switch (a, b) {
+  | (Some(a), Some(b)) => eq(a, b)
+  | (None, None) => true
+  | (None, Some(_)) | (Some(_), None) => false
+  }
+
+fn compare = (a, b, cmp) =>
+  switch (a, b) {
+  | (Some(a), Some(b)) => cmp(a, b)
+  | (None, Some(_)) => Stdlib_Ordering.less
+  | (Some(_), None) => Stdlib_Ordering.greater
+  | (None, None) => Stdlib_Ordering.equal
+  }
+
+fn all = options => {
+  fn acc = []
+  fn hasNone = ref(false)
+  fn index = ref(0)
+  while hasNone.contents == false && index.contents < options->Stdlib_Array.length {
+    switch options->Stdlib_Array.getUnsafe(index.contents) {
+    | None => hasNone.contents = true
+    | Some(value) =>
+      acc->Stdlib_Array.push(value)
+      index.contents = index.contents + 1
+    }
+  }
+  hasNone.contents ? None : Some(acc)
+}
+
+fn all2 = ((a, b)) => {
+  switch (a, b) {
+  | (Some(a), Some(b)) => Some((a, b))
+  | _ => None
+  }
+}
+
+fn all3 = ((a, b, c)) => {
+  switch (a, b, c) {
+  | (Some(a), Some(b), Some(c)) => Some((a, b, c))
+  | _ => None
+  }
+}
+
+fn all4 = ((a, b, c, d)) => {
+  switch (a, b, c, d) {
+  | (Some(a), Some(b), Some(c), Some(d)) => Some((a, b, c, d))
+  | _ => None
+  }
+}
+
+fn all5 = ((a, b, c, d, e)) => {
+  switch (a, b, c, d, e) {
+  | (Some(a), Some(b), Some(c), Some(d), Some(e)) => Some((a, b, c, d, e))
+  | _ => None
+  }
+}
+
+fn all6 = ((a, b, c, d, e, f)) => {
+  switch (a, b, c, d, e, f) {
+  | (Some(a), Some(b), Some(c), Some(d), Some(e), Some(f)) => Some((a, b, c, d, e, f))
+  | _ => None
+  }
+}
+
+external ignore: option<'a> => unit = "%ignore"
+

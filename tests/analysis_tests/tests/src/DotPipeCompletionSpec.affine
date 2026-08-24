@@ -1,7 +1,152 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module DotPipeCompletionSpec;
 
-// TODO: Complete semantic implementation
+//
+module SomeModule = {
+  struct t { {name: string}
+
+  @get external getName: t => string = "name"
+  @send
+  external withUnlabelledArgumentNotFirst: (~name: string=?, t) => unit =
+    "withUnlabelledArgumentNotFirst"
+
+  fn thisShouldNotBeCompletedFor = () => "hi"
+}
+
+fn n = {SomeModule.name: "hello"}
+
+// Type from inside of a module
+// n.
+//   ^com
+
+@editor.completeFrom(DotPipeCompletionSpec.SomeOtherModule)
+struct structOutsideModule { {nname: string}
+
+fn doWithTypeOutsideModule = (_: structOutsideModule) => ""
+
+module CompleteFromThisToo = {
+  external a: structOutsideModule => string = "a"
+  external b: unit => structOutsideModule = "b"
+}
+
+module SomeOtherModule = {
+  @editor.completeFrom(DotPipeCompletionSpec.CompleteFromThisToo)
+  struct t { structOutsideModule
+
+  struct irrelevantType { string
+
+  @get external getNName: t => string = "nname"
+  @get external getNName2: structOutsideModule => string = "nname"
+  @get external getNName3: irrelevantType => string = "nname"
+
+  fn thisShouldNotBeCompletedFor = () => "hi"
+}
+
+fn nn: SomeOtherModule.t = {nname: "hello"}
+
+// Type from module but that's an alias
+// nn.
+//    ^com
+
+module A = {
+  @editor.completeFrom(B)
+  struct a
+
+  external withA: a => unit = "withA"
+  external make: unit => a = "makeA"
+}
+
+module B = {
+  fn b = (_a: A.a) => 1
+}
+
+external a: A.a = "a"
+
+// Main struct in other module
+// a.
+//   ^com
+
+fn xx: CompletionFromModule.SomeModule.t = {name: "hello"}
+// Type from other file
+// xx.
+//    ^com
+
+struct builtinType { array<string>
+
+fn ffff: builtinType = []
+
+// A built in struct
+// ffff.u
+//       ^com
+
+// Type outside of module with complete from pointing to other module
+fn nnn: structOutsideModule = {nname: "hello"}
+// nnn.
+//     ^com
+
+// Continuous completion
+fn xxxx = [1, 2]
+
+// xxxx->Array.filter(v => v > 10).filt
+//                                     ^com
+
+// xxxx->Array.filter(v => v > 10)->Array.joinWith(",").includ
+//                                                            ^com
+
+fn str = "hello"
+
+// str->String.toLowerCase.toUpperCa
+//                                  ^com
+
+// str->String.toLowerCase->String.toUpperCase.toLowerC
+//                                                     ^com
+
+fn cc = (t: structOutsideModule) => {
+  // t.
+  //   ^com
+  t
+}
+
+fn outOfScope = (t: structOutsideModule) => t
+
+// @editor.completeFrom(Dot) struct t
+//                         ^com
+
+// @editor.completeFrom([CompletionPipe]) struct t
+//                                     ^com
+
+// @editor.completeFrom([CompletionPipe, Dot]) struct t
+//                                          ^com
+
+fn someObj = {
+  "name": "hello",
+  "age": 123,
+}
+
+// someObj.
+//         ^com
+
+// someObj.na
+//           ^com
+
+module DOMAPI = {
+  struct htmlElement { {prefix: string}
+
+  @editor.completeFrom(DotPipeCompletionSpec.HTMLButtonElement)
+  struct rec htmlButtonElement = {mutable disabled: bool}
+}
+
+module HTMLButtonElement = {
+  open DOMAPI
+
+  @send
+  external checkValidity: htmlButtonElement => bool = "checkValidity"
+}
+
+external button: DOMAPI.htmlButtonElement = "button"
+
+// button.
+//        ^com
+

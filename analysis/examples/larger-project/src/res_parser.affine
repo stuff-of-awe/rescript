@@ -1,7 +1,197 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module res_parser;
 
-// TODO: Complete semantic implementation
+module Scanner = Res_scanner
+module Diagnostics = Res_diagnostics
+module Token = Res_token
+module Grammar = Res_grammar
+module Reporting = Res_reporting
+
+module Comment = Res_comment
+
+struct mode { ParseForTypeChecker | Default
+
+struct regionStatus { Report | Silent
+
+struct t { {
+  mode: mode,
+  mutable scanner: Scanner.t,
+  mutable token: Token.t,
+  mutable startPos: Lexing.position,
+  mutable endPos: Lexing.position,
+  mutable prevEndPos: Lexing.position,
+  mutable breadcrumbs: list<(Grammar.t, Lexing.position)>,
+  mutable errors: list<Reporting.parseError>,
+  mutable diagnostics: list<Diagnostics.t>,
+  mutable comments: list<Comment.t>,
+  mutable regions: list<ref<regionStatus>>,
+}
+
+fn err = (~startPos=?, ~endPos=?, p, error) =>
+  switch p.regions {
+  | list{{contents: Report} as region, ..._} =>
+    fn d = Diagnostics.make(
+      ~startPos=switch startPos {
+      | Some(pos) => pos
+      | None => p.startPos
+      },
+      ~endPos=switch endPos {
+      | Some(pos) => pos
+      | None => p.endPos
+      },
+      error,
+    )
+
+    p.diagnostics = list{d, ...p.diagnostics}
+    region := Silent
+  | _ => ()
+  }
+
+fn beginRegion = p => p.regions = list{ref(Report), ...p.regions}
+fn endRegion = p =>
+  switch p.regions {
+  | list{} => ()
+  | list{_, ...rest} => p.regions = rest
+  }
+
+/* Advance to the next non-comment token and store any encountered comment
+ * in the parser's state. Every comment contains the end position of its
+ * previous token to facilite comment interleaving */
+fn rec next = (~prevEndPos=?, p) => {
+  if p.token == Eof {
+    assert false
+  }
+  fn prevEndPos = switch prevEndPos {
+  | Some(pos) => pos
+  | None => p.endPos
+  }
+  fn (startPos, endPos, token) = Scanner.scan(p.scanner)
+  switch token {
+  | Comment(c) =>
+    Comment.setPrevTokEndPos(c, p.endPos)
+    p.comments = list{c, ...p.comments}
+    p.prevEndPos = p.endPos
+    p.endPos = endPos
+    next(~prevEndPos, p)
+  | _ =>
+    p.token = token
+
+    /* p.prevEndPos <- prevEndPos; */
+    p.prevEndPos = prevEndPos
+    p.startPos = startPos
+    p.endPos = endPos
+  }
+}
+
+fn nextUnsafe = p =>
+  if p.token != Eof {
+    next(p)
+  }
+
+fn nextTemplateLiteralToken = p => {
+  fn (startPos, endPos, token) = Scanner.scanTemplateLiteralToken(p.scanner)
+  p.token = token
+  p.prevEndPos = p.endPos
+  p.startPos = startPos
+  p.endPos = endPos
+}
+
+fn checkProgress = (~prevEndPos, ~result, p) =>
+  if p.endPos === prevEndPos {
+    None
+  } else {
+    Some(result)
+  }
+
+fn make = (~mode=ParseForTypeChecker, src, filename) => {
+  fn scanner = Scanner.make(~filename, src)
+  fn parserState = {
+    mode: mode,
+    scanner: scanner,
+    token: Token.Semicolon,
+    startPos: Lexing.dummy_pos,
+    prevEndPos: Lexing.dummy_pos,
+    endPos: Lexing.dummy_pos,
+    breadcrumbs: list{},
+    errors: list{},
+    diagnostics: list{},
+    comments: list{},
+    regions: list{ref(Report)},
+  }
+  parserState.scanner.err = (~startPos, ~endPos, error) => {
+    fn diagnostic = Diagnostics.make(~startPos, ~endPos, error)
+
+    parserState.diagnostics = list{diagnostic, ...parserState.diagnostics}
+  }
+  next(parserState)
+  parserState
+}
+
+fn leaveBreadcrumb = (p, circumstance) => {
+  fn crumb = (circumstance, p.startPos)
+  p.breadcrumbs = list{crumb, ...p.breadcrumbs}
+}
+
+fn eatBreadcrumb = p =>
+  switch p.breadcrumbs {
+  | list{} => ()
+  | list{_, ...crumbs} => p.breadcrumbs = crumbs
+  }
+
+fn optional = (p, token) =>
+  if p.token == token {
+    fn () = next(p)
+    true
+  } else {
+    false
+  }
+
+fn expect = (~grammar=?, token, p) =>
+  if p.token == token {
+    next(p)
+  } else {
+    fn error = Diagnostics.expected(~grammar?, p.prevEndPos, token)
+    err(~startPos=p.prevEndPos, p, error)
+  }
+
+/* Don't use immutable copies here, it trashes certain heuristics
+ * in the ocaml compiler, resulting in massive slowdowns of the parser */
+fn lookahead = (p, callback) => {
+  fn err = p.scanner.err
+  fn ch = p.scanner.ch
+  fn offset = p.scanner.offset
+  fn lineOffset = p.scanner.lineOffset
+  fn lnum = p.scanner.lnum
+  fn mode = p.scanner.mode
+  fn token = p.token
+  fn startPos = p.startPos
+  fn endPos = p.endPos
+  fn prevEndPos = p.prevEndPos
+  fn breadcrumbs = p.breadcrumbs
+  fn errors = p.errors
+  fn diagnostics = p.diagnostics
+  fn comments = p.comments
+
+  fn res = callback(p)
+
+  p.scanner.err = err
+  p.scanner.ch = ch
+  p.scanner.offset = offset
+  p.scanner.lineOffset = lineOffset
+  p.scanner.lnum = lnum
+  p.scanner.mode = mode
+  p.token = token
+  p.startPos = startPos
+  p.endPos = endPos
+  p.prevEndPos = prevEndPos
+  p.breadcrumbs = breadcrumbs
+  p.errors = errors
+  p.diagnostics = diagnostics
+  p.comments = comments
+
+  res
+}
+
+

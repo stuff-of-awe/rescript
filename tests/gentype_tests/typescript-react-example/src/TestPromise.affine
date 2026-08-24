@@ -1,7 +1,19 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module TestPromise;
 
-// TODO: Complete semantic implementation
+@genType struct promise<'a> = Js.Promise.t<'a>
+
+@genType
+struct fromPayload { {
+  x: int,
+  s: string,
+}
+
+@genType struct toPayload { {result: string}
+
+@genType fn convert = p => Js.Promise.then_(({s}) => Js.Promise.resolve({result: s}), p)
+
+@genType fn barx = (~x=Js.Promise.resolve(Some("a")), ()) => x == x
+

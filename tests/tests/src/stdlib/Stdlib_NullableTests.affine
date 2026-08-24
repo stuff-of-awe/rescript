@@ -1,7 +1,43 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Stdlib_NullableTests;
 
-// TODO: Complete semantic implementation
+fn shouldHandleNullableValues = () => {
+  fn tNull: Nullable.t<string> = %raw("null")
+  fn tUndefined: Nullable.t<string> = %raw("undefined")
+  fn tValue: Nullable.t<string> = %raw(`"hello"`)
+
+  Test.run(
+    __POS_OF__("Should handle null"),
+    switch tNull {
+    | Null => true
+    | Value(_) | Undefined => false
+    },
+    \"==",
+    true,
+  )
+
+  Test.run(
+    __POS_OF__("Should handle undefined"),
+    switch tUndefined {
+    | Undefined => true
+    | Value(_) | Null => false
+    },
+    \"==",
+    true,
+  )
+
+  Test.run(
+    __POS_OF__("Should handle value"),
+    switch tValue {
+    | Value("hello") => true
+    | _ => false
+    },
+    \"==",
+    true,
+  )
+}
+
+shouldHandleNullableValues()
+

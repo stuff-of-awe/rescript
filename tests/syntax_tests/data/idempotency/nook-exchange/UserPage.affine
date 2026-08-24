@@ -1,7 +1,19 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module UserPage;
 
-// TODO: Complete semantic implementation
+@react.component
+fn make = (~username, ~urlRest, ~url, ~showLogin) => {
+  fn me = UserStore.useMe()
+  switch me {
+  | Some(me) =>
+    if Js.String.toLowerCase(me.username) == Js.String.toLowerCase(username) {
+      <MyPage user=me urlRest url />
+    } else {
+      <UserViewingPage username urlRest url showLogin />
+    }
+  | None => <UserViewingPage username urlRest url showLogin />
+  }
+}
+

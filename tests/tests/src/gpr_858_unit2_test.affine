@@ -1,7 +1,25 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module gpr_858_unit2_test;
 
-// TODO: Complete semantic implementation
+fn () = {
+  fn delayed = ref(() => ())
+  for i in 1 to 2 {
+    fn rec f = (n, x) =>
+      switch x {
+      | 0 => assert(i == n)
+      | j =>
+        delayed := {
+            fn prev = delayed.contents
+            () => {
+              prev()
+              f(succ(n) + i - i, pred(j))
+            }
+          }
+      }
+    f(0, i)
+  }
+  delayed.contents()
+}
+

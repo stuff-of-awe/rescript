@@ -1,7 +1,24 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module functor;
 
-// TODO: Complete semantic implementation
+module struct Functor { SetLike => Set
+module struct Functor { (S: SetLike, B: BtreeLike) => NeoTree
+module struct Functor { (_: SetLike, _: BtreeLike) => NeoTree
+module struct Functor { (SetLike, BtreeLike) => NeoTree
+module struct Functor { SetLike => BtreeLike => NeoTree
+
+module struct Functor { (@attr1 _: SetLike, @attr2 _: BtreeLike) => NeoTree
+module struct Functor { @attr0 (@attr1 _: SetLike, @attr2 _: BtreeLike) => NeoTree
+
+
+module struct Functor { @attr1 SetLike => @attr2 BtreeLike => @attr3 NeoTree
+module struct Functor { @attr1 (SetLike) => @attr2 (BtreeLike) => @attr3 NeoTree
+
+module struct Functor { SetLike => Set with struct t { A.t
+module struct Functor { SetLike => (Set with struct t { A.t)
+
+module struct B { () => {
+
+}

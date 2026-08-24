@@ -1,7 +1,828 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Dapp;
 
-// TODO: Complete semantic implementation
+open Globals
+
+fn flameImg = "/img/streak-flame.png"
+
+module ShareSocial = {
+  @module("./components/shareSocialMedia") @react.component
+  external make: unit => React.element = "default"
+}
+module EditButton = {
+  @react.component
+  fn make = (~animal: TokenId.t) => {
+    fn clearAndPush = RootProvider.useClearNonUrlStateAndPushRoute()
+    fn isExplorer = Router.useIsExplorer()
+
+    <Rimble.Button
+      onClick={event => {
+        ReactEvent.Form.preventDefault(event)
+        clearAndPush(
+          "#" ++ (InputHelp.getPagePrefix(isExplorer) ++ ("details/" ++ animal->TokenId.toString)),
+        )
+      }}>
+      {React.string("Edit")}
+    </Rimble.Button>
+  }
+}
+
+module Streak = {
+  @react.component
+  fn make = (~chain, ~animal: TokenId.t) => {
+    fn animalName = \"||||"(QlHooks.useWildcardName(animal), "Loading")
+
+    fn daysHeld = QlHooks.useDaysHeld(~chain, animal)
+
+    switch daysHeld {
+    | Some((daysHeldFloat, _timeAquired)) =>
+      fn numDaysStr = daysHeldFloat->Js.Float.toFixed
+
+      <Rimble.Tooltip message=j`$animalName has been held for $numDaysStr days by the same owner.`>
+        <div id="inner" className=Styles.positionRelative>
+          <img className=Styles.flameImg src=flameImg />
+          <p className=Styles.streakText> <strong> {React.string(numDaysStr)} </strong> </p>
+        </div>
+      </Rimble.Tooltip>
+    | None => React.null
+    }
+  }
+}
+
+module DisplayAfterDate = {
+  @react.component
+  fn make = (~endDateMoment, ~beforeComponent, ~afterComponent) => {
+    fn isBeforeDate = React.useCallback1(
+      () => MomentRe.diff(endDateMoment, MomentRe.momentNow(), #seconds) > 0.,
+      [endDateMoment],
+    )
+
+    fn (beforeDate, setIsBeforeDate) = React.useState(() => isBeforeDate())
+    React.useEffect2(() => {
+      fn timeout = Js.Global.setTimeout(() => setIsBeforeDate(_ => isBeforeDate()), 1500)
+      Some(() => Js.Global.clearTimeout(timeout))
+    }, (setIsBeforeDate, isBeforeDate))
+
+    beforeDate ? beforeComponent : afterComponent
+  }
+}
+
+module AuctionDisplay = {
+  @react.component
+  fn make = (~chain, ~launchTime, ~animal) => {
+    fn currentPriceWei = Animal.useAuctionPriceWei(~chain, animal, launchTime)
+
+    fn optCurrentUsdEthPrice = UsdPriceProvider.useUsdPrice()
+
+    <>
+      <ActionButtons.Auction animal />
+      <br />
+      <br />
+      {switch chain {
+      | Client.MaticQuery =>
+        <p className={Styles.noMarginTop ++ (" " ++ Styles.noMarginBottom)}>
+          {currentPriceWei->Option.mapWithDefault("Loading"->React.string, price => <>
+            {(price->Web3Utils.fromWeiBNToEthPrecision(~digits=4) ++ " USD")->React.string}
+            <small> {" (DAI)"->React.string} </small>
+          </>)}
+        </p>
+      | Client.Neither
+      | Client.MainnetQuery =>
+        fn (priceEth, optPriceUsd) = PriceDisplay.priceWeiToTuple(
+          currentPriceWei->Option.getWithDefault(BN.new_("0")),
+          optCurrentUsdEthPrice,
+        )
+        <PriceDisplay.PurePriceDisplay priceEth optPriceUsd />
+      }}
+    </>
+  }
+}
+module AuctionDetails = {
+  @react.component
+  fn make = (~chain, ~animal: TokenId.t) => {
+    fn launchTimeOpt = QlHooks.useLaunchTimeBN(~chain, animal)
+    fn foreclosureTimeOpt = QlHooks.useForeclosureTimeBn(~chain, animal->TokenId.toString)
+
+    switch (launchTimeOpt, foreclosureTimeOpt) {
+    | (Some(launchTime), Some(foreclosurTime)) =>
+      if foreclosurTime->BN.lt(launchTime) {
+        <AuctionDisplay chain animal launchTime />
+      } else {
+        <AuctionDisplay chain animal launchTime=foreclosurTime />
+      }
+    | (Some(launchTime), None) => <AuctionDisplay chain animal launchTime />
+    | (None, Some(foreclosureTime)) => <AuctionDisplay chain animal launchTime=foreclosureTime />
+    | (None, None) => <p> {"Loading"->React.string} </p>
+    }
+  }
+}
+
+module BasicAnimalDisplay = {
+  @react.component
+  fn make = (~chain, ~animal: TokenId.t) => {
+    fn owned = animal->QlHooks.useIsAnimalOwened(~chain)
+    fn currentPatron = \"||||"(QlHooks.usePatron(~chain, animal), "Loading")
+    fn displayName = UserProvider.useDisplayName(currentPatron)
+
+    fn displayNameStr = UserProvider.displayNameToString(displayName)
+    fn clearAndPush = RootProvider.useClearNonUrlStateAndPushRoute()
+    fn nonUrlRouting = RootProvider.useNonUrlState()
+
+    fn isOnAuction = Animal.useIsOnAuction(~chain, animal)
+
+    isOnAuction
+      ? <AuctionDetails chain animal />
+      : <>
+          {switch nonUrlRouting {
+          | UserVerificationScreen
+          | UpdateDepositScreen
+          | UpdatePriceScreen(_)
+          | BuyScreen(_)
+          | AuctionScreen(_) => React.null
+          | LoginScreen(_)
+          | NoExtraState =>
+            owned ? <EditButton animal /> : <ActionButtons.Buy animal chain />
+          }}
+          <br />
+          <br />
+          <PriceDisplay chain animal />
+          <a
+            onClick={e => {
+              ReactEvent.Mouse.preventDefault(e)
+              clearAndPush(j`/#user/$currentPatron`)
+            }}>
+            {displayNameStr->restr}
+          </a>
+        </>
+  }
+}
+
+module SquareBox = {
+  // Css taken from here: https://spin.atomicobject.com/2015/07/14/css-responsive-square/
+  @react.component
+  fn make = (~children) =>
+    <div
+      className={
+        open Css
+        style(list{
+          width(#percent(100.)),
+          position(relative),
+          after(list{unsafe("content", "\"\""), display(block), paddingBottom(#percent(100.))}),
+        })
+      }>
+      <div
+        className={
+          open Css
+          style(list{position(absolute), width(#percent(100.)), height(#percent(100.))})
+        }>
+        children
+      </div>
+    </div>
+}
+
+module AnimalOnLandingPage = {
+  @react.component
+  fn make = (
+    ~animal: TokenId.t,
+    ~scalar: float=1.,
+    ~chain,
+    ~enlargement: float=1.,
+    ~optionEndDateMoment: option<MomentRe.Moment.t>,
+    ~isGqlLoaded,
+  ) => {
+    fn name = \"||||"(QlHooks.useWildcardName(animal), "Loading")
+    fn isExplorer = Router.useIsExplorer()
+
+    fn orgBadge = Animal.useGetOrgBadgeImage(~tokenId=animal)
+    fn orgId = \"||||"(QlHooks.useWildcardOrgId(~tokenId=animal), "")
+
+    fn currentPriceWei = QlHooks.usePrice(~chain, animal)
+
+    fn clearAndPush = RootProvider.useClearNonUrlStateAndPushRoute()
+    fn image = Animal.useAvatar(animal)
+
+    fn normalImage = () =>
+      <SquareBox>
+        <img
+          className={
+            open Css
+            style(list{width(#percent(100.)), height(#percent(100.)), objectFit(#contain)})
+          }
+          src=image
+        />
+      </SquareBox>
+
+    fn isOnAuction = Animal.useIsOnAuction(~chain, animal)
+
+    fn componentWithoutImg = (img, ~hideBadges: bool) =>
+      <SquareBox>
+        <div className={Styles.headerImg(enlargement, scalar)}> {img()} </div>
+        {if hideBadges {
+          React.null
+        } else {
+          <>
+            {isGqlLoaded
+              ? switch optionEndDateMoment {
+                | Some(_endDateMoment) => React.null
+                | None =>
+                  isOnAuction
+                    ? React.null
+                    : switch currentPriceWei {
+                      | Price(_) =>
+                        <div className=Styles.overlayFlameImg> <Streak chain animal /> </div>
+                      | Loading
+                      | Foreclosed(_) => React.null
+                      }
+                }
+              : React.null}
+            <div
+              onClick={e => {
+                ReactEvent.Mouse.stopPropagation(e)
+                ReactEvent.Mouse.preventDefault(e)
+                clearAndPush("#org/" ++ orgId)
+              }}
+              className={Styles.overlayBadgeImg(~x=100., ~y=80.)}>
+              <img className=Styles.flameImg src=orgBadge />
+            </div>
+          </>
+        }}
+      </SquareBox>
+
+    <div
+      id="animalBox"
+      className={
+        open Css
+        style(list{textAlign(center)})
+      }>
+      <a
+        className=Styles.clickableLink
+        onClick={event => {
+          ReactEvent.Mouse.preventDefault(event)
+          clearAndPush(
+            "#" ++
+            (InputHelp.getPagePrefix(isExplorer) ++
+            ("details/" ++ animal->TokenId.toString)),
+          )
+        }}>
+        {componentWithoutImg(normalImage, ~hideBadges=false)}
+        <div> <h2> {React.string(name)} </h2> </div>
+      </a>
+      {switch optionEndDateMoment {
+      | Some(endDateMoment) =>
+        <div>
+          <h3 className=Styles.colorGreen> {React.string("COMING IN")} </h3>
+          <CountDown endDateMoment displayUnits=false />
+        </div>
+      | None => isGqlLoaded ? <div> <BasicAnimalDisplay chain animal /> </div> : React.null
+      }}
+    </div>
+  }
+}
+
+module CarouselAnimal = {
+  @react.component
+  fn make = (~animal: TokenId.t, ~scalar, ~enlargement: float=1., ~isGqlLoaded=true, ~chain) => {
+    fn isLaunched = animal->Animal.useIsLaunched(~chain)
+
+    fn makeAnimalOnLandingPage = optionEndDateMoment =>
+      <AnimalOnLandingPage animal chain scalar optionEndDateMoment enlargement isGqlLoaded />
+    switch isLaunched {
+    | Animal.LaunchDate(endDateMoment) =>
+      <DisplayAfterDate
+        endDateMoment
+        afterComponent={makeAnimalOnLandingPage(None)}
+        beforeComponent={makeAnimalOnLandingPage(Some(endDateMoment))}
+      />
+    | Animal.Launched => makeAnimalOnLandingPage(None)
+    | Animal.Loading => makeAnimalOnLandingPage(None)
+    }
+  }
+}
+
+module AnimalCarousel = {
+  @react.component
+  fn make = (~isGqlLoaded) => {
+    fn (carouselIndex, setCarouselIndex) = React.useState(() => 17)
+    fn homePageAnimals = QlHooks.useHomePageAnimalArray()
+    fn numItems = homePageAnimals->Array.length
+    // fn numItems = Animal.orderedArray->Array.length;
+
+    <Rimble.Box className=Styles.positionRelative>
+      <Carousel
+        className=Styles.carousel
+        slidesPerPage=5
+        centered=true
+        value=carouselIndex
+        animationSpeed=1000
+        infinite=true
+        autoPlay=5000
+        arrowLeft={<span
+          className={Styles.carouselArrow(true)}
+          onClick={event => {
+            ReactEvent.Mouse.preventDefault(event)
+            setCarouselIndex(_ => carouselIndex - 1)
+            ReactEvent.Mouse.stopPropagation(event)
+          }}>
+          {`◄`->React.string}
+        </span>}
+        arrowRight={<span
+          className={Styles.carouselArrow(false)}
+          onClick={event => {
+            ReactEvent.Mouse.preventDefault(event)
+            setCarouselIndex(_ => carouselIndex + 1)
+            ReactEvent.Mouse.stopPropagation(event)
+          }}>
+          {`►`->React.string}
+        </span>}
+        arrows=true
+        onChange={test => setCarouselIndex(_ => test)}>
+        {React.array(
+          homePageAnimals->Array.mapWithIndex((index, animalInfo) => {
+            fn (opacity, scalar) = switch index {
+            | x if x == mod(carouselIndex, numItems) => (1., 1.0)
+            | x
+              if x == mod(carouselIndex - 1, numItems) || x == mod(carouselIndex + 1, numItems) => (
+                0.8,
+                0.8,
+              )
+            | x
+              if x == mod(carouselIndex - 2, numItems) || x == mod(carouselIndex + 2, numItems) => (
+                0.1,
+                0.7,
+              )
+            | _ => (0., 0.6)
+            }
+
+            <div key={animalInfo.id->TokenId.toString} className={Styles.fadeOut(opacity)}>
+              <CarouselAnimal
+                animal=animalInfo.id
+                chain={animalInfo.id->Animal.getChainIdFromAnimalId}
+                isGqlLoaded
+                scalar
+                enlargement=1.
+              />
+            </div>
+          }),
+        )}
+      </Carousel>
+    </Rimble.Box>
+  }
+}
+
+module AnimalActionsOnDetailsPage = {
+  module Unowned = {
+    @react.component
+    fn make = (~chain, ~animal, ~price) => <>
+      {switch animal->Animal.useIsLaunched(~chain) {
+      | LaunchDate(endDateMoment) =>
+        <DisplayAfterDate
+          endDateMoment
+          afterComponent={price()}
+          beforeComponent={<React.Fragment> <CountDown endDateMoment /> </React.Fragment>}
+        />
+      | Launched => price()
+      | Loading => <Rimble.Loader />
+      }}
+    </>
+  }
+
+  @react.component
+  fn make = (~chain, ~animal) => {
+    fn owned = animal->QlHooks.useIsAnimalOwened(~chain)
+    // fn currentAccount =
+    //   RootProvider.useCurrentUser()->mapWithDefault("loading", a => a);
+    fn currentPatron = \"||||"(QlHooks.usePatron(~chain, animal), "Loading")
+    fn displayName = UserProvider.useDisplayName(currentPatron)
+    fn displayNameStr = UserProvider.displayNameToString(displayName)
+    fn clearAndPush = RootProvider.useClearNonUrlStateAndPushRoute()
+
+    fn nonUrlRouting = RootProvider.useNonUrlState()
+    fn isOnAuction = Animal.useIsOnAuction(~chain, animal)
+
+    fn price = () =>
+      isOnAuction
+        ? <AuctionDetails chain animal />
+        : <React.Fragment>
+            <a
+              onClick={e => {
+                ReactEvent.Mouse.preventDefault(e)
+                clearAndPush(j`/#user/$currentPatron`)
+              }}>
+              {displayNameStr->restr}
+            </a>
+            <PriceDisplay chain animal />
+            {switch nonUrlRouting {
+            | UserVerificationScreen
+            | UpdateDepositScreen
+            | UpdatePriceScreen(_)
+            | BuyScreen(_)
+            | AuctionScreen(_) => React.null
+            | LoginScreen(_)
+            | NoExtraState =>
+              <ActionButtons.Buy chain animal />
+            }}
+          </React.Fragment>
+
+    if owned {
+      <React.Fragment>
+        <PriceDisplay animal chain />
+        <ActionButtons.UpdatePrice animal />
+        <br />
+        <ActionButtons.UpdateDeposit />
+        <br />
+        // {UserProvider.useIsUserValidated(currentAccount)
+        //    ? <ShareSocial /> : <Validate />}
+        <Validate />
+      </React.Fragment>
+    } else {
+      <Unowned chain animal price />
+    }
+  }
+}
+
+module DetailsViewAnimal = {
+  @react.component
+  fn make = (~chain, ~animal: TokenId.t) => {
+    fn orgId = \"||||"(QlHooks.useWildcardOrgId(~tokenId=animal), "")
+
+    fn clearAndPush = RootProvider.useClearNonUrlStateAndPushRoute()
+
+    fn image = Animal.useAvatar(animal)
+    fn optArtistInfo = QlHooks.useWildcardArtist(animal)
+
+    fn ownedAnimalImg = {
+      open Css
+      style(list{
+        position(absolute),
+        zIndex(1),
+        maxWidth(#percent(100.)),
+        top(#percent(50.)),
+        transform(translate(#percent(-50.), #percent(-50.))),
+        left(#percent(50.)),
+      })
+    }
+
+    fn normalImage = () => <img className=ownedAnimalImg src=image />
+    fn orgBadge = Animal.useGetOrgBadgeImage(~tokenId=animal)
+
+    fn displayAnimal = animalImage =>
+      <SquareBox>
+        {animalImage()}
+        {optArtistInfo->Option.mapWithDefault(React.null, artistInfo =>
+          <p
+            className={
+              open Css
+              style(list{
+                position(absolute),
+                bottom(#percent(2.)),
+                textAlign(center),
+                width(#percent(100.)),
+              })
+            }>
+            {"Art by: "->React.string}
+            <a
+              onClick={e => {
+                ReactEvent.Mouse.preventDefault(e)
+                clearAndPush("/#artist/" ++ artistInfo.id)
+              }}>
+              {artistInfo.name->React.string}
+            </a>
+          </p>
+        )}
+        <div
+          onClick={e => {
+            ReactEvent.Mouse.stopPropagation(e)
+            ReactEvent.Mouse.preventDefault(e)
+            clearAndPush("#org/" ++ orgId)
+          }}
+          className={Styles.overlayBadgeImg(~x=80., ~y=80.)}>
+          <img className=Styles.flameImg src=orgBadge />
+        </div>
+      </SquareBox>
+
+    <React.Fragment>
+      {displayAnimal(() => normalImage())}
+      <h2> {\"||||"(QlHooks.useWildcardName(animal), "Loading")->restr} </h2>
+      <AnimalActionsOnDetailsPage chain animal />
+    </React.Fragment>
+  }
+}
+
+module DetailsView = {
+  @react.component
+  fn make = (~chain, ~optionAnimal: option<TokenId.t>) => {
+    %log.info(
+      "optionAnimal"
+      ("a", optionAnimal)
+    )
+
+    switch optionAnimal {
+    | None =>
+      <div>
+        <h1> {React.string("We are unable to find that animal in our system.")} </h1>
+        <p> {"Please check the spelling and try again."->restr} </p>
+      </div>
+    | Some(animal) => <DetailsViewAnimal chain animal />
+    }
+  }
+}
+
+module DefaultLook = {
+  @react.component
+  fn make = (~isGqlLoaded) => {
+    fn url = ReasonReactRouter.useUrl()
+
+    <div className=Styles.centerText>
+      {switch Js.String.split("/", url.hash) {
+      | ["details", animalStr]
+      | ["explorer", "details", animalStr]
+      | ["explorer", "details", animalStr, ""] =>
+        %log.info(
+          "the animalString"
+          ("a", animalStr)
+        )
+        fn optionAnimal = TokenId.make(animalStr)
+        fn chain =
+          optionAnimal->Option.mapWithDefault(Client.MainnetQuery, Animal.getChainIdFromAnimalId)
+
+        <DetailsView chain optionAnimal={TokenId.make(animalStr)} />
+      | _ =>
+        <React.Fragment>
+          <AnimalCarousel isGqlLoaded />
+          <Rimble.Box className=Styles.dappImagesCounteractOffset>
+            {isGqlLoaded ? <TotalRaised /> : React.null}
+          </Rimble.Box>
+        </React.Fragment>
+      }}
+    </div>
+  }
+}
+
+module DefaultLeftPanel = {
+  @react.component
+  fn make = () => {
+    fn translationModeContext = ReactTranslate.useTranslationModeContext()
+    fn translation = ReactTranslate.useTranslate(translationModeContext.translationMode)
+    <React.Fragment>
+      <h1 className=Styles.heading>
+        <span className=Styles.colorBlue> {translation("bluetext")->restr} </span>
+        <br />
+        {translation("ethereum")->restr}
+        <br />
+        <span className=Styles.colorGreen> {"conservation"->restr} </span>
+        {(" " ++ translation("tokens"))->restr}
+      </h1>
+      <hr />
+      <h3 className=Styles.subHeading> {translation("subHeading")->restr} </h3>
+    </React.Fragment>
+  }
+}
+
+module UnlaunchedAnimalInfo = {
+  @react.component
+  fn make = (~chain, ~endDateMoment, ~animal: TokenId.t) => {
+    fn animalName = \"||||"(QlHooks.useWildcardName(animal), "Loading")
+
+    fn ratio = QlHooks.usePledgeRate(~chain, animal)
+    fn monthlyRate = Js.Float.toString(ratio *. 100.)
+
+    <DisplayAfterDate
+      endDateMoment
+      afterComponent={<Info chain tokenId=animal />}
+      beforeComponent={<React.Fragment>
+        <h2> {"This animal will launch in:"->React.string} </h2>
+        <CountDown endDateMoment />
+        <br />
+        <br />
+        <br />
+        {if ratio == 0. {
+          <p> {"The monthly pledge rate will be revealed at launch."->restr} </p>
+        } else {
+          <>
+            <small>
+              <strong>
+                {"Monthly Pledge Rate:"->restr}
+                <Rimble.Tooltip
+                  message={"This is the monthly percentage contribution of " ++
+                  (animalName ++
+                  "'s sale price that will go towards conservation of at risk animals. This is deducted continuously from the deposit and paid by the owner of the animal")}
+                  placement="top">
+                  <span> {`ⓘ`->restr} </span>
+                </Rimble.Tooltip>
+              </strong>
+            </small>
+            <br />
+            {(monthlyRate ++ " %")->restr}
+          </>
+        }}
+      </React.Fragment>}
+    />
+  }
+}
+
+module AnimalInfo = {
+  @react.component
+  fn make = (~chain, ~animal: TokenId.t) => {
+    fn animalDescription = \"||||"(QlHooks.useWildcardDescription(animal), ["Loading"])
+    fn optAnimalMedia = animal->Animal.useAlternateImage
+
+    fn animalStatus = animal->Animal.useTokenStatus(~chain)
+
+    // TODO: the ethereum address is really terribly displayed. But the default in Rimble UI includes a QR code scanner (which is really ugly).
+    // https://rimble.consensys.design/components/rimble-ui/EthAddress#props
+    // https://github.com/ConsenSys/rimble-ui/blob/dd470f00374a05c860b558a2cb9317861e4a0d89/src/EthAddress/index.js (maybe make a PR here with some changes)
+    <Rimble.Box m=5>
+      <ReactTabs>
+        <ReactTabs.TabList>
+          <ReactTabs.Tab> {"Story"->React.string} </ReactTabs.Tab>
+          <ReactTabs.Tab> {"Details"->React.string} </ReactTabs.Tab>
+          {optAnimalMedia->mapd(React.null, _ =>
+            <ReactTabs.Tab> {"Media"->React.string} </ReactTabs.Tab>
+          )}
+        </ReactTabs.TabList>
+        <ReactTabs.TabPanel>
+          <h2> {"Story"->React.string} </h2>
+          <div
+            className={
+              open Css
+              style(list{maxHeight(#em(26.)), overflow(#scroll)})
+            }>
+            {React.array(
+              animalDescription->Array.mapWithIndex((i, paragraphText) =>
+                <p key={i->string_of_int}> {paragraphText->React.string} </p>
+              ),
+            )}
+          </div>
+          {animal->TokenId.toString == "13"
+          // Glen
+            ? <a href="/#dao">
+                <span
+                  className={
+                    open Css
+                    style(list{color(hex("72c7d7"))})
+                  }>
+                  {"Vote for your favourite conservation"->restr}
+                </span>
+              </a>
+            : React.null}
+        </ReactTabs.TabPanel>
+        // [@warning "-102"]
+        <ReactTabs.TabPanel>
+          {switch animalStatus {
+          | Loading => <Rimble.Loader />
+          | WaitingForLaunch(endDateMoment) => <UnlaunchedAnimalInfo chain endDateMoment animal />
+          | Launched(auctionStartTime) =>
+            <Info.Auction chain auctionStartTime abandoned=false tokenId=animal />
+          | Foreclosed(auctionStartTime) =>
+            <Info.Auction chain auctionStartTime abandoned=true tokenId=animal />
+          | Owned(_) => <Info chain tokenId=animal />
+          }}
+        </ReactTabs.TabPanel>
+        <ReactTabs.TabPanel>
+          {optAnimalMedia->mapd(React.null, media =>
+            <img
+              className={
+                open Css
+                style(list{width(#percent(100.))})
+              }
+              src={CONSTANTS.cdnBase ++ media}
+            />
+          )}
+        </ReactTabs.TabPanel>
+      </ReactTabs>
+    </Rimble.Box>
+  }
+}
+
+@react.component
+fn make = (~currentAnimal) => {
+  // fn isGqlLoaded = QlStateManager.useIsInitialized();
+  fn isGqlLoaded = true
+  fn nonUrlRouting = RootProvider.useNonUrlState()
+  fn clearNonUrlState = RootProvider.useClearNonUrlState()
+  fn isDetailView = Router.useIsDetails()
+  fn optAnimalForDetails = Router.useAnimalForDetails()
+
+  <Rimble.Flex flexWrap={isDetailView ? "wrap-reverse" : "wrap"} alignItems="start">
+    <Rimble.Box p=1 width=[1., 1., 0.5]>
+      <React.Fragment>
+        {switch nonUrlRouting {
+        | LoginScreen(_followOnAction) => <Login />
+        | BuyScreen(animal) =>
+          <div
+            className={
+              open Css
+              style(list{position(#relative)})
+            }>
+            <Rimble.Button.Text
+              icononly=true
+              icon="Close"
+              color="moon-gray"
+              position="absolute"
+              top=0
+              right=0
+              m=1
+              onClick={_ => clearNonUrlState()}
+            />
+            <Buy chain={Animal.getChainIdFromAnimalId(animal)} tokenId=animal />
+          </div>
+        | AuctionScreen(animal) =>
+          <div
+            className={
+              open Css
+              style(list{position(#relative)})
+            }>
+            <Rimble.Button.Text
+              icononly=true
+              icon="Close"
+              color="moon-gray"
+              position="absolute"
+              top=0
+              right=0
+              m=1
+              onClick={_ => clearNonUrlState()}
+            />
+            <Buy chain={Animal.getChainIdFromAnimalId(animal)} tokenId=animal />
+          </div>
+        | UserVerificationScreen =>
+          <div
+            className={
+              open Css
+              style(list{position(#relative)})
+            }>
+            <Rimble.Button.Text
+              icononly=true
+              icon="Close"
+              color="moon-gray"
+              position="absolute"
+              top=0
+              right=0
+              m=1
+              onClick={_ => clearNonUrlState()}
+            />
+            <React.Suspense fallback={<Rimble.Loader />}> <LazyThreeBoxUpdate /> </React.Suspense>
+          </div>
+        | UpdateDepositScreen =>
+          <div
+            className={
+              open Css
+              style(list{position(#relative)})
+            }>
+            <Rimble.Button.Text
+              icononly=true
+              icon="Close"
+              color="moon-gray"
+              position="absolute"
+              top=0
+              right=0
+              m=1
+              onClick={_ => clearNonUrlState()}
+            />
+            <UpdateDeposit
+              chain={currentAnimal->Option.mapWithDefault(
+                Client.MainnetQuery,
+                Animal.getChainIdFromAnimalId,
+              )}
+              closeButtonText="Back to animal view"
+            />
+          </div>
+        | UpdatePriceScreen(animal) =>
+          <div
+            className={
+              open Css
+              style(list{position(#relative)})
+            }>
+            <Rimble.Button.Text
+              icononly=true
+              icon="Close"
+              color="moon-gray"
+              position="absolute"
+              top=0
+              right=0
+              m=1
+              onClick={_ => clearNonUrlState()}
+            />
+            <UpdatePrice chain={Animal.getChainIdFromAnimalId(animal)} tokenId=animal />
+          </div>
+        | NoExtraState =>
+          switch optAnimalForDetails {
+          | Some(animal) => <AnimalInfo chain={Animal.getChainIdFromAnimalId(animal)} animal />
+          | None => <DefaultLeftPanel />
+          }
+        }}
+      </React.Fragment>
+    </Rimble.Box>
+    <Rimble.Box
+      p=1
+      className={
+        open Css
+        style(list{media("(max-width: 831px)", list{overflow(#hidden)})})
+      }
+      width=[1., 1., 0.5]>
+      <DefaultLook isGqlLoaded />
+    </Rimble.Box>
+  </Rimble.Flex>
+}
+

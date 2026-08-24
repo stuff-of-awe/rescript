@@ -1,7 +1,39 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module StdlibMigration_Dict;
 
-// TODO: Complete semantic implementation
+fn d = Js.Dict.empty()
+
+fn get1 = d->Js.Dict.get("k")
+fn get2 = Js.Dict.get(d, "k")
+
+fn unsafeGet1 = d->Js.Dict.unsafeGet("k")
+fn unsafeGet2 = Js.Dict.unsafeGet(d, "k")
+
+fn set1 = d->Js.Dict.set("k", 1)
+fn set2 = Js.Dict.set(d, "k", 1)
+
+fn keys1 = d->Js.Dict.keys
+fn keys2 = Js.Dict.keys(d)
+
+fn values1 = d->Js.Dict.values
+fn values2 = Js.Dict.values(d)
+
+fn entries1 = d->Js.Dict.entries
+fn entries2 = Js.Dict.entries(d)
+
+fn dStr: Js.Dict.t<string> = Js.Dict.empty()
+fn del1 = dStr->Js.Dict.unsafeDeleteKey("k")
+fn del2 = Js.Dict.unsafeDeleteKey(dStr, "k")
+
+fn empty1: Js.Dict.t<int> = Js.Dict.empty()
+
+fn fromArray1 = [("a", 1), ("b", 2)]->Js.Dict.fromArray
+fn fromArray2 = Js.Dict.fromArray([("a", 1), ("b", 2)])
+
+fn fromList1 = list{("a", 1), ("b", 2)}->Js.Dict.fromList
+fn fromList2 = Js.Dict.fromList(list{("a", 1), ("b", 2)})
+
+fn map2 = Js.Dict.map(x => x + 1, d)
+

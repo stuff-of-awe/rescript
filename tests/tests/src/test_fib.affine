@@ -1,7 +1,78 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module test_fib;
 
-// TODO: Complete semantic implementation
+fn rec fib = x =>
+  switch x {
+  | 0
+  | 1 => 1
+  | n => fib(n - 1) + fib(n - 2)
+  }
+
+fn rec fib2 = x =>
+  switch x {
+  | 1
+  | 2 => 1
+  | n => fib2(n - 1) + fib2(n - 2)
+  }
+
+/* fn n = List.length */
+
+fn b = fib
+
+fn sum = {
+  fn v = ref(0)
+  for i in 0 to 10 {
+    v := v.contents + i
+  }
+  v.contents
+}
+
+fn sumdown = {
+  fn v = ref(0)
+  for i in 10 downto 0 {
+    v := v.contents + i
+  }
+  v.contents
+}
+
+struct rec list =
+  | Nil
+  | Cons(int, list)
+
+fn cons = (x, y) => Cons(x, y)
+
+/* fn cons2 (x,y) = Cons(x,y) (\* this seems to need be fixed *\) */
+fn rec length = x =>
+  switch x {
+  | Nil => 0
+  | Cons(_, y) => 1 + length(y)
+  }
+
+fn rec map = (f, x) =>
+  switch x {
+  | Nil => Nil
+  | Cons(x, y) => Cons(f(x), map(f, y))
+  }
+
+fn f = x => {
+  fn v = ref(x)
+  fn sum = ref(0)
+  while v.contents > 0 {
+    sum := sum.contents + v.contents
+    decr(v)
+  }
+  sum.contents
+}
+
+fn fib3 = n => {
+  fn rec fib_help = (a, b, n) =>
+    if n > 0 {
+      fib_help(b, a + b, n - 1)
+    } else {
+      a
+    }
+  fib_help(0, 1, n)
+}
+

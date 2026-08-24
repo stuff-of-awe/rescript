@@ -1,7 +1,23 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module AuthenticityToken;
 
-// TODO: Complete semantic implementation
+exception CSRFTokenMissing
+exception CSRFTokenEmpty
+
+open Webapi.Dom
+
+fn fromHead = () => {
+  fn metaTag = document->Document.querySelector("meta[name='csrf-token']")
+
+  switch metaTag {
+  | None => throw(CSRFTokenMissing)
+  | Some(tag) =>
+    switch tag->Element.getAttribute("content") {
+    | None => throw(CSRFTokenEmpty)
+    | Some(token) => token
+    }
+  }
+}
+

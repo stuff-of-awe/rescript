@@ -1,7 +1,19 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module exoticIdent;
 
-// TODO: Complete semantic implementation
+struct \"struct" = User.\"struct" = {
+  \"module": \"struct",
+  \"let": \"module"
+}
+
+struct \"Color" =
+  | Red(\"let", \"module", \"struct")
+  | Blue(\"let", \"module", \"struct"): \"Color"<\"let", \"SuperType">
+
+struct \"struct"<'\"😱 gadt", '\"😻">
+  constraint '\"struct" = \"let"
+
+struct \"struct"<'\"😆SuperIdent"> += Blue(\"struct", \"ExtremeType") 
+

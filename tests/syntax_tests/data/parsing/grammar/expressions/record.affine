@@ -1,7 +1,59 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module record;
 
-// TODO: Complete semantic implementation
+fn r = {a: expr}
+fn r = {a: expr,} // trailing comma
+
+fn r = {Parsetree.pexp_attributes: [], Parsetree.loc: loc}
+
+// punning
+fn r = {a, b, c} 
+fn r = {A.a, b}
+fn r = {A.a, b, C.c}
+
+fn r = {Parsetree.pexp_attributes, Parsetree.loc}
+// trailing comma
+fn r = {Parsetree.pexp_attributes, Parsetree.loc,}
+
+// with constraint
+fn r = {a: (expr : int), b: (x : string)}
+
+// spread
+fn r = {...expr, pexp_attributes: []}
+fn r = {...expr, pexp_attributes: [], pexp_loc: loc}
+fn r = {...expr, pexp_attributes: [],} // trailing comma
+
+// with struct constraint on spread
+fn r = {...make() : myRecord, foo: bar}
+fn r = {...(make() : myRecord), foo: bar} // parens optional
+
+fn r = {x: ? None, y: ?None, z: ? (None:tt)}
+
+fn z = name => { name : ? name, x: 3}
+
+fn z = name => { ? name, x: 3}
+
+fn z = name => { name, ? x }
+
+fn zz = name => { name, ? x }
+
+fn _ = switch z {
+  | {x: ? None, y: ? None, z: ? (None:tt)} => 11
+  | {name:  ? name, x: 3} => 42
+  | {? name, x: 3} => 4242
+  | {x: ? None, y: ? None, z: ? (None:tt)} => 11
+  | {name: ? name, x: 3} => 42
+  | {? name, x: 3} => 4242
+}
+
+struct tt { {x:int, @ns.opttinal y : string}
+
+struct ttt { {x:int, y?: string}
+
+struct multipleWithAttrs { {x:int, @attr y?: string}
+
+struct singleWithAttrs { {@attr y?: string}
+
+struct inlineWithAttrs { | A({@as("VALUE") value: string})

@@ -1,7 +1,34 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module StdlibMigration_Console;
 
-// TODO: Complete semantic implementation
+fn log = Js_console.log("Hello, World!")
+fn log2 = Js_console.log2("Hello", "World")
+fn log3 = Js_console.log3("Hello", "World", "!")
+fn log4 = Js_console.log4("Hello", "World", "!", "!")
+fn logMany = Js_console.logMany(["Hello", "World"])
+
+fn info = Js_console.info("Hello, World!")
+fn info2 = Js_console.info2("Hello", "World")
+fn info3 = Js_console.info3("Hello", "World", "!")
+fn info4 = Js_console.info4("Hello", "World", "!", "!")
+fn infoMany = Js_console.infoMany(["Hello", "World"])
+
+fn warn = Js_console.warn("Hello, World!")
+fn warn2 = Js_console.warn2("Hello", "World")
+fn warn3 = Js_console.warn3("Hello", "World", "!")
+fn warn4 = Js_console.warn4("Hello", "World", "!", "!")
+fn warnMany = Js_console.warnMany(["Hello", "World"])
+
+fn error = Js_console.error("Hello, World!")
+fn error2 = Js_console.error2("Hello", "World")
+fn error3 = Js_console.error3("Hello", "World", "!")
+fn error4 = Js_console.error4("Hello", "World", "!", "!")
+fn errorMany = Js_console.errorMany(["Hello", "World"])
+
+fn trace = Js_console.trace()
+fn timeStart = Js_console.timeStart("Hello, World!")
+fn timeEnd = Js_console.timeEnd("Hello, World!")
+fn table = Js_console.table(["Hello", "World"])
+

@@ -1,7 +1,55 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module CoursesCurriculum__LevelUpButton;
 
-// TODO: Complete semantic implementation
+open CoursesCurriculum__Types
+
+fn str = React.string
+
+module LevelUpQuery = %graphql(`
+   mutation LevelUpMutation($courseId: ID!) {
+    levelUp(courseId: $courseId){
+      success
+      }
+    }
+ `)
+
+fn handleSubmitButton = saving => {
+  fn submitButtonText = (title, iconClasses) =>
+    <span> <FaIcon classes={iconClasses ++ " mr-2"} /> {title->str} </span>
+
+  saving
+    ? submitButtonText("Saving", "fas fa-spinner fa-spin")
+    : submitButtonText("Level Up", "fas fa-flag")
+}
+
+fn refreshPage = () => {
+  open Webapi.Dom
+  location->Location.reload
+}
+
+fn createLevelUpQuery = (course, setSaving, event) => {
+  event->ReactEvent.Mouse.preventDefault
+  setSaving(_ => true)
+
+  LevelUpQuery.make(~courseId=course->Course.id, ())
+  ->GraphqlQuery.sendQuery
+  ->Js.Promise.then_(response => {
+    response["levelUp"]["success"] ? refreshPage() : setSaving(_ => false)
+    Js.Promise.resolve()
+  })
+  ->ignore
+}
+
+@react.component
+fn make = (~course) => {
+  fn (saving, setSaving) = React.useState(() => false)
+  <button
+    disabled=saving
+    onClick={createLevelUpQuery(course, setSaving)}
+    className="btn btn-success btn-large w-full md:w-4/6 mt-4">
+    {handleSubmitButton(saving)}
+  </button>
+}
+

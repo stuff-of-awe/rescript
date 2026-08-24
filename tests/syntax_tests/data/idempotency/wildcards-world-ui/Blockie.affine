@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Blockie;
 
-// TODO: Complete semantic implementation
+@module("./blockie-default.js")
+external makeBlockie: (string) => string = "default"
+

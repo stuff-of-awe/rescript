@@ -1,7 +1,20 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module TextareaAutosize;
 
-// TODO: Complete semantic implementation
+open Webapi.Dom
+
+@module external autosize: Dom.element => unit = "autosize"
+@module("autosize")
+external autosizeDestroy: Dom.element => unit = "destroy"
+@module("autosize")
+external autosizeUpdate: Dom.element => unit = "update"
+
+fn perform = (f, id) =>
+  document->Document.getElementById(id)->OptionUtils.mapWithDefault(element => element->f, ())
+
+fn create = id => id->perform(autosize)
+fn update = id => id->perform(autosizeUpdate)
+fn destroy = id => id->perform(autosizeDestroy)
+

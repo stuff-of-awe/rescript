@@ -1,7 +1,37 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module GraphqlErrorHandler;
 
-// TODO: Complete semantic implementation
+module struct Error { {
+  struct t
+  fn notification: t => (string, string)
+}
+
+module Make = (Error: Error) => {
+  exception Errors(array<Error.t>)
+
+  fn handler = ((), x) =>
+    switch x {
+    | Errors(errors) =>
+      errors->Array.iter(error => {
+        fn (title, message) = Error.notification(error)
+        Notification.error(title, message)
+      })
+    }
+
+  fn catch = (callback, promise) =>
+    promise->Js.Promise.catch(error => {
+      switch error->handler() {
+      | Some(_x) => callback()
+      | None =>
+        Notification.error(
+          "Something went wrong!",
+          "An unexpected error has occurred, and our team has been notified about this. Please reload the page and try again.",
+        )
+        callback()
+      }
+      Js.Promise.resolve()
+    })
+}
+

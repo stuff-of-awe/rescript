@@ -1,7 +1,14 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module pipe;
 
-// TODO: Complete semantic implementation
+fn s1 = @ann (x->foo)
+fn s1b = @ann x->foo
+
+fn s2 = @ann (x->foo)
+fn s2b = @ann x->foo
+
+fn s3 = @ann (x**foo)
+fn s3b = @ann x**foo
+

@@ -1,7 +1,78 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module record_name_test;
 
-// TODO: Complete semantic implementation
+/*
+To work around unused attribute checking
+
+- we mark it used in ppx stage
+we can not mark it in parsing since it won't
+works for reason
+*/
+struct t { {
+  @as("THIS_IS_NOT_EXPRESSIBLE_IN_BUCKLE") mutable x: int,
+  /* test key word later */
+}
+
+fn f = x => {x: x}
+
+fn set = x => {
+  x.x = 3
+  x.x * 2
+}
+
+struct x { t = private {@as("THIS_IS_NOT_EXPRESSIBLE_IN_BUCKLE") mutable x: int}
+
+struct rec t0 = {x: t0, y: int}
+
+fn f1 = u =>
+  switch u {
+  | {x: {x: {x: {y}}}} => y
+  }
+
+struct t1 { {mutable x': int}
+
+fn f2 = (x: t1) => {
+  x.x' = x.x' + 3
+  {x': x.x' + 3}
+}
+
+struct t2 { {@as("open") mutable x': int}
+
+fn f3 = (x: t2) => {
+  x.x' = x.x' + 3
+  {x': x.x' + 3}
+}
+
+struct t3 { {@as("in") mutable x': int}
+
+fn f3 = (x: t3) => {
+  x.x' = x.x' + 3
+  {x': x.x' + 3}
+}
+
+struct rec entry = {
+  @as("EXACT_MAPPING_TO_JS_LABEL") x: int,
+  @as("EXACT_2") y: int,
+  z: obj,
+}
+and obj = {@as("hello") hi: int}
+
+fn f4 = ({x, y, z: {hi}}: entry) => (x + y + hi) * 2
+
+/* either x or y is a mistake */
+
+struct t6 { {
+  @as("x") x: int,
+  @as("y") y: int,
+}
+/* allow this case */
+
+@obj external ff: (~x: int, ~h: @as(3) _) => _ = ""
+@obj external ff2: (~x: int, ~h: @as(3) _) => {"x": int} = ""
+fn u = () => {
+  ignore(ff(~x=3))
+  ff2(~x=22)
+}
+

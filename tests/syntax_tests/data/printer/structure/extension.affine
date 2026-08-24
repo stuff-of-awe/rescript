@@ -1,7 +1,20 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module extension;
 
-// TODO: Complete semantic implementation
+%%raw("__eval__gc()")
+
+@attr
+%%raw("__eval__gc()")
+
+@attrStructureLvl @attrStructureLvl2 @attrStructureLvl3
+%%raw("__eval__gc()")
+
+@attrStructureLvl @attrStructureLvl2 @attrStructureLvl3 @attrStructureLvl4 @attrStructureLvl5
+%%raw("__eval__gc()")
+
+%%private(
+  @module("./logo.svg") external logo: string = "default"
+)
+

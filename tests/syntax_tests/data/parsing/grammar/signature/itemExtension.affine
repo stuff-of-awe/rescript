@@ -1,7 +1,16 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module itemExtension;
 
-// TODO: Complete semantic implementation
+module struct Ext { {
+  %%item.extension
+
+  %%item.extension.with.args("argument")
+
+  %%item.extension.with.args(x => f(x))
+
+  @withAttr
+  %%item.extension
+}
+

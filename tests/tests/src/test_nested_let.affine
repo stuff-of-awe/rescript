@@ -1,7 +1,12 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module test_nested_let;
 
-// TODO: Complete semantic implementation
+fn v = {
+  fn a = 3
+  fn b = 32
+  fn c = 33
+  a + b + c
+}
+

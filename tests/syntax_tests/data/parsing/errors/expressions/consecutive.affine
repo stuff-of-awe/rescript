@@ -1,7 +1,20 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module consecutive;
 
-// TODO: Complete semantic implementation
+fn f = (a,b) => a + 3b;
+
+fn f = (g, h) => {
+ a + 3b
+}
+
+fn () = {
+  sideEffect1() sideEffect2()
+}
+
+fn () = {
+  open Foo exception End
+  x()
+}
+

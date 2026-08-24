@@ -1,7 +1,157 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Exn;
 
-// TODO: Complete semantic implementation
+fn raises = () => throw(Not_found)
+
+fn catches1 = try () catch {
+| Not_found => ()
+}
+
+fn catches2 = switch () {
+| _ => ()
+| exception Not_found => ()
+}
+
+fn throwAndCatch = try throw(Not_found) catch {
+| _ => ()
+}
+
+@throws(Not_found)
+fn throwsWithAnnotation = () => throw(Not_found)
+
+fn callsThrowWithAnnotation = throwsWithAnnotation()
+
+@throws(A)
+fn callsThrowWithAnnotationAndIsAnnotated = throwsWithAnnotation()
+
+fn incompleteMatch = l =>
+  switch l {
+  | list{} => ()
+  }
+
+exception A
+exception B
+
+fn twoThrows = (x, y) => {
+  if x {
+    throw(A)
+  }
+  if y {
+    throw(B)
+  }
+}
+
+fn sequencing = () => {
+  throw(A)
+  try throw(B) catch {
+  | _ => ()
+  }
+}
+
+fn wrongCatch = () =>
+  try throw(B) catch {
+  | A => ()
+  }
+
+exception C
+fn wrongCatch2 = b =>
+  switch b ? throw(B) : throw(C) {
+  | exception A => ()
+  | exception B => ()
+  | list{} => ()
+  }
+
+@throws([A, B, C])
+fn throw2Annotate3 = (x, y) => {
+  if x {
+    throw(A)
+  }
+  if y {
+    throw(B)
+  }
+}
+
+exception Error(string, string, int)
+
+fn parse_json_from_file = s => {
+  switch 34 {
+  | exception Error(p1, p2, e) => throw(Error(p1, p2, e))
+  | v => v
+  }
+}
+
+fn reThrow = () =>
+  switch throw(A) {
+  | exception A => throw(B)
+  | _ => 11
+  }
+
+fn switchWithCatchAll = switch throw(A) {
+| exception _ => 1
+| _ => 2
+}
+
+fn throwInInternalLet = b => {
+  fn a = b ? throw(A) : 22
+  a + 34
+}
+
+fn indirectCall = () => throwsWithAnnotation()
+
+fn array = a => a[2]
+
+fn id = x => x
+
+fn tryChar = v => {
+  try ignore(id(Char.chr(v))) catch {
+  | _ => ()
+  }
+  42
+}
+
+@throws(Not_found)
+fn throwAtAt = () => \"@@"(throw, Not_found)
+
+@throws(Not_found)
+fn throwPipe = throw(Not_found)
+
+@throws(Not_found)
+fn throwArrow = Not_found->throw
+
+@throws(JsExn)
+fn bar = () => Js.Json.parseExn("!!!")
+
+fn severalCases = cases =>
+  switch cases {
+  | "one" => failwith("one")
+  | "two" => failwith("two")
+  | "three" => failwith("three")
+  | _ => ()
+  }
+
+@throws(genericException)
+fn genericThrowIsNotSupported = exn => throw(exn)
+
+@throws(Invalid_argument)
+fn redundantAnnotation = () => ()
+
+fn _x = throw(A)
+
+fn _ = throw(A)
+
+fn () = throw(A)
+
+throw(Not_found)
+
+// Examples with pipe
+
+fn onFunction = () => (@doesNotThrow Belt.Array.getExn)([], 0)
+
+fn onResult = () => @doesNotThrow Belt.Array.getExn([], 0)
+
+fn onFunctionPipe = () => []->(@doesNotThrow Belt.Array.getExn)(0)
+
+fn onResultPipeWrong = () => (@doesNotThrow [])->Belt.Array.getExn(0)
+

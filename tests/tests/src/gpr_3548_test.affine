@@ -1,7 +1,13 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module gpr_3548_test;
 
-// TODO: Complete semantic implementation
+@deriving(jsConverter)
+struct orientation { [
+  | @as("horizontal") #Horizontal
+  | @as("vertical") #Vertical
+]
+
+fn () = Console.log(orientationToJs(#Horizontal))
+

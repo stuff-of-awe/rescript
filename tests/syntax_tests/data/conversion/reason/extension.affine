@@ -1,7 +1,16 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module extension;
 
-// TODO: Complete semantic implementation
+// here
+%%raw(` eval(
+__gc,
+1,
+0
+)
+  `)
+
+fn x = %raw("10")
+fn y = %raw("20")
+

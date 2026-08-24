@@ -1,7 +1,16 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module ffi_array_test;
 
-// TODO: Complete semantic implementation
+open Mocha
+open Test_utils
+
+@send external map: (Js_array2.t<'a>, 'a => 'b) => Js_array2.t<'b> = "map"
+
+describe(__MODULE__, () => {
+  test("ffi array test", () => {
+    eq(__LOC__, map([1, 2, 3, 4], x => x + 1), [2, 3, 4, 5])
+  })
+})
+

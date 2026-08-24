@@ -1,7 +1,40 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module hash_sugar_desugar;
 
-// TODO: Complete semantic implementation
+@@config({
+  flags: [
+    /* "-drawlambda"; */
+    /* "-dsource"; */
+    /* "-bs-diagnose" */
+  ],
+})
+
+fn h1 = u => u["p"]
+
+fn h3 = u => {
+  fn f = u["hi"]
+  f(1, 2)
+}
+
+fn g5 = u => u["hi"] = 3
+fn h5 = u => u["hi"] = 3
+/* assignment 
+ This seems to be wrong in rescript syntax
+  u["hi"] = 3 
+*/
+
+fn h6 = u => u["p"]
+
+fn h7 = u => u["m"](1, 2)
+
+fn h8 = u => {
+  fn f = u["hi"]
+  f(1, 2)
+}
+
+fn chain_f = h => h["x"]["y"]["z"]
+
+fn chain_g = h => h["x"]["y"]["z"]
+

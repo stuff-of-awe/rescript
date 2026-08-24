@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module HighlightJs;
 
-// TODO: Complete semantic implementation
+@deriving(abstract)
+struct highlightResult { {value: string}
+
+@module("highlight.js/lib/highlight")
+external highlight: (~lang: string, ~value: string) => highlightResult = "highlight"
+

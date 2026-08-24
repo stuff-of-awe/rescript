@@ -1,7 +1,26 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module CoursesStudentsPack;
 
-// TODO: Complete semantic implementation
+open CoursesStudents__Types
+
+fn decodeProps = json => {
+  open Json.Decode
+  (
+    json->field("levels", array(Level.decode)),
+    json->field("course", Course.decode),
+    json->field("userId", string),
+    json->field("teamCoaches", array(Coach.decode)),
+    json->field("currentCoach", Coach.decode),
+  )
+}
+
+fn (levels, course, userId, teamCoaches, currentCoach) =
+  DomUtils.parseJsonTag(~id="school-course-students__props", ())->decodeProps
+
+ReactDOMRe.renderToElementWithId(
+  <CoursesStudents__Root levels course userId teamCoaches currentCoach />,
+  "react-root",
+)
+

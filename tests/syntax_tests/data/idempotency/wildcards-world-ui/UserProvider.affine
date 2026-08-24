@@ -1,7 +1,93 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module UserProvider;
 
-// TODO: Complete semantic implementation
+@module("./UserProvider") @react.component
+external make: (~children: React.element) => React.element = "UserInfoProvider"
+
+open Globals
+
+struct threeBoxImageData { {
+  @as("@struct")
+  imageType: string,
+  contentUrl: dict<string>,
+}
+struct threeBoxImage { array<threeBoxImageData>
+struct threeBoxTwitterVerification { {
+  username: string,
+  proof: string,
+  verifiedBy: string,
+}
+struct threeBoxProfile { {
+  coverPhoto: option<threeBoxImage>,
+  description: option<string>,
+  image: option<threeBoxImage>,
+  name: option<string>,
+}
+struct threeBoxVerifications { {
+  did: string,
+  twitter: option<threeBoxTwitterVerification>,
+}
+struct threeBoxUserInfo { {
+  profile: option<threeBoxProfile>,
+  wildcardsSpace: option<string>,
+  verifications: option<threeBoxVerifications>,
+}
+struct userVerification { {threeBox: threeBoxUserInfo}
+
+struct userInfo { {
+  userInfo: dict<userVerification>,
+  update: (string, bool) => unit,
+}
+
+@module("./UserProvider")
+external useUserInfoContext: unit => userInfo = "useUserInfoContext"
+
+struct displayName {
+  | TwitterHandle(string)
+  | ThreeBoxName(string)
+  | EthAddress(string)
+
+fn useDisplayName: Web3.ethAddress => displayName = ethAddress => {
+  fn userContext = useUserInfoContext()
+  fn ethAddressLower = Js.String.toLowerCase(ethAddress)
+
+  fn opt3box = \"<$>"(Js.Dict.get(userContext.userInfo, ethAddressLower), a => a.threeBox)
+
+  fn opt3boxName = \">>="(\">>="(opt3box, a => a.profile), a => a.name)
+
+  fn name =
+    opt3boxName->Option.mapWithDefault(
+      \"<$>"(\">>="(\">>="(opt3box, a => a.verifications), a => a.twitter), a =>
+        a.username
+      )->Option.mapWithDefault(EthAddress(ethAddress), a => TwitterHandle(a)),
+      a => ThreeBoxName(a),
+    )
+  name
+}
+
+fn use3BoxUserData: string => option<threeBoxUserInfo> = ethAddress => {
+  fn userContext = useUserInfoContext()
+  fn ethAddressLower = Js.String.toLowerCase(ethAddress)
+
+  switch Js.Dict.get(userContext.userInfo, ethAddressLower) {
+  | None => None
+  | Some(userInfo) => Some(userInfo.threeBox)
+  }
+}
+
+fn useIsUserValidated: string => bool = ethAddress =>
+  switch useDisplayName(ethAddress) {
+  | TwitterHandle(_) => true
+  | ThreeBoxName(_)
+  | EthAddress(_) => false
+  }
+
+fn displayNameToString = displayName =>
+  switch displayName {
+  | EthAddress(addr) => addr->Helper.elipsifyMiddle(8, 2)
+  | TwitterHandle(handle) => handle
+  | ThreeBoxName(name) => name
+  }
+

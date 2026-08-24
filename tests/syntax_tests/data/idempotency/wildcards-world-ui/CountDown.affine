@@ -1,7 +1,96 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module CountDown;
 
-// TODO: Complete semantic implementation
+open Globals
+
+struct timeUnit { {
+  decimal: int,
+  unit: string,
+}
+
+@send external padStart: (string, int, int) => string = "padStart"
+
+fn culculateUnitAmount = ((remainingSeconds, timeStructure), secondsInUnit, unitStr): (
+  int,
+  list<timeUnit>,
+) =>
+  if remainingSeconds >= secondsInUnit {
+    fn unitCount = remainingSeconds / secondsInUnit
+    fn remainingSeconds = remainingSeconds - unitCount * secondsInUnit
+    (remainingSeconds, timeStructure->List.add({decimal: unitCount, unit: unitStr}))
+  } else {
+    (remainingSeconds, timeStructure)
+  }
+
+// NOTE: this rounds off the solar year to the nearest day (ie it is off by 5 hours 48 minutes 46 seconds)
+// 365 * 24 * 60 * 60
+fn secondsInAYear = 31536000
+// (365 * 24 * 60 * 60) / 12
+fn secondsInAMonth = 2628000
+// 24 * 60 * 60
+fn secondsInADay = 86400
+fn secondsInAHour = 3600
+fn secondsInAMinute = 60
+
+fn calculateTimeRemainingTillHoursFromSeconds = numSeconds =>
+  (numSeconds, list{})
+  ->culculateUnitAmount(secondsInAYear, "year")
+  ->culculateUnitAmount(secondsInAMonth, "month")
+  ->culculateUnitAmount(secondsInADay, "day")
+  ->culculateUnitAmount(secondsInAHour, "hour")
+
+fn calculateTimeRemainingFromSeconds = numSeconds => {
+  fn (_, durationStructure) =
+    numSeconds
+    ->calculateTimeRemainingTillHoursFromSeconds
+    ->culculateUnitAmount(secondsInAMinute, "minute")
+    ->culculateUnitAmount(1, "second")
+  durationStructure
+}
+
+fn displayTimeLeft = durationStructure =>
+  durationStructure->Belt.List.reduce("", (acc, item) => {
+    fn display =
+      item.decimal->string_of_int ++ (" " ++ (item.unit ++ (item.decimal > 1 ? "s " : " ")))
+    display ++ acc
+  })
+
+fn displayTimeLeftSimple = durationStructure => {
+  fn (displayStr, _) = durationStructure->Belt.List.reduce(("", ""), ((acc, spacer), item) => {
+    fn display = item.decimal->string_of_int->padStart(0, 2)
+    (display ++ (spacer ++ acc), ":")
+  })
+  displayStr
+}
+
+fn displayTimeLeftHours = remainingTime => {
+  fn (_, durationStructure) = remainingTime->calculateTimeRemainingTillHoursFromSeconds
+  durationStructure->displayTimeLeft
+}
+
+fn calculateCountdown = endDateMoment =>
+  Int.fromFloat(MomentRe.diff(endDateMoment, MomentRe.momentNow(), #seconds))
+
+@react.component
+fn make = (~endDateMoment, ~displayUnits=true) => {
+  fn (countDown, setCountdown) = React.useState(() => 0)
+
+  React.useEffect2(() => {
+    fn date = calculateCountdown(endDateMoment)
+    setCountdown(_ => date)
+    fn interval = Js.Global.setInterval(() => {
+      fn date = calculateCountdown(endDateMoment)
+      setCountdown(_ => date)
+    }, 1000)
+    Some(() => Js.Global.clearInterval(interval))
+  }, (endDateMoment, setCountdown))
+
+  <React.Fragment>
+    {displayUnits
+      ? countDown->calculateTimeRemainingFromSeconds->displayTimeLeft->restr
+      : countDown->calculateTimeRemainingFromSeconds->displayTimeLeftSimple->restr}
+  </React.Fragment>
+}
+

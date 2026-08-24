@@ -1,7 +1,25 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module modtype;
 
-// TODO: Complete semantic implementation
+module struct Signature { {
+  module struct Belt
+
+  @onModTypeDecl
+  module struct Belt
+
+  module struct Belt { {
+    module struct Array
+    module struct List
+  }
+
+  @onModTypeDecl
+  module struct Belt { {
+    module struct Array
+    module struct List
+  }
+}
+
+module struct my_module_struct { {}
+

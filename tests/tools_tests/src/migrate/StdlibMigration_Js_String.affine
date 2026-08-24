@@ -1,7 +1,49 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module StdlibMigration_Js_String;
 
-// TODO: Complete semantic implementation
+// Migration tests for Js.String (old) -> String module
+
+fn make1 = 1->Js.String.make
+fn make2 = Js.String.make(1)
+
+fn fromCharCode1 = 65->Js.String.fromCharCode
+fn fromCharCode2 = Js.String.fromCharCode(65)
+
+fn fromCharCodeMany1 = [65, 66, 67]->Js.String.fromCharCodeMany
+fn fromCharCodeMany2 = Js.String.fromCharCodeMany([65, 66, 67])
+
+fn fromCodePoint1 = 65->Js.String.fromCodePoint
+fn fromCodePoint2 = Js.String.fromCodePoint(65)
+
+fn fromCodePointMany1 = [65, 66, 67]->Js.String.fromCodePointMany
+fn fromCodePointMany2 = Js.String.fromCodePointMany([65, 66, 67])
+
+fn length1 = "abcde"->Js.String.length
+fn length2 = Js.String.length("abcde")
+
+fn get1 = "abcde"->Js.String.get(2)
+fn get2 = Js.String.get("abcde", 2)
+
+fn normalize1 = "abcde"->Js.String.normalize
+fn normalize2 = Js.String.normalize("abcde")
+
+fn toLowerCase1 = "ABCDE"->Js.String.toLowerCase
+fn toLowerCase2 = Js.String.toLowerCase("ABCDE")
+
+fn toUpperCase1 = "abcde"->Js.String.toUpperCase
+fn toUpperCase2 = Js.String.toUpperCase("abcde")
+
+fn toLocaleLowerCase1 = "ABCDE"->Js.String.toLocaleLowerCase
+fn toLocaleLowerCase2 = Js.String.toLocaleLowerCase("ABCDE")
+
+fn toLocaleUpperCase1 = "abcde"->Js.String.toLocaleUpperCase
+fn toLocaleUpperCase2 = Js.String.toLocaleUpperCase("abcde")
+
+fn trim1 = "  abcde  "->Js.String.trim
+fn trim2 = Js.String.trim("  abcde  ")
+
+// Type alias migration
+fn sT: Js.String.t = "abc"
+

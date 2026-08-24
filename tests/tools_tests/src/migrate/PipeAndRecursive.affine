@@ -1,7 +1,31 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module PipeAndRecursive;
 
-// TODO: Complete semantic implementation
+module Target = {
+  fn a = x => x + 1
+  fn b = x => x + 2
+}
+
+@deprecated({
+  reason: "test piped vs non-piped",
+  migrate: PipeAndRecursive.Target.a(),
+  migrateInPipeChain: PipeAndRecursive.Target.b(),
+})
+external dep: int => int = "dep"
+
+fn id = x => x
+
+/* Should use migrate (Target.a), since lhs has 0 pipes */
+fn onePipe = 1->dep
+
+/* Still migrate (Target.a), since lhs has 1 pipe (< 2) */
+fn twoPipes = 1->id->dep
+
+/* Should use migrateInPipeChain (Target.b), since lhs has 2 pipes */
+fn threePipes = 1->id->id->dep
+
+/* Recursion: all dep steps should migrate */
+fn many = 1->dep->dep->dep->dep->dep->dep->dep->dep->dep->dep
+

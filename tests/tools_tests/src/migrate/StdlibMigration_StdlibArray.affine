@@ -1,7 +1,26 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module StdlibMigration_StdlibArray;
 
-// TODO: Complete semantic implementation
+fn ba1 = [1, 2, 3, 4, 5]->Array.copyAllWithin(~target=2)
+fn ba2 = Array.copyAllWithin([1, 2, 3, 4, 5], ~target=2)
+
+fn b1 = [1, 2, 3, 4]->Array.copyWithinToEnd(~target=0, ~start=2)
+fn b2 = Array.copyWithinToEnd([1, 2, 3, 4], ~target=0, ~start=2)
+
+fn c1 = [1, 2, 3]->Array.fillAll(0)
+fn c2 = [1, 2, 3, 4]->Array.fillToEnd(9, ~start=1)
+
+fn d1 = [1, 2, 1, 2]->Array.indexOfFrom(2, 2)
+fn d2 = Array.indexOfFrom([1, 2, 1, 2], 2, 2)
+
+fn e1 = ["a", "b"]->Array.joinWith("-")
+fn e2 = [1, 2]->Array.joinWithUnsafe(",")
+
+fn f1 = [1, 2, 3, 4]->Array.sliceToEnd(~start=2)
+
+fn g1 = [1, 2]->Array.lastIndexOfFrom(1, 1)
+
+fn h1 = [1, 2]->Array.unsafe_get(1)
+

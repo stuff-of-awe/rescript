@@ -1,7 +1,40 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Helper;
 
-// TODO: Complete semantic implementation
+fn isPositiveStringInteger = str => {
+  // TODO: this should possibly use something like - https://stackoverflow.com/a/48569311/3103033 ?
+
+  // NOTE: This allows leading 0s (which seams to not be a problem for web3 or truffle)
+  //       This doesn't check if the number is smaller than 2^256 which is the largest integer ethereum can handle
+  fn f = /^([0-9]\d*)$/
+
+  Js.Re.test_(f, str)
+}
+
+fn elipsify: (string, int) => string = (inputString, maxLength) =>
+  if inputString->String.length > maxLength {
+    String.sub(inputString, 0, maxLength - 3) ++ "..."
+  } else {
+    inputString
+  }
+
+fn elipsifyMiddle: (string, int, int) => string = (inputString, maxLength, trailingCharacters) => {
+  fn stringLength = inputString->String.length
+
+  if stringLength > maxLength && trailingCharacters + maxLength < stringLength {
+    String.sub(inputString, 0, maxLength - 3) ++
+    ("..." ++
+    String.sub(inputString, Js.Math.abs_int(stringLength - trailingCharacters), trailingCharacters))
+  } else {
+    inputString
+  }
+}
+
+fn bnToMoment = bn =>
+  bn
+  ->BN.toString
+  ->int_of_string /* trusting that gql will be reliable here */
+  ->MomentRe.momentWithUnix
+

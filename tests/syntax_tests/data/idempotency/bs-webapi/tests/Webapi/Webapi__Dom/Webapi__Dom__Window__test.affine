@@ -1,7 +1,84 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Webapi__Dom__Window__test;
 
-// TODO: Complete semantic implementation
+open Webapi.Dom
+
+fn el = document->Document.createElement("strong")
+fn event = document->Document.createEvent("my-event")
+fn handleClick = _ => print_endline("asd")
+
+fn _ = Window.console(window)
+fn _ = Window.crypto(window)
+fn _ = Window.document(window)
+fn _ = Window.frameElement(window)
+fn _ = Window.frames(window)
+fn _ = Window.fullScreen(window)
+fn _ = Window.history(window)
+fn _ = Window.innerWidth(window)
+fn _ = Window.innerHeight(window)
+fn _ = Window.isSecureContext(window)
+fn _ = Window.length(window)
+fn _ = Window.location(window)
+fn _ = Window.setLocation(window, "http://reason.ml")
+fn _ = Window.locationbar(window)
+fn _ = Window.menubar(window)
+fn _ = Window.name(window)
+fn _ = Window.setName(window, "new name")
+fn _ = Window.navigator(window)
+fn _ = Window.opener(window)
+fn _ = Window.outerWidth(window)
+fn _ = Window.outerHeight(window)
+fn _ = Window.pageXOffset(window)
+fn _ = Window.pageYOffset(window)
+fn _ = Window.parent(window)
+fn _ = Window.performance(window)
+fn _ = Window.personalbar(window)
+fn _ = Window.screen(window)
+fn _ = Window.screenX(window)
+fn _ = Window.screenY(window)
+fn _ = Window.scrollbars(window)
+fn _ = Window.scrollX(window)
+fn _ = Window.scrollY(window)
+fn _ = Window.self(window)
+fn _ = Window.speechSynthesis(window)
+fn _ = Window.status(window)
+fn _ = Window.setStatus(window, "new status")
+fn _ = Window.statusbar(window)
+fn _ = Window.toolbar(window)
+fn _ = Window.top(window)
+fn _ = Window.window(window)
+
+Window.alert("hello!", window)
+Window.blur(window)
+fn idleId = Window.requestIdleCallback(_ => (), window) /* out of order */
+Window.cancelIdleCallback(idleId, window)
+Window.close(window)
+fn _ = Window.confirm("is ok?", window)
+Window.focus(window)
+fn _ = Window.getComputedStyle(el, window)
+fn _ = Window.getComputedStyleWithPseudoElement(el, "hover", window)
+fn _ = Window.getSelection(window)
+fn _ = Window.matchMedia("max-height: 400", window)
+fn _ = Window.moveBy(10, -10, window)
+fn _ = Window.moveTo(120, 300, window)
+fn _ = Window.open_(~url="http://...", ~name="my window", ~features="menubar=yes", window)
+fn _ = Window.open_(~url="http://...", ~name="my window", window)
+Window.postMessage(
+  "my message",
+  "*",
+  window,
+) /* Currently no way to make transferables */ /* Window.postMessageWithTransfers "my message" "*" transfers window; */
+Window.print(window)
+fn _ = Window.prompt("struct you password, please?", window)
+fn _ = Window.promptWithDefault("struct password or use this?", "password", window)
+fn _ = Window.requestIdleCallbackWithOptions(_ => (), {"timeout": 1000}, window)
+fn _ = Window.resizeBy(10, -10, window)
+fn _ = Window.resizeTo(120, 300, window)
+fn _ = Window.scroll(0.0, 0.0, window)
+fn _ = Window.scrollBy(10.0, -10.0, window)
+fn _ = Window.scrollTo(120.5, 300.3, window)
+Window.stop(window)
+Window.setOnLoad(window, () => print_endline("load"))
+

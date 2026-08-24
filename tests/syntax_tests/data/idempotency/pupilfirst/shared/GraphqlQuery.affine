@@ -1,7 +1,91 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module GraphqlQuery;
 
-// TODO: Complete semantic implementation
+exception Graphql_error(string)
+
+struct notification { {
+  kind: string,
+  title: string,
+  body: string,
+}
+
+fn decodeNotification = json => {
+  open Json.Decode
+  {
+    kind: json->field("kind", string),
+    title: json->field("title", string),
+    body: json->field("body", string),
+  }
+}
+
+fn decodeNotifications = json => json->Json.Decode.list(decodeNotification)
+
+fn flashNotifications = obj =>
+  switch Js.Dict.get(obj, "notifications") {
+  | Some(notifications) =>
+    notifications
+    ->decodeNotifications
+    ->List.iter(n => {
+      fn notify = switch n.kind {
+      | "success" => Notification.success
+      | "error" => Notification.error
+      | _ => Notification.notice
+      }
+
+      notify(n.title, n.body)
+    })
+  | None => ()
+  }
+
+fn sendQuery = (~notify=true, q) => {
+  open Bs_fetch
+  fetchWithInit(
+    "/graphql",
+    RequestInit.make(
+      ~method_=Post,
+      ~body=Js.Dict.fromList(list{
+        ("query", Js.Json.string(q["query"])),
+        ("variables", q["variables"]),
+      })
+      ->Js.Json.object_
+      ->Js.Json.stringify
+      ->BodyInit.make,
+      ~credentials=Include,
+      ~headers=HeadersInit.makeWithArray([
+        ("X-CSRF-Token", AuthenticityToken.fromHead()),
+        ("Content-Type", "application/json"),
+      ]),
+      (),
+    ),
+  )
+  ->Js.Promise.then_(resp =>
+    if Response.ok(resp) {
+      Response.json(resp)
+    } else {
+      if notify {
+        fn statusCode = resp->Fetch.Response.status->string_of_int
+
+        Notification.error(
+          "Error " ++ statusCode,
+          "Our team has been notified of this error. Please reload the page and try again.",
+        )
+      }
+
+      Js.Promise.reject(Graphql_error("Request failed: " ++ Response.statusText(resp)))
+    }
+  )
+  ->Js.Promise.then_(json =>
+    switch Js.Json.decodeObject(json) {
+    | Some(obj) =>
+      if notify {
+        obj->flashNotifications
+      }
+
+      Js.Dict.unsafeGet(obj, "data")->q["parse"]->Js.Promise.resolve
+    | None => Js.Promise.reject(Graphql_error("Response is not an object"))
+    }
+  )
+}
+

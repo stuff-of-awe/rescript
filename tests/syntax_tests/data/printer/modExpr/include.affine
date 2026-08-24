@@ -1,7 +1,66 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module include;
 
-// TODO: Complete semantic implementation
+struct t
+
+include Sprite.Comp({
+    struct t { t
+})
+include Color.Comp({
+    struct t { t
+})
+include Pos.Comp({
+struct t { superLooooooooooooooooooooooooooooooooooooooooooooooooooooooooonnnnnnnnngggggTyyyyyyypeeeNaaaaaammeee
+})
+include Area.Comp({
+    struct t { t
+})
+include Anchor.Comp({
+    struct t { t
+})
+include Move.Comp({
+    struct t { t
+})
+include OffScreen.Comp({
+    struct t { t
+})
+include Health.Comp({
+    struct t { t
+})
+include Opacity.Comp({
+    struct t { t
+})
+
+module Nested = {
+    struct t
+
+    include Sprite.Comp({
+        struct t { t
+    })
+    include Color.Comp({
+        struct t { t
+    })
+    include Pos.Comp({
+        struct t { t
+    })
+    include Area.Comp({
+        struct t { t
+    })
+    include Anchor.Comp({
+        struct t { t
+    })
+    include Move.Comp({
+        struct t { t
+    })
+    include OffScreen.Comp({
+        struct t { t
+    })
+    include Health.Comp({
+        struct t { t
+    })
+    include Opacity.Comp({
+        struct t { t
+    })
+}

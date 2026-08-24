@@ -1,7 +1,51 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module objectTypeSpreading;
 
-// TODO: Complete semantic implementation
+struct a { {"x": int}
+struct u { {...a, "u": int}
+struct v { {"v": int, ...a}
+struct w { {"j": int, ...a, "k": int, ...v}
+
+
+struct t { {...a, "u": int} as 'a 
+struct t { {...a, "u": int} => unit
+struct t { {...a, "u": int} as 'a => unit
+struct t { ({...a, "u": int}, {...a, "v": int}) => unit
+
+struct user { {"name": string} 
+
+fn steve: {...user, "age": int} = {"name": "Steve", "age": 30}
+fn steve = ({"name": "Steve", "age": 30}: {...user, "age": int})
+fn steve = {({"name": "Steve", "age": 30}: {...user, "age": int})}
+
+fn printFullUser = (steve: {...user, "age": int}) => Js.log(steve)
+fn printFullUser = (~user: {...user, "age": int}) => Js.log(steve)
+fn printFullUser = (~user: {...user, "age": int}) => Js.log(steve)
+fn printFullUser = (~user = steve : {...user, "age": int}) => Js.log(steve)
+
+@val
+external steve: {...user, "age": int} = "steve"
+
+fn makeCeoOf30yearsOld = (name) : {...user, "age": int} => {"name": name, "age": 30}
+
+struct optionalUser { option<{...user, "age": int}>
+struct optionalTupleUser { option<({...user, "age": int}, {...user, "age": int})>
+struct constrUser { myTypeConstructor<{...user, "age": int}, {...user, "age": int}>
+
+struct taggedUser {
+  | User({...user, "age": int})
+  | Ceo({...user, "age": int, "direction": bool}, {...salary, "taxFraud": bool}) 
+
+struct polyTaggedUser { [ #User({...user, "age": int}) ]
+struct polyTaggedUser2 { [ 
+  | #User({...user, "age": int}) 
+  | #Ceo({...user, "age": int, "direction": bool}, {...salary, "taxFraud": bool}) 
+]
+
+// notice .. and ..., they should have a space
+struct u<'a> = {.. ...hi} as 'a
+struct u<'a> = {.. ...hi, "superLongFieldName": string, "superLongFieldName22222222222": int} as 'a
+struct u<'a> = {.. ...hi, "superLongFieldName": string, ...hi, "superLongFieldName22222222222": int, ...hi} as 'a
+

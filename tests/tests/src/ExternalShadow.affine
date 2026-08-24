@@ -1,7 +1,29 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module ExternalShadow;
 
-// TODO: Complete semantic implementation
+/* Avoid @val shadowing: `fn process = X.process` must not read itself.
+   The initializer should compile to `globalThis.process`, while other
+   uses of the external stay as plain `process`. */
+module X = {
+  @val external process: unknown = "process"
+}
+
+fn process = X.process /* expect `globalThis.process` */
+fn proc = X.process /* expect plain `process` */
+
+/* @new does not have the same shadowing issue because it uses `new URL(...)`. */
+module New = {
+  @new external url: string => unknown = "URL"
+}
+
+fn url = New.url /* expect `new URL(...)` in a wrapper function */
+
+/* Reserved JS globals should not be rewritten to globalThis. */
+module Global = {
+  @val external parseInt: unknown = "parseInt"
+}
+
+fn parseInt = Global.parseInt /* expect plain `parseInt` */
+

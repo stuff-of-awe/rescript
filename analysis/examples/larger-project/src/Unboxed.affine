@@ -1,7 +1,23 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Unboxed;
 
-// TODO: Complete semantic implementation
+@genType @ocaml.unboxed
+struct v1 { A(int)
+
+@genType @unboxed
+struct v2 { A(int)
+
+@genType
+fn testV1 = (x: v1) => x
+
+@genType @unboxed
+struct r1 { {x: int}
+
+@genType @ocaml.unboxed
+struct r2 { B({g: string})
+
+@genType
+fn r2Test = (x: r2) => x
+

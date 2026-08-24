@@ -1,7 +1,13 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module variant_coercion_polyvariant_unmatched_cases;
 
-// TODO: Complete semantic implementation
+struct poly { [#One | #Two]
+
+struct variant { One
+
+fn p: poly = #One
+
+fn v: variant = (p :> variant)
+

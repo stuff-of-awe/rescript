@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module gpr_3895_test;
 
-// TODO: Complete semantic implementation
+fn f = re => {
+  fn _ = re->Js.Re.exec_("banana")
+  3
+}
+

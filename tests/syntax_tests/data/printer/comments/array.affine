@@ -1,7 +1,60 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module array;
 
-// TODO: Complete semantic implementation
+a[ /* zz */ 0 ] =  7 
+
+fn _ = (
+  /* zz */ a  
+  )[0]
+
+fn _ = (
+  a // zz
+  )[0]
+
+ (
+    incidents
+    ->Belt.Array.keep(({status}) => status === #OPEN)
+    // This comment will vanish 
+    ->Belt.SortArray.stableSortBy((a, b) =>
+      compare(a.createdTime, b.createdTime)
+    )
+  )[0]
+
+fn _ = [
+  // comment 1
+  a,
+  // comment 2
+  b,
+  // comment 3
+  c
+]
+
+fn _ = [
+  // comment 1
+  a,
+  // comment 2
+  b, c
+]
+
+fn _ = [
+  // comment 0
+  ...xs,
+  // comment 1
+  a,
+  // comment 2
+  b, c
+]
+
+fn _ = [
+  // comment 0
+  ...xs,
+  // comment 1
+  a,
+  // comment 2
+  ...ys,
+  // comment 3
+  b, c
+]
+

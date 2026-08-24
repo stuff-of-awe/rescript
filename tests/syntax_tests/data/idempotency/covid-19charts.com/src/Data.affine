@@ -1,7 +1,220 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Data;
 
-// TODO: Complete semantic implementation
+module Map: {
+  struct t<'key, 'value> constraint 'key = string
+
+  fn keys: t<'key, 'value> => array<'key>
+  fn get: (t<'key, 'value>, 'key) => 'value
+  fn get_opt: (t<'key, 'value>, 'key) => option<'value>
+  fn map: (('value) => 'b, t<'key, 'value>) => t<'key, 'b>
+  fn entries: t<'key, 'value> => array<('key, 'value)>
+  fn fromArray: array<('key, 'value)> => t<'key, 'value>
+  fn set: (t<'key, 'value>, 'key, 'value) => unit
+  fn empty: unit => t<'key, 'value>
+} = {
+  struct t<'key, 'value> = dict<'value> constraint 'key = string
+  fn keys = Js.Dict.keys
+  fn get = Js.Dict.unsafeGet
+  fn get_opt = Js.Dict.get
+  fn map = Js.Dict.map
+  fn entries = Js.Dict.entries
+  fn fromArray = Js.Dict.fromArray
+  fn set = Js.Dict.set
+  fn empty = Js.Dict.empty
+}
+
+@val external require: string => 'a = "require"
+
+struct countryId { string
+struct location { {
+  country: string,
+  provinceOrState: option<string>,
+  name: string,
+}
+struct day { string
+struct record { {
+  confirmed: int,
+  deaths: int,
+}
+struct dataPoints { Map.t<day, record>
+
+fn locations: Map.t<countryId, location> = require("../data/locations.json")
+fn days: array<day> = require("../data/days.json")
+fn data: Map.t<countryId, dataPoints> = require("../data/data.json")
+fn countryIds = Map.keys(locations)
+
+fn startDate = Js.Date.fromString(days[0])
+fn endDate = Js.Date.fromString(days[Js.Array.length(days) - 1])
+
+fn dayToIndex = Js.Array.mapi((day, index) => (day, index), days)->Map.fromArray
+
+struct xValue {
+  | Date(Js.Date.t)
+  | Day(int)
+
+struct value {
+  | First(record)
+  | Pair({prevRecord: record, record: record})
+
+fn dataWithGrowth =
+  Map.entries(data)
+  ->Js.Array.map(((countryId, dataPoints)) => {
+    fn data = Lazy.from_fun(() => {
+      fn countryDataWithGrowth = Map.empty()
+      fn _ = Js.Array.reduce((prevRecord, day) => {
+        fn record = Map.get(dataPoints, day)
+        Map.set(
+          countryDataWithGrowth,
+          day,
+          switch prevRecord {
+          | None => First(record)
+          | Some(x) => Pair({prevRecord: x, record: record})
+          },
+        )
+        Some(record)
+      }, None, days)
+      countryDataWithGrowth
+    })
+    (countryId, data)
+  })
+  ->Belt.Map.String.fromArray
+
+struct item { {
+  x: xValue,
+  index: int,
+  values: countryId => option<value>,
+}
+
+struct t { array<item>
+
+fn calendar: t = Js.Array.mapi((day, index) => {
+  fn values = Belt.HashMap.String.make(~hintSize=Js.Array.length(countryIds))
+  Js.Array.forEach(
+    countryId =>
+      Belt.HashMap.String.set(
+        values,
+        Map.get(locations, countryId).name,
+        Lazy.from_fun(() => Map.get(Belt.Map.String.getExn(dataWithGrowth, countryId)->Lazy.force, day)),
+      ),
+    countryIds,
+  )
+  {
+    x: Date(Js.Date.fromString(day)),
+    index: index,
+    values: countryId =>
+      Belt.HashMap.String.get(values, countryId)->Js.Option.map((x) => Lazy.force(x)),
+  }
+}, days)
+
+fn isInitialRange = (selectedStartDate, selectedEndDate) =>
+  Js.Date.getTime(selectedEndDate) == Js.Date.getTime(endDate) &&
+    Js.Date.getDate(selectedStartDate) == Js.Date.getTime(startDate)
+
+fn calendar = (selectedStartDate, selectedEndDate) =>
+  if isInitialRange(selectedStartDate, selectedEndDate) {
+    calendar
+  } else {
+    Js.Array.filter(({x}) =>
+      switch x {
+      | Date(date) => date >= selectedStartDate && date <= selectedEndDate
+      | _ => false
+      }
+    , calendar)
+  }
+
+struct dataType {
+  | Confirmed
+  | Deaths
+
+fn getRecord = x =>
+  switch x {
+  | First(value) => value
+  | Pair({record}) => record
+  }
+
+fn getValueFromRecord = (dataType, record) =>
+  switch dataType {
+  | Deaths => record.deaths
+  | Confirmed => record.confirmed
+  }
+
+fn getValue = (dataType, dataItem) => getValueFromRecord(dataType, getRecord(dataItem))
+
+fn alignToDay0 = (dataType, threshold) => {
+  fn data = Belt.Map.String.mapU(dataWithGrowth, (dataPoints) =>
+    Lazy.from_fun(() => {
+      fn dataPoints = Lazy.force(dataPoints)
+      Map.entries(dataPoints)
+      ->Js.Array.map(((date, value)) => (Map.get(dayToIndex, date), value))
+      ->Js.Array.sortInPlaceWith((a, b) => compare(a->fst, b->fst))
+      ->Js.Array.map(((_, value)) => value)
+      ->Js.Array.filter(value => getValue(dataType, value) >= threshold)
+      ->Js.Array.mapi((value, index) => (index, value))
+      ->Belt.Map.Int.fromArray
+    })
+  )
+
+  Array.init(Js.Array.length(days), day => {
+    x: Day(day),
+    index: day,
+    values: countryId =>
+      Belt.Map.String.get(data, countryId)->Js.Option.andThen((countryData) =>
+        Belt.Map.Int.get(Lazy.force(countryData), day)
+      ),
+  })
+}
+
+fn getGrowth = (dataType, x) =>
+  switch x {
+  | First(_) => 0.
+  | Pair({prevRecord, record}) =>
+    fn numberOfCasesF = Js.Int.toFloat(getValueFromRecord(dataType, record))
+    fn prevNumberOfCases = getValueFromRecord(dataType, prevRecord)
+    fn prevNumberOfCasesF = Js.Int.toFloat(prevNumberOfCases)
+    prevNumberOfCases == 0 ? 0. : numberOfCasesF /. prevNumberOfCasesF -. 1.
+  }
+
+fn getTotalMortailityRate = x =>
+  switch x {
+  | First({confirmed, deaths}) if confirmed > 0 =>
+    Js.Int.toFloat(deaths) /. Js.Int.toFloat(confirmed)
+  | Pair({record: {confirmed, deaths}}) if confirmed > 0 =>
+    Js.Int.toFloat(deaths) /. Js.Int.toFloat(confirmed)
+  | _ => 0.
+  }
+
+fn getDailyNewCases = x =>
+  switch x {
+  | First(ret) => ret
+  | Pair({prevRecord, record}) =>
+    fn confirmed = record.confirmed - prevRecord.confirmed
+    fn deaths = record.deaths - prevRecord.deaths
+    {confirmed: confirmed, deaths: deaths}
+  }
+
+fn getDailyMortailityRate = x => {
+  fn {confirmed, deaths} = getDailyNewCases(x)
+  if confirmed > 0 {
+    Js.Int.toFloat(deaths) /. Js.Int.toFloat(confirmed)
+  } else {
+    0.
+  }
+}
+
+/*
+ * fn allLocations =
+ *   Map.entries(locations)
+ *   ->Js.Array.map(((locationId, value)) =>
+ *        {ReactSelect.label: value.name, value: locationId}
+ *      );
+ */
+
+/* Workaround Datepicker bug/feature.
+   This file is loaded before filters :/.
+   https://github.com/inspect-js/has-symbols/issues/6
+ */
+Window.window.global = Window.window
+

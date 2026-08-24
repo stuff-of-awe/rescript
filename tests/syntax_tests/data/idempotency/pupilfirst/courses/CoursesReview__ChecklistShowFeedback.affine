@@ -1,7 +1,41 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module CoursesReview__ChecklistShowFeedback;
 
-// TODO: Complete semantic implementation
+%raw(`require("./CoursesReview__ChecklistShowFeedback.css")`)
+
+fn str = React.string
+
+fn feedbackClasses = truncated => truncated ? "relative overflow-hidden h-12" : "relative h-auto"
+
+fn optionalStringLength = feedback =>
+  switch feedback {
+  | Some(f) => f->String.length
+  | None => 0
+  }
+
+@react.component
+fn make = (~feedback) => {
+  fn truncationRequired = feedback->optionalStringLength > 150
+
+  fn (truncated, setTruncated) = React.useState(() => truncationRequired)
+
+  switch feedback {
+  | Some(feedback) =>
+    <div className={feedbackClasses(truncated)}>
+      <MarkdownBlock markdown=feedback className="text-sm" profile=Markdown.Permissive />
+      {truncationRequired && truncated
+        ? <div className="checklist-show-feedback__show-all-button absolute bottom-0 w-full">
+            <button
+              className="block w-full text-center rounded-lg text-primary-500 text-xs font-semibold focus:outline-none hover:text-primary-400"
+              onClick={_ => setTruncated(_ => false)}>
+              <span className="inline-block bg-gray-100 px-2"> {"Show All"->str} </span>
+            </button>
+          </div>
+        : React.null}
+    </div>
+  | None => React.null
+  }
+}
+

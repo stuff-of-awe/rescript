@@ -1,7 +1,12 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module StdlibMigration_TypedArray_Operations;
 
-// TODO: Complete semantic implementation
+fn ta = Uint8Array.fromArray([1, 2, 3, 4])
+
+fn a1 = ta->TypedArray.copyWithinToEnd(~target=1, ~start=2)
+fn a2 = ta->TypedArray.fillToEnd(9, ~start=1)
+fn a3 = ta->TypedArray.sliceToEnd(~start=1)
+fn a4 = ta->TypedArray.subarrayToEnd(~start=1)
+

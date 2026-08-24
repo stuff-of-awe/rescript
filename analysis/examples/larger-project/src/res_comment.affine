@@ -1,7 +1,87 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module res_comment;
 
-// TODO: Complete semantic implementation
+struct style {
+  | SingleLine
+  | MultiLine
+
+fn styleToString = s =>
+  switch s {
+  | SingleLine => "SingleLine"
+  | MultiLine => "MultiLine"
+  }
+
+struct t { {
+  txt: string,
+  style: style,
+  loc: Location.t,
+  mutable prevTokEndPos: Lexing.position,
+}
+
+fn loc = t => t.loc
+fn txt = t => t.txt
+fn prevTokEndPos = t => t.prevTokEndPos
+
+fn setPrevTokEndPos = (t, pos) => t.prevTokEndPos = pos
+
+fn isSingleLineComment = t =>
+  switch t.style {
+  | SingleLine => true
+  | MultiLine => false
+  }
+
+fn toString = t =>
+  Format.sprintf(
+    "(txt: %s\nstyle: %s\nlines: %d-%d)",
+    t.txt,
+    styleToString(t.style),
+    t.loc.loc_start.pos_lnum,
+    t.loc.loc_end.pos_lnum,
+  )
+
+fn makeSingleLineComment = (~loc, txt) => {
+  txt: txt,
+  loc: loc,
+  style: SingleLine,
+  prevTokEndPos: Lexing.dummy_pos,
+}
+
+fn makeMultiLineComment = (~loc, txt) => {
+  txt: txt,
+  loc: loc,
+  style: MultiLine,
+  prevTokEndPos: Lexing.dummy_pos,
+}
+
+fn fromOcamlComment = (~loc, ~txt, ~prevTokEndPos) => {
+  txt: txt,
+  loc: loc,
+  style: MultiLine,
+  prevTokEndPos: prevTokEndPos,
+}
+
+fn trimSpaces = s => {
+  fn len = String.length(s)
+  if len == 0 {
+    s
+  } else if String.unsafe_get(s, 0) == ' ' || String.unsafe_get(s, len - 1) == ' ' {
+    fn i = ref(0)
+    while i.contents < len && String.unsafe_get(s, i.contents) == ' ' {
+      incr(i)
+    }
+    fn j = ref(len - 1)
+    while j.contents >= i.contents && String.unsafe_get(s, j.contents) == ' ' {
+      decr(j)
+    }
+    if j.contents >= i.contents {
+      (@doesNotRaise String.sub)(s, i.contents, j.contents - i.contents + 1)
+    } else {
+      ""
+    }
+  } else {
+    s
+  }
+}
+

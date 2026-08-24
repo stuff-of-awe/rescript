@@ -1,7 +1,25 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module inlineRecord;
 
-// TODO: Complete semantic implementation
+struct entity {
+  | Director
+  | Student({
+      name: string,
+      reportCard: {
+        passing: bool,
+        score: int
+      }
+    })
+
+struct user { {
+  name: string,
+  address: {
+    street: string,
+    country: string,
+  }
+}
+
+fn make = (props: {handleClick: Click.t => unit, value: string}) => render(props)
+

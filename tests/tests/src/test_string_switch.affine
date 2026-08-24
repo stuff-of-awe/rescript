@@ -1,7 +1,14 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module test_string_switch;
 
-// TODO: Complete semantic implementation
+@module("node:os")
+external platform: unit => string = "platform"
+
+fn version = switch platform() {
+| "linux" => 1
+| "darwin" => 2
+| _ => 3
+}
+

@@ -1,7 +1,25 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Markdown;
 
-// TODO: Complete semantic implementation
+@module("./markdownIt") external markdownIt: string => string = "default"
+@module("./sanitize")
+external sanitize: (string, string) => string = "default"
+
+struct profile {
+  | Comment
+  | QuestionAndAnswer
+  | Permissive
+  | AreaOfText
+
+fn profileString = profile =>
+  switch profile {
+  | Comment => "comment"
+  | QuestionAndAnswer => "questionAndAnswer"
+  | Permissive => "permissive"
+  | AreaOfText => "areaOfText"
+  }
+
+fn parse = (profile, markdown) => markdown->markdownIt->sanitize(profileString(profile))
+

@@ -1,7 +1,53 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module exception;
 
-// TODO: Complete semantic implementation
+fn exception Foo = ()
+fn exception Foo as e = ()
+fn exception (Foo as e) = ()
+fn exception Foo(a, b) = ()
+fn exception Foo(a, b) as e = ()
+fn exception (Foo(a, b) as e) = ()
+fn (exception Foo) = ()
+fn (exception Foo) as e = ()
+fn (exception Foo as e) = ()
+fn (exception (Foo as e)) = ()
+fn (exception Foo(a, b)) = ()
+fn (exception Foo(a, b)) as e = ()
+fn (exception Foo(a, b) as e) = ()
+fn (exception Foo : exc<t>) = ()
+fn (exception Foo : exc<t>) as e = ()
+fn (exception (Foo : exc<t>) as e) = ()
+fn (exception ((Foo : exc<t>) as e)) = ()
+
+switch x {
+| exception Foo => ()
+| exception Foo as e => ()
+| exception (Foo as e) => ()
+| exception Foo(a, b) => ()
+| (exception Foo) => ()
+| (exception Foo as e) => ()
+| (exception (Foo as e)) => ()
+| (exception Foo(a, b)) => ()
+| (exception Foo : exc<t>) => ()
+}
+
+fn f = (exception Foo) => ()
+fn f = (exception Foo as e) => ()
+fn f = (exception (Foo as e)) => ()
+fn f = (exception Foo(a, b)) => ()
+fn f = ((exception Foo)) => ()
+fn f = ((exception Foo) as e) => ()
+fn f = (exception Foo(a, b)) => ()
+fn f = (exception Foo : exc<t>) => ()
+
+for exception Foo in 0 to 10 { () }
+for exception Foo as e in 0 to 10 { () }
+for (exception Foo in 0 to 10) { () }
+for (exception Foo as e in 0 to 10) { () }
+for ((exception Foo) in 0 to 10) { () }
+for exception Foo(a, b) in 0 to 10 { () }
+for (exception Foo(a, b) in 0 to 10) { () }
+for ((exception Foo(a, b): exc<t>) in 0 to 10) { () } 
+

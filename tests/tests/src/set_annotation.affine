@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module set_annotation;
 
-// TODO: Complete semantic implementation
+struct student { {@set "age": int, @set "name": string}
+@module("MyJSFile") external student1: student = "student1"
+
+student1["name"] = "Mary"
+

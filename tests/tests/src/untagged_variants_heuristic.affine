@@ -1,7 +1,28 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module untagged_variants_heuristic;
 
-// TODO: Complete semantic implementation
+fn f = (x: JSON.t) =>
+  switch x {
+  | Null => Console.log("abc")
+  | _ => ()
+  }
+
+@unboxed
+struct t {
+  | A
+  | B
+  | C
+  | D
+  | E
+  | F
+  | G
+  | Int(int)
+
+fn ff = (x: t) =>
+  switch x {
+  | Int(_) => Console.log("abc")
+  | _ => ()
+  }
+

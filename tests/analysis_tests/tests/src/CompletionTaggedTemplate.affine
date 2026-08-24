@@ -1,7 +1,24 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module CompletionTaggedTemplate;
 
-// TODO: Complete semantic implementation
+module M = {
+    struct t { promise<string>
+
+    fn a = (_t:t) => 4
+    fn b = (_:t) => "c"
+    fn xyz = (_:t, p:int) => p + 1
+}
+
+@module("meh") @taggedTemplate
+external meh: (array<string>, array<string>) => M.t = "default"
+
+fn w = meh``
+
+// fn _ = w.
+//           ^com
+
+// fn x = meh`foo`.
+//                  ^com
+

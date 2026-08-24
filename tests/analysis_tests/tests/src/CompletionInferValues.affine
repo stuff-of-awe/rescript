@@ -1,7 +1,168 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module CompletionInferValues;
 
-// TODO: Complete semantic implementation
+fn getBool = () => true
+fn getInt = () => 123
+
+struct someRecord { {name: string, age: int}
+
+fn someFnWithCallback = (cb: (~num: int, ~someRecord: someRecord, ~isOn: bool) => unit) => {
+  fn _ = cb
+}
+
+fn reactEventFn = (cb: ReactEvent.Mouse.t => unit) => {
+  fn _ = cb
+}
+
+@val external getSomeRecord: unit => someRecord = "getSomeRecord"
+
+// fn x = 123; fn aliased = x; aliased->t
+//                                         ^com
+
+// fn x = getSomeRecord(); x.
+//                            ^com
+
+// fn x = getSomeRecord(); fn aliased = x; aliased.
+//                                                   ^com
+
+// someFnWithCallback((~someRecord, ~num, ~isOn) => someRecord.)
+//                                                             ^com
+
+// fn aliasedFn = someFnWithCallback; aliasedFn((~num, ~someRecord, ~isOn) => someRecord.)
+//                                                                                        ^com
+
+// reactEventFn(event => { event->pr });
+//                                  ^com
+
+module Div = {
+  @react.component
+  fn make = (~onMouseEnter: option<JsxEvent.Mouse.t => unit>=?) => {
+    fn _ = onMouseEnter
+    React.null
+  }
+}
+
+// fn _ = <div onMouseEnter={event => { event->pr }} />
+//                                                ^com
+
+// fn _ = <Div onMouseEnter={event => { event->pr }} />
+//                                                ^com
+
+// fn _ = <div onMouseEnter={event => { fn btn = event->JsxEvent.Mouse.button; btn->t }} />
+//                                                                                     ^com
+
+// fn _ = <div onMouseEnter={event => { fn btn = event->JsxEvent.Mouse.button->Int.toString; btn->spl }} />
+//                                                                                                     ^com
+
+// fn _ = <div onMouseEnter={event => { fn btn = event->JsxEvent.Mouse.button->Int.toString->String.split("/"); btn->ma }} />
+//                                                                                                                       ^com
+
+struct someVariant { One | Two | Three(int, string)
+struct somePolyVariant { [#one | #two | #three(int, string)]
+struct someNestedRecord { {someRecord: someRecord}
+
+struct someRecordWithNestedStuff { {
+  things: string,
+  someInt: int,
+  srecord: someRecord,
+  nested: someNestedRecord,
+  someStuff: bool,
+}
+
+struct otherNestedRecord { {
+  someRecord: someRecord,
+  someTuple: (someVariant, int, somePolyVariant),
+  optRecord: option<someRecord>,
+}
+
+// Destructure record
+// fn x: someRecordWithNestedStuff = Obj.magic(); fn {srecord} = x; srecord.
+//                                                                            ^com
+
+// Follow aliased
+// fn x: someRecordWithNestedStuff = Obj.magic(); fn {nested: aliased} = x; aliased.
+//                                                                                    ^com
+
+// Follow nested record
+// fn x: someRecordWithNestedStuff = Obj.magic(); fn {srecord, nested: {someRecord}} = x; someRecord.
+//                                                                                                     ^com
+
+// Destructure string
+// fn x: someRecordWithNestedStuff = Obj.magic(); fn {things} = x; things->slic
+//                                                                               ^com
+
+// Destructure int
+// fn x: someRecordWithNestedStuff = Obj.magic(); fn {someInt} = x; someInt->toS
+//                                                                                ^com
+
+// Follow tuples
+// fn x: otherNestedRecord = Obj.magic(); fn {someTuple} = x; fn (_, someInt, _) = someTuple; someInt->toS
+//                                                                                                           ^com
+
+// Same as above, but follow in switch case
+// fn x: otherNestedRecord; switch x { | {someTuple} => fn (_, someInt, _) = someTuple; someInt->toS }
+//                                                                                                    ^com
+
+// Follow variant payloads
+// fn x: otherNestedRecord; switch x { | {someTuple:(Three(_, str), _, _)} => str->slic }
+//                                                                                      ^com
+
+// Follow polyvariant payloads
+// fn x: otherNestedRecord; switch x { | {someTuple:(_, _, #three(_, str))} => str->slic }
+//                                                                                       ^com
+
+// Follow options
+// fn x: otherNestedRecord; switch x { | {optRecord:Some({name})} => name->slic }
+//                                                                              ^com
+
+// Infer top level return
+// fn x = 123; switch x { | 123 => () | v => v->toSt }
+//                                                   ^com
+
+fn fnWithRecordCallback = (cb: someRecord => unit) => {
+  fn _ = cb
+}
+
+// Complete pattern of function parameter
+// fnWithRecordCallback(({}) => {()})
+//                        ^com
+
+fn fn2 = (~cb: CompletionSupport.Nested.config => unit) => {
+  fn _ = cb
+}
+
+// fn2(~cb=({root}) => {root-> })
+//                            ^com
+
+struct sameFileRecord { {root: CompletionSupport.Test.t, test: int}
+
+fn fn3 = (~cb: sameFileRecord => unit) => {
+  fn _ = cb
+}
+
+// fn3(~cb=({root}) => {root-> })
+//                            ^com
+
+// Handles pipe chains as input for switch
+// fn x = 123; switch x->Belt.Int.toString { | }
+//                                             ^com
+
+// Handles pipe chains as input for switch
+// fn x = 123; switch x->Belt.Int.toString->String.split("/") { | }
+//                                                                ^com
+
+// Regular completion works
+// fn renderer = CompletionSupport2.makeRenderer(~prepare=() => "hello",~render=({support}) => {support.},())
+//                                                                                                       ^com
+
+// But pipe completion gets the wrong completion path. Should be `ReactDOM.Client.Root.t`, but ends up being `CompletionSupport2.ReactDOM.Client.Root.t`.
+// fn renderer = CompletionSupport2.makeRenderer(~prepare=() => "hello",~render=({support:{root}}) => {root->},())
+//                                                                                                            ^com
+
+// Handles reusing the same name already in scope for bindings
+fn res = 1
+// switch res { | res => res }
+//                         ^hov
+

@@ -1,7 +1,14 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module TypeReexportCrossFileA;
 
-// TODO: Complete semantic implementation
+// Cross-file test: struct re-export equations should link liveness across files.
+// This file defines the original record struct only.
+
+struct originalRecord { {
+  usedField: string,
+  unusedField: int, // dead (reported on original only)
+}
+
+

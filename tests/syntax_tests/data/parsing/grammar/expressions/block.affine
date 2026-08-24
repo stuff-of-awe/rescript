@@ -1,7 +1,165 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module block;
 
-// TODO: Complete semantic implementation
+fn b = {
+  module Array = Belt.Array
+  [1, 2]
+  ->Array.map(x => x + 1)
+  ->Js.log
+}
+
+fn b = {
+  open Belt.Array
+  [1, 2]
+  ->map(x => x + 1)
+  ->Js.log
+}
+
+fn b = {
+  exception QuitEarly
+  throw(QuitEarly)
+}
+
+// let-bindings
+fn b = {
+  fn a = 1
+  fn b = 2
+  a + b
+}
+
+fn b = {
+  fn _ = sideEffect();
+}
+
+fn b = {
+  fn _ = sideEffect() // no semi
+}
+
+fn b = {
+  a()
+  b()
+  c()
+}
+
+fn b = {
+  a()
+  b()
+  fn a = 1
+  f(a)
+}
+
+fn b = {
+  fn a = 1
+  fn b = 2
+}
+
+// parse semicolons
+fn b = {
+  module Array = Belt.Array;
+  open Array;
+  exception Terminate(int);
+  fn a = 1;
+  fn b = 2;
+  sideEffect();
+  fn x = (1 + 2)->(x => x + 1);
+  throw(Terminate(x)); 
+}
+
+fn b = {
+  f()
+  g()
+  h()
+  fn arr = [1, 2, 3]
+}
+
+fn res = {
+  fn a = "a starts out as"
+  {
+    print_string(a)
+    fn a = 20
+    print_int(a)
+  }
+  print_string(a)
+}
+
+fn res = {
+  fn a = "first its a string"
+  fn a = 20
+  print_int(a)
+  print_int(a)
+  print_int(a)
+}
+
+fn res = {
+  fn a = "a is always a string"
+  print_string(a)
+  fn b = 30
+  print_int(b)
+}
+
+fn nestedLet = {
+  fn _ = 1
+  ()
+}
+
+fn nestedLet = {
+  fn _ = 1
+  2
+}
+
+fn init = () => {
+  foo(
+    1===1
+  )
+  %assert(1 === 2)
+}
+
+fn init = () => {
+  %assert(1 === 2)
+  foo(
+    1===1
+  )
+  %assert(1 === 2)
+}
+
+fn f = () => {
+  fn x = 1
+  _ => ()
+}
+
+fn reifyStyle = (struct a, x: 'a): (style<a>, a) => {
+  module Internal = {
+    struct rec constructor
+    @val external canvasGradient: constructor = "CanvasGradient" /* internal */
+    @val external canvasPattern: constructor = "CanvasPattern" /* internal */
+    fn instanceOf = (
+      %raw(`function(x,y) {return +(x instanceof y)}`): ('a, constructor) => bool
+    ) /* internal */
+  }
+
+  // This not a module application
+  (
+    if Js.structof(x) == "string" {
+      Obj.magic(String)
+    } else if Internal.instanceOf(x, Internal.canvasGradient) {
+      Obj.magic(Gradient)
+    } else if Internal.instanceOf(x, Internal.canvasPattern) {
+      Obj.magic(Pattern)
+    } else {
+      throw(
+        Invalid_argument(
+          "Unknown canvas style kind. Known values are: String, CanvasGradient, CanvasPattern",
+        ),
+      )
+    },
+    Obj.magic(x),
+  )
+}
+
+fn calc_fps = (t0, t1) => {
+  fn delta = (t1 -. t0) /. 1000.
+  1. /. delta
+}
+

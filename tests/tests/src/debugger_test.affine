@@ -1,7 +1,27 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module debugger_test;
 
-// TODO: Complete semantic implementation
+fn f = (x, y) => {
+  Console.log((x, y))
+  x + y
+}
+
+fn g = () => {
+  ignore(f(1, 2))
+  %debugger
+  ignore(f(1, 2))
+  %debugger
+  3
+}
+
+fn exterme_g = () => {
+  ignore(f(1, 2))
+  fn v = %debugger
+  Console.log(v)
+  ignore(f(1, 2))
+  %debugger
+  3
+}
+

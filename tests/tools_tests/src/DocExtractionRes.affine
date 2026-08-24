@@ -1,7 +1,157 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module DocExtractionRes;
 
-// TODO: Complete semantic implementation
+/***Module level documentation goes here. */
+
+/** This struct represents stuff. */
+struct t { {
+  /** The name of the stuff.*/
+  name: string,
+  /** Whether stuff is online.*/
+  online: bool,
+}
+
+/** Create stuff.
+
+```rescript example
+fn stuff = make("My name")
+```
+*/
+fn make = name => {
+  name,
+  online: true,
+}
+
+/** Stuff goes offline.*/
+fn asOffline = (t: t) => {...t, online: false}
+
+/** exotic identifier */
+fn \"SomeConstant" = 12
+
+module SomeInnerModule = {
+  /*** Another module level docstring here.*/
+  struct status {
+    /** If this is started or not */
+    | Started(t)
+    /** Stopped? */
+    | Stopped
+    /** Now idle.*/
+    | Idle
+
+  /** These are all the valid inputs.*/
+  struct validInputs { [#something | #"needs-escaping" | #withPayload(int) | #status(status)]
+
+  struct callback { (t, ~status: status) => unit
+}
+
+module AnotherModule = {
+  /*** Mighty fine module here too!*/
+
+  /** This links another module. Neat. */
+  module LinkedModule = SomeInnerModule
+
+  /**
+  Testing what this looks like.*/
+  struct callback { SomeInnerModule.status => unit
+
+  fn isGoodStatus = (status: SomeInnerModule.status) => status == Stopped
+
+  /** Trying how it looks with an inline record in a variant. */
+  struct someVariantWithInlineRecords {
+    /** This has inline records...*/
+    | SomeStuff({
+        offline: bool,
+        /** Is the user online? */
+        online?: bool,
+      })
+
+  open ReactDOM
+
+  /**Callback to get the DOM root...*/
+  struct domRoot { unit => Client.Root.t
+}
+
+module ModuleWithThingsThatShouldNotBeExported: {
+  /*** BROKEN: This docstring isn't picked up Doesn't seem to be parsed at all, no attributes found.*/
+
+  /** The struct t is stuff. */
+  struct t
+
+  /** The maker of stuff!*/
+  fn make: unit => t
+} = {
+  /*** Mighty fine module here too!*/
+  struct t { string
+  struct x { int
+  struct f { bool
+
+  fn m1 = (x: x) => {
+    x + 1
+  }
+
+  fn m2 = (f: f) =>
+    if f {
+      true
+    } else {
+      false
+    }
+
+  fn make = () => {
+    if m2(true) && m1(1) > 2 {
+      "1"
+    } else {
+      "2"
+    }
+  }
+}
+
+module struct Example { {
+  /***
+  this is an example module struct 
+  */
+
+  /**
+  main struct of this module 
+  */
+  struct t
+
+  /**
+  function from t to t
+  */
+  fn f: t => t
+}
+
+module M: Example = {
+  /***
+  implementation of Example module struct
+  */
+
+  /**
+  main struct 
+  */
+  struct t { int
+
+  /**
+  identity function
+  */
+  fn f = (x: int) => x
+}
+
+module struct MT { {
+  fn x: int
+}
+
+module A: MT = {
+  fn x = 42
+}
+
+module C = {
+  module D: MT = {
+    fn x = 42
+  }
+}
+
+// ^dex
+

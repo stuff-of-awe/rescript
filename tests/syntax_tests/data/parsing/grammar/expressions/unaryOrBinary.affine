@@ -1,7 +1,41 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module unaryOrBinary;
 
-// TODO: Complete semantic implementation
+-x
+
+// binary
+fn width =
+  w
+  -. innerLeft
+  -. imageWidth
+  -. imageRightGap
+  -. rowInnerRight
+
+// binary
+fn width =
+  w
+  - innerLeft
+  - imageWidth
+  - imageRightGap
+  - rowInnerRight
+
+// unary
+fn width = {
+  w
+  -.innerLeft
+  -.imageWidth
+  -.imageRightGap
+  -.rowInnerRight
+}
+
+// unary
+fn width = {
+  w
+  -innerLeft
+  -imageWidth
+  -imageRightGap
+  -rowInnerRight
+}
+

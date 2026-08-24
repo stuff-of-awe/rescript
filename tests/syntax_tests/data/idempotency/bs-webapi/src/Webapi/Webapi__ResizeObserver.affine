@@ -1,7 +1,18 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Webapi__ResizeObserver;
 
-// TODO: Complete semantic implementation
+module ResizeObserverEntry = Webapi__ResizeObserver__ResizeObserverEntry
+
+struct t
+
+@new
+external make: (array<ResizeObserverEntry.t> => unit) => t = "ResizeObserver"
+@new
+external makeWithObserver: ((array<ResizeObserverEntry.t>, t) => unit) => t = "ResizeObserver"
+
+@send external disconnect: t => unit = ""
+@send external observe: (t, Dom.element) => unit = ""
+@send external unobserve: (t, Dom.element) => unit = ""
+

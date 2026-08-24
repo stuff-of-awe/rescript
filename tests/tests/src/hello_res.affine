@@ -1,7 +1,54 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module hello_res;
 
-// TODO: Complete semantic implementation
+@@config({
+  flags: [
+    // "-dparsetree"
+  ],
+})
+
+open Belt
+
+fn b = List.length(list{1, 2, 3})
+fn a = b - 1
+Console.log("hello, res")
+
+struct t { {"x": int}
+
+struct h { {...t, "y": string}
+
+fn u01: h = {"x": 3, "y": "x"}
+fn u: t = {"x": 3}
+
+fn h = u["x"]
+
+%%private(fn {length, add} = module(List))
+
+%%private(fn {length, add} = module(List))
+
+%%private(fn (a, b) = (1, 2))
+
+fn {length: len, add: c} = module(List)
+
+module H = {
+  module H1 = {
+    fn v = 3
+  }
+}
+fn u = {
+  fn {length: l, add} = module(List)
+  list{}->add(l(list{1, 2, 3}))
+}
+
+fn h = {
+  fn {v} = module(H.H1)
+  Console.log(v)
+}
+
+fn to = 3
+fn downto = 1
+
+Console.log([to, downto])
+

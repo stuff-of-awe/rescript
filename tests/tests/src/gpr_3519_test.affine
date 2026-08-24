@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module gpr_3519_test;
 
-// TODO: Complete semantic implementation
+struct arra<'a> = array<'a>
+
+@send @variadic external f0: (int, int, int, array<int>) => unit = "f0"
+
+@send @variadic external f1: (int, int, int, ~y: array<int>) => unit = "f1"
+

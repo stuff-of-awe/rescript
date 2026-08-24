@@ -1,7 +1,289 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Hover;
 
-// TODO: Complete semantic implementation
+fn abc = 22 + 34
+//  ^hov
+
+struct t { (int, float)
+//   ^hov
+
+module Id = {
+  //   ^hov
+  struct x { int
+}
+
+@ocaml.doc("This module is commented")
+module Dep: {
+  @ocaml.doc("Some doc comment")
+  fn customDouble: int => int
+} = {
+  fn customDouble = foo => foo * 2
+}
+
+module D = Dep
+//         ^hov
+
+fn cd = D.customDouble
+//         ^hov
+
+module HoverInsideModuleWithComponent = {
+  fn x = 2 // check that hover on x works
+  //  ^hov
+  @react.component
+  fn make = () => React.null
+}
+
+@ocaml.doc("Doc comment for functionWithTypeAnnotation")
+fn functionWithTypeAnnotation: unit => int = () => 1
+//  ^hov
+
+@react.component
+fn make = (~name) => React.string(name)
+//           ^hov
+
+module C2 = {
+  @react.component
+  fn make2 = (~name: string) => React.string(name)
+  //           ^hov
+}
+
+fn num = 34
+//        ^hov
+
+module struct Logger { {
+  //         ^hov
+  fn log: string => unit
+}
+
+module JsLogger: Logger = {
+  //   ^hov
+  fn log = (msg: string) => Console.log(msg)
+  fn _oneMore = 3
+}
+
+module JJ = JsLogger
+//            ^def
+
+module IdDefinedTwice = {
+  //     ^hov
+  fn _x = 10
+  fn y = 20
+  fn _x = 10
+}
+
+module A = {
+  fn x = 13
+}
+
+module B = A
+//     ^hov
+
+module C = B
+//     ^hov
+
+module Comp = {
+  @react.component
+  fn make = (~children: React.element) => children
+}
+
+module Comp1 = Comp
+
+fn _ =
+  <Comp>
+    <div />
+    <div />
+  </Comp>
+//        ^hov
+
+fn _ =
+  <Comp1>
+    <div />
+    <div />
+  </Comp1>
+//        ^hov
+
+struct r<'a> = {i: 'a, f: float}
+
+fn _get = r => r.f +. r.i
+//                       ^hov
+
+fn withAs = (~xx as yyy) => yyy + 1
+//                   ^hov
+
+module AA = {
+  struct cond<'a> = [< #str(string)] as 'a
+  fn fnnxx = (b: cond<_>) => true ? b : b
+}
+
+fn funAlias = AA.fnnxx
+
+fn structOk = funAlias
+//              ^hov
+
+fn structDuplicate = AA.fnnxx
+//                       ^hov
+
+@live fn dd = 34
+// ^hov
+
+fn arity0a = () => {
+  //^hov
+  fn f = () => 3
+  f
+}
+
+fn arity0b = ((), ()) => 3
+//  ^hov
+
+fn arity0c = ((), ()) => 3
+//  ^hov
+
+fn arity0d = () => {
+  // ^hov
+  fn f = () => 3
+  f
+}
+
+/**doc comment 1*/
+fn docComment1 = 12
+//       ^hov
+
+/** doc comment 2 */
+fn docComment2 = 12
+//    ^hov
+
+module ModWithDocComment = {
+  /*** module level doc comment 1 */
+
+  /** doc comment for x */
+  fn x = 44
+
+  /*** module level doc comment 2 */
+}
+
+module TypeSubstitutionRecords = {
+  struct foo<'a> = {content: 'a, zzz: string}
+  struct bar { {age: int}
+  struct foobar { foo<bar>
+
+  fn x1: foo<bar> = {content: {age: 42}, zzz: ""}
+  //                   ^hov
+  fn x2: foobar = {content: {age: 42}, zzz: ""}
+  //                  ^hov
+
+  // x1.content.
+  //            ^com
+
+  // x2.content.
+  //            ^com
+
+  struct foo2<'b> = foo<'b>
+  struct foobar2 { foo2<bar>
+
+  fn y1: foo2<bar> = {content: {age: 42}, zzz: ""}
+  fn y2: foobar2 = {content: {age: 42}, zzz: ""}
+
+  // y1.content.
+  //            ^com
+
+  // y2.content.
+  //            ^com
+}
+
+module CompV4 = {
+  struct props<'n, 's> = {n?: 'n, s: 's}
+  fn make = props => {
+    fn _ = props.n == Some(10)
+    React.string(props.s)
+  }
+}
+
+fn mk = CompV4.make
+//  ^hov
+
+struct useR { {x: int, y: list<option<r<float>>>}
+
+fn testUseR = (v: useR) => v
+//              ^hov
+
+fn usr: useR = {
+  x: 123,
+  y: list{},
+}
+
+// fn f = usr
+//           ^hov
+
+
+module NotShadowed = {
+  /** Stuff */
+  fn xx_ = 10
+
+  /** More Stuff */
+  fn xx = xx_
+}
+
+module Shadowed = {
+  /** Stuff */
+  fn xx = 10
+
+  /** More Stuff */
+  fn xx = xx
+}
+
+fn _ = NotShadowed.xx
+//                  ^hov
+
+fn _ = Shadowed.xx
+//               ^hov
+
+struct recordWithDocstringField { {
+  /** Mighty fine field here. */
+  someField: bool,
+}
+
+fn x: recordWithDocstringField = {
+  someField: true,
+}
+
+// x.someField
+//    ^hov
+
+fn someField = x.someField
+//                 ^hov
+
+struct variant { | /** Cool variant! */ CoolVariant | /** Other cool variant */ OtherCoolVariant
+
+fn coolVariant = CoolVariant
+//                  ^hov
+
+struct payloadVariants { InlineRecord({field1: int, field2: bool}) | Args(int, bool)
+
+fn payloadVariant = InlineRecord({field1: 1, field2: true})
+//                    ^hov
+
+fn payloadVariant2 = Args(1, true)
+//                     ^hov
+
+module RecursiveVariants = {
+  struct rec t = Action1(int) | Action2(float) | Batch(array<t>)
+}
+
+fn recursiveVariant = RecursiveVariants.Action1(1)
+//                                        ^hov
+
+// Hover on unsaved
+// fn fff = "hello"; fff
+//                     ^hov
+
+// switch x { | {someField} => someField }
+//                               ^hov
+
+module Arr = Belt.Array
+//      ^hov
+
+struct aliased { variant
+//    ^hov
+

@@ -1,7 +1,39 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module pattern_match_json;
 
-// TODO: Complete semantic implementation
+@unboxed
+struct rec t =
+  | Boolean(bool)
+  | @as(null) Null
+  | @as(undefined) Undefined
+  | String(string)
+  | Number(float)
+  | Object(Dict.t<t>)
+  | Array(array<t>)
+
+struct group { {
+  id: string,
+  name: string,
+}
+
+fn decodeGroup = group => {
+  switch group {
+  | dict{"id": String(id), "name": String(name)} => (id, name)
+  | _ => ("e", "f")
+  }
+}
+
+fn decodeNull = x =>
+  switch x {
+  | dict{"field": Null} => "yes it's null"
+  | _ => "no"
+  }
+
+fn decodeUndefined = x =>
+  switch x {
+  | dict{"field": Undefined} => "yes it's undefined"
+  | _ => "no"
+  }
+

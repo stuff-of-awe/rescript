@@ -1,7 +1,100 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Utils;
 
-// TODO: Complete semantic implementation
+@val @scope("Object")
+external objectAssign: (dict<'a>, dict<'a>) => unit = "assign"
+
+@val @scope("Object") @variadic
+external objectAssignMany: array<dict<'a>> => unit = "assign"
+
+fn cloneJsDict = dict => {
+  fn clone = Js.Dict.empty()
+  objectAssign(clone, dict)
+  clone
+}
+
+fn combineJsDict = (dictA, dictB) => {
+  fn combined = Js.Dict.empty()
+  objectAssignMany([combined, dictA, dictB])
+  combined
+}
+
+struct any
+fn _internalDeleteJsDictKey: (any, string) => unit = %raw(
+  "function(dict, key) { delete dict[key]; }"
+)
+external convertToAny: dict<'a> => any = "%identity"
+
+fn deleteJsDictKey = (dict, key) => _internalDeleteJsDictKey(convertToAny(dict), key)
+
+fn getElementForDomRef = domRef =>
+  domRef->React.Ref.current->Js.Nullable.toOption->Belt.Option.getExn
+
+fn capitalizeFirstLetter = input =>
+  Js.String.toUpperCase(Js.String.charAt(0, input)) ++ (input->Js.String.sliceToEnd(~from=1))
+
+fn throttle = (fn, ms) => {
+  fn timeoutRef = ref(None)
+  _ => {
+    switch timeoutRef.contents {
+    | Some(timeout) => Js.Global.clearTimeout(timeout)
+    | None => ()
+    }
+    timeoutRef := Some(Js.Global.setTimeout(() => {
+          timeoutRef := None
+          fn()
+        }, ms))
+  }
+}
+
+fn useViewportWidth = () => {
+  fn (viewportWidth, setViewportWidth) = React.useState(() => {
+    open Webapi.Dom
+    window->Window.innerWidth
+  })
+  React.useEffect0(() => {
+    open Webapi.Dom
+    fn onResize = _ => setViewportWidth(_ => window->Window.innerWidth)
+    fn onResize = throttle(onResize, 300)
+    window->Window.addEventListener("resize", onResize)
+    Some(() => window->Window.removeEventListener("resize", onResize))
+  })
+  viewportWidth
+}
+
+@get
+external mediaQueryListMatches: Webapi.Dom.Window.mediaQueryList => bool = "matches"
+fn browserSupportsHover = {
+  open Webapi.Dom
+  window->Window.matchMedia("(hover: hover)")
+}->mediaQueryListMatches
+
+fn getPath = (~url: ReasonReactRouter.url) =>
+  "/" ++ (Belt.List.toArray(url.path)->Js.Array.joinWith("/"))
+
+fn getPathWithSearch = (~url: ReasonReactRouter.url) =>
+  "/" ++
+  ((Belt.List.toArray(url.path)->Js.Array.joinWith("/")) ++
+  switch url.search {
+  | "" => ""
+  | search => "?" ++ search
+  })
+
+fn getItemDetailUrl = (~itemId, ~variant) => {
+  fn url = ReasonReactRouter.dangerouslyGetInitialUrl()
+  "/" ++
+  (Js.Array.joinWith("/", Belt.List.toArray(url.path)) ++
+  (switch url.search {
+  | "" => ""
+  | search => "?" ++ search
+  } ++
+  ("#i" ++
+  (string_of_int(itemId) ++
+  switch variant {
+  | Some(variant) => ":" ++ string_of_int(variant)
+  | None => ""
+  }))))
+}
+

@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module diamond;
 
-// TODO: Complete semantic implementation
+// >= shouldn't be picked up as infix op
+struct t<'a, 'b>= ..
+

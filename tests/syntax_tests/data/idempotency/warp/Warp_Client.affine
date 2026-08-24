@@ -1,7 +1,27 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Warp_Client;
 
-// TODO: Complete semantic implementation
+open Warp_Types_Client
+
+fn make = (~url, ~method as method_) => {
+  url: url,
+  method: method_,
+  timeout: 0,
+  async: true,
+  withCredentials: false,
+  username: None,
+  password: None,
+  overrideMimeType: None,
+  queryString: None,
+  responseType: Warp_Types_ResponseType.TextResponse(None),
+  requestType: "application/x-www-form-urlencoded",
+  formData: None,
+  headers: list{},
+  onLoad: None,
+  onLoadWithStatusCode: None,
+  onProgess: None,
+  onAbort: None,
+}
+

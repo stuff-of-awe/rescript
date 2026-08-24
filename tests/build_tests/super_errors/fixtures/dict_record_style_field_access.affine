@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module dict_record_style_field_access;
 
-// TODO: Complete semantic implementation
+fn stringDict = dict{
+  "name": "hello",
+}
+
+fn x = stringDict.name
+

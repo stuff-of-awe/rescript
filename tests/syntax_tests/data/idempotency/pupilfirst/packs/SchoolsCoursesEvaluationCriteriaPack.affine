@@ -1,7 +1,26 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module SchoolsCoursesEvaluationCriteriaPack;
 
-// TODO: Complete semantic implementation
+struct props { {
+  courseId: string,
+  evaluationCriteria: array<EvaluationCriterion.t>,
+}
+
+fn decodeProps = json => {
+  open Json.Decode
+  {
+    courseId: json->field("courseId", string),
+    evaluationCriteria: json->field("evaluationCriteria", array(EvaluationCriterion.decode)),
+  }
+}
+
+fn props =
+  DomUtils.parseJsonTag(~id="schools-courses-evaluation-criteria__props", ())->decodeProps
+
+ReactDOMRe.renderToElementWithId(
+  <EvaluationCriteria__Index courseId=props.courseId evaluationCriteria=props.evaluationCriteria />,
+  "schools-courses-evaluation-criteria__root",
+)
+

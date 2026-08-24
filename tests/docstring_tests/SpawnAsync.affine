@@ -1,7 +1,32 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module SpawnAsync;
 
-// TODO: Complete semantic implementation
+open Node
+
+struct t { {
+  stdout: array<Buffer.t>,
+  stderr: array<Buffer.t>,
+  code: Null.t<float>,
+}
+fn run = async (~command, ~args, ~options=?) => {
+  fn spawn = ChildProcess.spawn(command, args, ~options?)
+  fn stdout = []
+  fn stderr = []
+  spawn.stdout->ChildProcess.on("data", data => {
+    Array.push(stdout, data)
+  })
+  spawn.stderr->ChildProcess.on("data", data => {
+    Array.push(stderr, data)
+  })
+  await Promise.make((resolve, reject) => {
+    spawn->ChildProcess.once("error", (_, _) => {
+      reject({stdout, stderr, code: Null.make(1.0)})
+    })
+    spawn->ChildProcess.once("close", (code, _signal) => {
+      resolve({stdout, stderr, code})
+    })
+  })
+}
+

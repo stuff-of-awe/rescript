@@ -1,7 +1,39 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module UserSessionNewPack;
 
-// TODO: Complete semantic implementation
+struct props { {
+  schoolName: string,
+  authenticityToken: string,
+  fqdn: string,
+  oauthHost: string,
+}
+
+fn decodeProps = json => {
+  open Json.Decode
+  {
+    schoolName: json->field("schoolName", string),
+    authenticityToken: json->field("authenticityToken", string),
+    fqdn: json->field("fqdn", string),
+    oauthHost: json->field("oauthHost", string),
+  }
+}
+
+fn props =
+  DomUtils.parseJsonAttribute(
+    ~id="user-session-new",
+    ~attribute="data-json-props",
+    (),
+  )->decodeProps
+
+ReactDOMRe.renderToElementWithId(
+  <UserSessionNew
+    schoolName=props.schoolName
+    authenticityToken=props.authenticityToken
+    fqdn=props.fqdn
+    oauthHost=props.oauthHost
+  />,
+  "user-session-new",
+)
+

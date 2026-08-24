@@ -1,7 +1,24 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module setfield;
 
-// TODO: Complete semantic implementation
+user.name = "steve"
+config.shouldSkip = !filePath.includes(allMlSuffixesCategory) &&
+  !filePath.endsWith(allScriptDirectoriesCategory)
+
+fn () =
+  @attr user.name = "steve"
+
+fn () =
+  @attr user.name = "steve"->@attr user.name = "steve"
+
+user.name = steve["name"]
+user.address = addresses[2]
+
+(currentNode.parent->castNotOption).color = Black
+(isLeft ? node.left : node.right).color = Black
+
+// interpret strings correct
+dict["\n"] = dict2["\""]
+

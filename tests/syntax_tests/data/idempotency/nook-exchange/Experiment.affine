@@ -1,7 +1,71 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Experiment;
 
-// TODO: Complete semantic implementation
+fn key = "bucket_hash"
+fn bucketHash = ref(
+  (Dom.Storage.localStorage->Dom.Storage.getItem(key))->Belt.Option.flatMap(int_of_string_opt),
+)
+
+fn triggerKey = "triggered_experiments"
+fn triggeredMap = ref(
+  (Dom.Storage.localStorage->Dom.Storage.getItem(triggerKey))
+  ->Belt.Option.map(value => {
+    fn json = Js.Json.parseExn(value)
+    open Json.Decode
+    dict(string, json)
+  })
+  ->Belt.Option.getWithDefault(Js.Dict.empty()),
+)
+fn addTrigger = (key, value) => {
+  triggeredMap.contents->Js.Dict.set(key, value)
+  open Dom.Storage
+  localStorage->setItem(
+    triggerKey,
+    Js.Json.stringify({
+      open Json.Encode
+      dict(string, triggeredMap.contents)
+    }),
+  )
+}
+
+exception UnexpectedExperimentId(string)
+fn getBucketHash = () =>
+  switch bucketHash.contents {
+  | Some(bucketHash) => bucketHash
+  | None =>
+    fn value = Js.Math.random_int(0, max_int)
+    bucketHash := Some(value)
+    Dom.Storage.localStorage->Dom.Storage.setItem(key, string_of_int(value))
+    value
+  }
+
+module ExperimentIds = {
+  fn matchListNotice = "524"
+  fn quicklistOverlay = "927"
+}
+
+fn getBucketIdForExperiment = (~experimentId) =>
+  if experimentId == ExperimentIds.matchListNotice {
+    string_of_int(
+      // skip two low bits for now
+      // Use the 3rd bit (50%)
+      land(lsr(getBucketHash(), 2), 1),
+    )
+  } else if experimentId == ExperimentIds.quicklistOverlay {
+    string_of_int(land(lsr(getBucketHash(), 3), 1))
+  } else {
+    throw(UnexpectedExperimentId(experimentId))
+  }
+
+fn trigger = (~experimentId, ~bucketId) =>
+  if triggeredMap.contents->Js.Dict.get(experimentId) != Some(bucketId) {
+    addTrigger(experimentId, bucketId)
+    Analytics.Amplitude.addExperimentBucket(~experimentId, ~bucketId)
+    Analytics.Amplitude.logEventWithProperties(
+      ~eventName="Experiment Triggered",
+      ~eventProperties={"experimentId": experimentId, "bucketId": bucketId},
+    )
+  }
+

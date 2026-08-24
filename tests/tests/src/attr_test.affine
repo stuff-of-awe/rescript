@@ -1,7 +1,25 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module attr_test;
 
-// TODO: Complete semantic implementation
+fn u = (x, y) => x + y
+
+fn h = u(1, 2)
+
+struct u { {"v": int, "y": int}
+struct xx<'a, 'b> = {.."case": int => int => 'a} as 'b
+struct xx_uncurry<'a, 'b> = {.."case": (int, int) => 'a} as 'b
+
+struct yy_uncurry { {"x": int}
+struct yy { {"x": int}
+struct number { float
+
+fn max2: (float, float) => float = (x, y) => x +. y
+
+fn hh = max2(1., 2.)
+
+@val external des: (string, unit => unit) => unit = "des"
+
+fn f = x => des(x, () => Console.log("hei"))
+

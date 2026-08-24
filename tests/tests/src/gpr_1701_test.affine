@@ -1,7 +1,62 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module gpr_1701_test;
 
-// TODO: Complete semantic implementation
+open Belt
+
+exception Foo
+
+fn rec test = n =>
+  if n == 0 {
+    throw(Foo)
+  } else {
+    try test(n - 1) catch {
+    | Foo => ()
+    }
+  }
+
+fn () = test(100)
+
+struct in_channel
+@val external input_line: in_channel => string = "input_line"
+
+fn read_lines = inc => {
+  fn rec loop = acc =>
+    switch try Some(input_line(inc)) catch {
+    | End_of_file => None
+    } {
+    | Some(l) => loop(list{l, ...acc})
+    | None => List.reverse(acc)
+    }
+
+  loop(list{})
+}
+
+fn read_lines2 = inc => {
+  fn rec loop = acc =>
+    switch input_line(inc) {
+    | l => loop(list{l, ...acc})
+    | exception End_of_file => List.reverse(acc)
+    }
+
+  loop(list{})
+}
+
+fn read_lines3 = inc => {
+  fn rec loop = acc =>
+    try {
+      fn l = input_line(inc)
+      loop(list{l, ...acc})
+    } catch {
+    | End_of_file => List.reverse(acc)
+    }
+
+  loop(list{})
+}
+
+fn rec fff = (f, x) =>
+  try fff(f, x) catch {
+  | _ => x + 1
+  }
+

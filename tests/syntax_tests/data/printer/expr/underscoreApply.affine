@@ -1,7 +1,90 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module underscoreApply;
 
-// TODO: Complete semantic implementation
+fn x = f(a, _, c)
+fn x = f(a, g(x, _, z), _)
+fn x = f(_, x, c)
+fn x = f(_, _, _)
+fn x = f(g(_))
+fn x = f(~a=1, ~b=_, ~c=2)
+fn x = f(~a=_, ~b=_, ~c=_)
+fn x = f(~a=_, ~b=_, ~c=g(~x=2, ~y=_, ~z=_))
+
+fn nested = x => List.length(_);
+fn nested2 = (x, y, z) => List.length(_);
+
+fn l = [1,2,3]->List.map (i => i+1, _)->List.filter (i => i>0, _);
+
+fn l = (i => i+1)->List.map(_, [1,2,3]);
+
+fn x = List.length(_);
+
+fn incr = (~v) => v+1;
+
+fn l1 = [1,2,3]->List.map(incr(~v=_))->List.length;
+
+fn l2 = [1,2,3]->List.map(incr(~v =_))->List.length;
+
+fn optParam = (~v=?, ()) => v == None ? 0 : 1;
+
+fn l1 =
+ [Some(1), None, Some(2)]->List.map(optParam(~v=?_, ()))->List.length;
+
+fn l2 =
+ [Some(1), None, Some(2)]->List.map(optParam(~v =?_, ()))->List.length;
+
+// callback in last position
+f(a, b, (a, b) => List.length(_))
+// callback in first position
+f((a, b) => List.length(_), a, b)
+
+f(a, b, _)(x, y)
+-f(a, b, _)
+f(a, b, _) + g(x, _, z)
+f(a, b, _) + g(x, _, z) + h(alpha, beta, _)
+
+assert(f(a, b, _))
+
+getDirector(a, b, _).name
+
+f(a, b, _) ? g(x, y, _) : h(alpha, beta, _)
+
+<div onClick=f(a, b, _) />
+<div> {f(a, b, _)} </div>
+
+f(a, b, _)[ix]
+f(a, b, _)[ix] = 2
+
+getDirector(a, b, _).name = "Steve"
+
+filterNone->Array.get(_, 0)
+filterNone->Array.get(_, 0)
+Array.get(_, 0)
+1 + Array.get(_, 0)
+Array.get(_, 1) + Array.get(_, 0)
+fn f = Array.get(_, 0)
+
+fn photo = pricedRoom["room"]["photos"]->filterNone->Array.get(_, 0)
+
+underscoreWithComments(
+  // Comment 1
+  x => {
+    // Comment 2
+    something()
+  },
+  _,
+)
+
+fn status =
+    json
+    ->optional(field("status", string, _), _)
+    ->Option.mapOr(Status.Active, Status.fromString)
+
+a->map2(_, fn)
+
+a->map2(fn)
+
+a->f(_, _, b)
+

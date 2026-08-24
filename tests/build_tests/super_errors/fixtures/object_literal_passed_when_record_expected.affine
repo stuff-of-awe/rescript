@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module object_literal_passed_when_record_expected;
 
-// TODO: Complete semantic implementation
+struct x { {one: bool}
+struct xx { array<x>
+
+fn x: xx = [{"one": true}]
+

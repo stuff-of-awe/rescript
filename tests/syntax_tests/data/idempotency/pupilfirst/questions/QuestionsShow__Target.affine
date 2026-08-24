@@ -1,7 +1,21 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module QuestionsShow__Target;
 
-// TODO: Complete semantic implementation
+struct t { {
+  id: option<string>,
+  title: string,
+}
+
+fn id = t => t.id
+fn title = t => t.title
+
+fn decode = json => {
+  open Json.Decode
+  {
+    id: json->field("id", nullable(string))->Js.Null.toOption,
+    title: json->field("title", string),
+  }
+}
+

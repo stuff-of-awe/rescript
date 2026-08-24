@@ -1,7 +1,14 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module function_call_mismatch;
 
-// TODO: Complete semantic implementation
+@module("shelljs")
+external cd: string => string = "cd"
+external exec: string => string = "exec"
+
+fn cloneInTemp = (temp: string): string => {
+  cd(temp)
+  exec("git clone git@github.com:myorg/myrepo.git")
+}
+

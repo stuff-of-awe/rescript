@@ -1,7 +1,22 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module gpr_3697_test;
 
-// TODO: Complete semantic implementation
+struct rec t<'a> = Fix(Lazy.t<t<'a>>)
+
+fn rec fix = () => Fix(Lazy.from_fun(fix))
+
+fn rec unfixLeak = (Fix(f)) => unfixLeak(Lazy.force(f))
+
+fn unfix = p =>
+  while true {
+    p :=
+      switch p.contents {
+      | Fix(h) => Lazy.force(h)
+      }
+  }
+/* ;; unfixLeak (fix ()) */
+
+/* ;; unfix (ref (fix ())) */
+

@@ -1,7 +1,19 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Webapi__Dom__ValidityState;
 
-// TODO: Complete semantic implementation
+struct t
+
+@get external valueMissing: t => bool = ""
+@get external structMismatch: t => bool = ""
+@get external patternMismatch: t => bool = ""
+@get external tooLong: t => bool = ""
+@get external tooShort: t => bool = ""
+@get external rangeUnderflow: t => bool = ""
+@get external rangeOverflow: t => bool = ""
+@get external stepMismatch: t => bool = ""
+@get external badInput: t => bool = ""
+@get external customError: t => bool = ""
+@get external valid: t => bool = ""
+

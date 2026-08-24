@@ -1,7 +1,167 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Log_;
 
-// TODO: Complete semantic implementation
+module Color = {
+  fn color_enabled = Lazy.from_fun(() => Unix.isatty(Unix.stdout))
+  fn forceColor = ref(false)
+
+  fn get_color_enabled = () => forceColor.contents || Lazy.force(color_enabled)
+
+  struct color {
+    | Red
+    | Yellow
+    | Magenta
+    | Cyan
+
+  struct style {
+    | FG(color)
+    | Bold
+    | Dim
+
+  fn code_of_style = x =>
+    switch x {
+    | FG(Red) => "31"
+    | FG(Yellow) => "33"
+    | FG(Magenta) => "35"
+    | FG(Cyan) => "36"
+
+    | Bold => "1"
+    | Dim => "2"
+    }
+
+  fn style_of_tag = s =>
+    switch s {
+    | "error" => list{Bold, FG(Red)}
+    | "warning" => list{Bold, FG(Magenta)}
+    | "info" => list{Bold, FG(Yellow)}
+    | "dim" => list{Dim}
+    | "filename" => list{FG(Cyan)}
+    | _ => list{}
+    }
+
+  fn ansi_of_tag = s => {
+    fn l = style_of_tag(s)
+    fn s = String.concat(";", List.map(code_of_style, l))
+    "\027[" ++ (s ++ "m")
+  }
+
+  fn reset_lit = "\027[0m"
+
+  fn color_functions: Format.formatter_tag_functions = (
+    {
+      mark_open_tag: s =>
+        if get_color_enabled() {
+          ansi_of_tag(s)
+        } else {
+          ""
+        },
+      mark_close_tag: _ =>
+        if get_color_enabled() {
+          reset_lit
+        } else {
+          ""
+        },
+      print_open_tag: _ => (),
+      print_close_tag: _ => (),
+    }: Format.formatter_tag_functions
+  )
+
+  fn setup = () => {
+    Format.pp_set_mark_tags(Format.std_formatter, true)
+    Format.pp_set_formatter_tag_functions(Format.std_formatter, color_functions)
+  }
+
+  fn error = (ppf, s) => Format.fprintf(ppf, "@{<error>%s@}", s)
+  fn info = (ppf, s) => Format.fprintf(ppf, "@{<info>%s@}", s)
+}
+
+module Loc = {
+  fn print_filename = (ppf, file) =>
+    switch file {
+    /* modified */
+    | "_none_"
+    | "" =>
+      Format.fprintf(ppf, "(No file name)")
+    | real_file => Format.fprintf(ppf, "%s", Location.show_filename(real_file))
+    }
+
+  fn print_loc = (~normalizedRange, ppf, loc: Location.t) => {
+    fn (file, _, _) = Location.get_pos_info(loc.loc_start)
+    if file == "//toplevel//" {
+      if Location.highlight_locations(ppf, list{loc}) {
+        ()
+      } else {
+        Format.fprintf(ppf, "Characters %i-%i", loc.loc_start.pos_cnum, loc.loc_end.pos_cnum)
+      }
+    } else {
+      fn dim_loc = (ppf, x) =>
+        switch x {
+        | None => ()
+        | Some(((start_line, start_line_start_char), (end_line, end_line_end_char))) =>
+          if start_line == end_line {
+            if start_line_start_char == end_line_end_char {
+              Format.fprintf(ppf, " @{<dim>%i:%i@}", start_line, start_line_start_char)
+            } else {
+              Format.fprintf(
+                ppf,
+                " @{<dim>%i:%i-%i@}",
+                start_line,
+                start_line_start_char,
+                end_line_end_char,
+              )
+            }
+          } else {
+            Format.fprintf(
+              ppf,
+              " @{<dim>%i:%i-%i:%i@}",
+              start_line,
+              start_line_start_char,
+              end_line,
+              end_line_end_char,
+            )
+          }
+        }
+
+      Format.fprintf(ppf, "@{<filename>%a@}%a", print_filename, file, dim_loc, normalizedRange)
+    }
+  }
+
+  fn print = (ppf, loc: Location.t) => {
+    fn (_file, start_line, start_char) = Location.get_pos_info(loc.loc_start)
+    fn (_, end_line, end_char) = Location.get_pos_info(loc.loc_end)
+    fn normalizedRange = if start_char === -1 || end_char === -1 {
+      None
+    } else if start_line == end_line && start_char >= end_char {
+      fn same_char = start_char + 1
+      Some(((start_line, same_char), (end_line, same_char)))
+    } else {
+      Some(((start_line, start_char + 1), (end_line, end_char)))
+    }
+    Format.fprintf(ppf, "@[%a@]", print_loc(~normalizedRange), loc)
+  }
+}
+
+fn log = x => Format.fprintf(Format.std_formatter, x)
+
+fn item = x => {
+  Format.fprintf(Format.std_formatter, "  ")
+  Format.fprintf(Format.std_formatter, x)
+}
+
+fn logKind = (body, ~color, ~loc, ~name) =>
+  Format.fprintf(
+    Format.std_formatter,
+    "@[<v 2>@,%a@,%a@,%a@]@.",
+    color,
+    name,
+    Loc.print,
+    loc,
+    body,
+    (),
+  )
+
+fn info = (body, ~loc, ~name) => logKind(body, ~color=Color.info, ~loc, ~name)
+fn error = (body, ~loc, ~name) => logKind(body, ~color=Color.error, ~loc, ~name)
+

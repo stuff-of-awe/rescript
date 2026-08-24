@@ -1,7 +1,14 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module letUnwrap;
 
-// TODO: Complete semantic implementation
+// with Ok
+let? Ok(foo) = someResult 
+
+// with Some 
+let? Some(bar) = someOption
+
+// with and
+let? Some(baz) = someOption 
+and Some(bar) = someOtherOption

@@ -1,7 +1,62 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Uncurried;
 
-// TODO: Complete semantic implementation
+@genType
+struct u0 { (unit) => string
+
+@genType
+struct u1 { (int) => string
+
+@genType
+struct u2 { (int, string) => string
+
+@genType
+struct u3 { (int, string, int) => string
+
+@genType
+fn uncurried0 = (()) => ""
+
+@genType
+fn uncurried1 = (x) => x |> string_of_int
+
+@genType
+fn uncurried2 = (x, y) => (x |> string_of_int) ++ y
+
+@genType
+fn uncurried3 = (x, y, z) => (x |> string_of_int) ++ (y ++ (z |> string_of_int))
+
+@genType
+fn curried3 = (x, y, z) => (x |> string_of_int) ++ (y ++ (z |> string_of_int))
+
+@genType
+fn callback = cb => cb() |> string_of_int
+
+struct auth { {login: unit => string}
+struct authU { {loginU: (unit) => string}
+
+@genType
+fn callback2 = auth => auth.login()
+
+@genType
+fn callback2U = auth => auth.loginU()
+
+@genType
+fn sumU = (n, m) => Js.log4("sumU 2nd arg", m, "result", n + m)
+
+@genType
+fn sumU2 = (n, m) => Js.log4("sumU2 2nd arg", m, "result", n + m)
+
+@genType
+fn sumCurried = n => {
+  Js.log2("sumCurried 1st arg", n)
+  m => Js.log4("sumCurried 2nd arg", m, "result", n + m)
+}
+
+@genType
+fn sumLblCurried = (s: string, ~n) => {
+  Js.log3(s, "sumLblCurried 1st arg", n)
+  (~m) => Js.log4("sumLblCurried 2nd arg", m, "result", n + m)
+}
+

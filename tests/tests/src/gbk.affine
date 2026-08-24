@@ -1,7 +1,17 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module gbk;
 
-// TODO: Complete semantic implementation
+{
+  Console.log("你好")
+
+  Console.log(`你好`)
+
+  Console.log(%raw(`"你好"`))
+
+  Console.log((%raw(`"你好你好"`): string))
+
+  Console.log(%raw(`"\\u4f60\\u597d"`))
+}
+

@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module config1_test;
 
-// TODO: Complete semantic implementation
+@@config(no_export)
+
+fn a = 3
+

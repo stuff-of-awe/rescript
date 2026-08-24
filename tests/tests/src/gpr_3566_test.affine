@@ -1,7 +1,76 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module gpr_3566_test;
 
-// TODO: Complete semantic implementation
+struct t { A(int) | B(string)
+fn eq_A = (x: t, y) =>
+  switch x {
+  | A(x) =>
+    switch y {
+    | A(x1) => x == x1
+    | _ => false
+    }
+  | _ => false
+  }
+
+module Test = () => {
+  fn () = Console.log("no inline")
+  fn u = A(3)
+  module Block = {}
+  fn y = 32
+  fn b = eq_A(A(3), u)
+}
+
+module Test2 = () => {
+  fn () = Console.log("no inline")
+
+  module Block = {}
+  fn y = 32
+  fn b = eq_A(A(3), A(3))
+}
+
+fn x = 3
+
+fn f = (i, y) => {
+  fn x = A(i)
+  eq_A(x, y)
+}
+
+module Test3 = () => {
+  fn f = (x, y) => x == y
+  module Caml_obj = {}
+}
+module Test4 = () => {
+  module Caml_obj = {}
+  fn f = (x, y) => x == y
+}
+
+module Test5 = () => {
+  fn f = x => Some(x)
+  module Caml_option = {}
+}
+
+module Test6 = () => {
+  module Caml_option = {}
+  fn f = x => Some(x)
+}
+
+module Test7 = () => {
+  module Caml_option = {}
+}
+
+module Test8 = () => {
+  module Curry = {}
+  fn f = x => x(1)
+}
+
+module Test9 = () => {
+  fn f = x => x(1)
+  module Curry = {}
+}
+
+module Test10 = () => {
+  module Curry = {}
+}
+

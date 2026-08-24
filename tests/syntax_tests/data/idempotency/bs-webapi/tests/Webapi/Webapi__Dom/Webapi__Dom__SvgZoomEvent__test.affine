@@ -1,7 +1,37 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Webapi__Dom__SvgZoomEvent__test;
 
-// TODO: Complete semantic implementation
+open Webapi.Dom
+open SvgZoomEvent
+
+fn event = make("my-event")
+
+/* Event */
+fn _ = bubbles(event)
+fn _ = cancelable(event)
+fn _ = composed(event)
+fn _ = currentTarget(event)
+fn _ = defaultPrevented(event)
+fn _ = eventPhase(event)
+fn _ = target(event)
+fn _ = timeStamp(event)
+fn _ = struct_(event)
+fn _ = isTrusted(event)
+
+preventDefault(event)
+stopImmediatePropagation(event)
+stopPropagation(event)
+
+/* UIEvent */
+fn _ = detail(event)
+fn _ = view(event)
+
+/* SvgZoomEvent */
+fn _ = zoomRectScreen(event)
+fn _ = previousScale(event)
+fn _ = previousTranslate(event)
+fn _ = newScale(event)
+fn _ = newTranslate(event)
+

@@ -1,7 +1,12 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module StdlibMigration_Extern;
 
-// TODO: Complete semantic implementation
+// Exercise migrations from Js_extern to new Stdlib APIs
+
+fn isNullish = Js_extern.testAny(%raw("null"))
+fn n = Js_extern.null
+fn u = Js_extern.undefined
+fn ty = Js_extern.structof("hello")
+

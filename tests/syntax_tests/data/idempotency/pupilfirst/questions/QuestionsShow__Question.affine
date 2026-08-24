@@ -1,7 +1,52 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module QuestionsShow__Question;
 
-// TODO: Complete semantic implementation
+struct t { {
+  id: string,
+  title: string,
+  description: string,
+  creatorId: string,
+  editorId: option<string>,
+  createdAt: string,
+  updatedAt: string,
+}
+
+fn decode = json => {
+  open Json.Decode
+  {
+    id: json->field("id", string),
+    title: json->field("title", string),
+    description: json->field("description", string),
+    creatorId: json->field("creatorId", string),
+    editorId: json->field("editorId", nullable(string))->Js.Null.toOption,
+    createdAt: json->field("createdAt", string),
+    updatedAt: json->field("updatedAt", string),
+  }
+}
+
+fn id = t => t.id
+
+fn description = t => t.description
+
+fn title = t => t.title
+
+fn creatorId = t => t.creatorId
+
+fn editorId = t => t.editorId
+
+fn createdAt = t => t.createdAt
+
+fn updatedAt = t => t.updatedAt
+
+fn create = (id, title, description, creatorId, editorId, createdAt, updatedAt) => {
+  id: id,
+  title: title,
+  description: description,
+  creatorId: creatorId,
+  editorId: editorId,
+  createdAt: createdAt,
+  updatedAt: updatedAt,
+}
+

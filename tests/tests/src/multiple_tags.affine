@@ -1,7 +1,19 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module multiple_tags;
 
-// TODO: Complete semantic implementation
+struct unambiguous1 {
+  | @as(3) A(int)
+  | @as("3") B(int)
+
+fn a1 = A(10)
+fn b1 = B(10)
+
+struct un_ambiguous2 {
+  | @as("x") A
+  | @as("x") B(int)
+
+fn a2 = A
+fn b2 = B(10)
+

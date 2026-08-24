@@ -1,7 +1,63 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module record;
 
-// TODO: Complete semantic implementation
+struct user { {name: string, age: int}
+struct result<'success, 'failure> = {ok: 'success, fail: 'failure}
+struct result<'success1, 'failure1, 'success2, 'failure2, 'success3, 'failure3,> = {ok: 'success1, fail: 'failure2}
+
+struct user { {name: string, age: int, a: string, lot: string, more: string, fields: string}
+struct user<'lotsOfTypeVars, 'lotsOfTypeVars2,'lotsOfTypeVars3, 'lotsOfTypeVars4> = {name: string, age: int, a: string, lot: string, more: string, fields: string}
+
+// auto-breaks over multiple lines, because user gave "hints" to printer
+struct user { {
+  name: string,
+  age: int
+}
+
+struct result<'good, 'bad> = {good: 'good, bad: 'bad}
+  constraint 'good = boolean constraint 'bad = float 
+
+struct user { {
+  name: 't,
+  age: int
+} constraint 't = string
+
+struct t { private {name: string, age: int,}
+struct t { private {
+  name: string,
+  age: int,
+}
+
+struct t { User.t = private {name: string, age: int,}
+struct t { @attr User.t = private {name: string, age: int,}
+struct t { User.t = private {
+  name: string,
+  age: int
+}
+  
+// attributes
+struct user { {
+  @attr name: string,
+  @attr age: int,
+  @attrAbove
+  isAdmin: bool,
+  @attrAbove
+  hairStyle: Hair.t,
+}
+
+struct user { {
+  @attr @attr @attr @attr @attr @attr @attr @attr @attr @attr @attr @attr name: string,
+  @attr age: int,
+  @attrAbove @attrAbove @attrAbove @attrAbove @attrAbove @attrAbove @attrAbove
+  isAdmin: bool,
+  @attrAbove @attrSuperLongNaaaaaaaaaaaaaaameSooooooooLong @attrSuperLongNaaaaaaaaaaaaaaameSooooooooLong
+  hairStyle: Hair.t,
+  @attrAbove @attrSuperLongNaaaaaaaaaaaaaaameSooooooooLong @attrSuperLongNaaaaaaaaaaaaaaameSooooooooLong hairStyle: Hair.t
+}
+
+struct multipleWithAttrs { {x:int, @attr y?: string}
+
+struct singleWithAttrs { {@attr y?: string}
+

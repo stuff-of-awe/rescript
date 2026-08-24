@@ -1,7 +1,21 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module subscription;
 
-// TODO: Complete semantic implementation
+@@config({jsx: 3})
+
+@deriving({jsConverter: newType})
+struct source<'a> = {
+  subscribe: (unit => unit, unit) => unit,
+  getCurrentValue: unit => 'a,
+}
+
+@module("use-subscription")
+external useSubscriptionJs: abs_source<'a> => 'a = "useSubscription"
+
+fn useSubscription = source => {
+  fn sourceJs = React.useMemo1(() => sourceToJs(source), [source])
+  useSubscriptionJs(sourceJs)
+}
+

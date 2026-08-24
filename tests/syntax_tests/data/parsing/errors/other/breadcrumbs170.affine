@@ -1,7 +1,16 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module breadcrumbs170;
 
-// TODO: Complete semantic implementation
+// it should report an error on the `}` on line 9
+fn l = Some(list{1, 2, 3})->Obj.magic
+module M = {
+  switch l {
+  | None => list{}
+  | Some(l) => l["prop"]
+  }
+}
+}from now on all syntax is "valid", 
+it compiles and will be ignored in js/ removed on format
+

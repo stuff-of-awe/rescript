@@ -1,7 +1,28 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module ModuleName;
 
-// TODO: Complete semantic implementation
+struct t { string
+
+fn createRescriptBlock = "CreateRescriptBlock"
+
+fn curry = "Curry"
+
+fn propTypes = "PropTypes"
+
+fn react = "React"
+
+fn reasonPervasives = "ReasonPervasives"
+fn reasonReact = "ReasonReact"
+
+fn forBsFile = s => s ++ "BS"
+
+fn forInnerModule = (~fileName, ~innerModuleName) =>
+  (fileName->forBsFile) ++ ("." ++ innerModuleName)
+fn fromStringUnsafe = s => s
+fn toString = s => s
+fn compare = (s1: string, s2) => compare(s1, s2)
+
+fn uncapitalize = String.uncapitalize_ascii
+

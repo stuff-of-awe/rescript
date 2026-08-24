@@ -1,7 +1,13 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module type2;
 
-// TODO: Complete semantic implementation
+@send external push: (array<'a>, 'a) => unit = "push"
+
+fn a = []
+fn () = {
+  push(a, 3)->ignore
+  push(a, "3")->ignore
+}
+

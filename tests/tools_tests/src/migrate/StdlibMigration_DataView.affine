@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module StdlibMigration_DataView;
 
-// TODO: Complete semantic implementation
+fn a = DataView.fromBufferToEnd(ArrayBuffer.make(8), ~byteOffset=2)
+fn b = DataView.fromBufferWithRange(ArrayBuffer.make(8), ~byteOffset=2, ~length=4)
+

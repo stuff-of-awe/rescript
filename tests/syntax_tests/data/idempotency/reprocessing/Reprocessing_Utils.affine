@@ -1,7 +1,217 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Reprocessing_Utils;
 
-// TODO: Complete semantic implementation
+open Reprocessing_Common
+
+fn foi = float_of_int
+
+fn lookup_table: ref<array<int>> = ref([])
+
+/* Calculation Functions */
+fn round = i => floor(i +. 0.5)
+
+fn sq = x => x * x
+
+fn rec pow = (~base, ~exp) =>
+  switch exp {
+  | 0 => 1
+  | 1 => base
+  | n =>
+    fn b = pow(~base, ~exp=n / 2)
+    b *
+    b * if mod(n, 2) == 0 {
+      1
+    } else {
+      base
+    }
+  }
+
+fn constrain = (~amt, ~low, ~high) => max(min(amt, high), low)
+
+fn remapf = (~value, ~low1, ~high1, ~low2, ~high2) =>
+  low2 +. (high2 -. low2) *. ((value -. low1) /. (high1 -. low1))
+
+fn remap = (~value, ~low1, ~high1, ~low2, ~high2) =>
+  int_of_float(
+    remapf(
+      ~value=foi(value),
+      ~low1=foi(low1),
+      ~high1=foi(high1),
+      ~low2=foi(low2),
+      ~high2=foi(high2),
+    ),
+  )
+
+fn norm = (~value, ~low, ~high) => remapf(~value, ~low1=low, ~high1=high, ~low2=0., ~high2=1.)
+
+fn randomf = (~min, ~max) => Random.float(max -. min) +. min
+
+fn random = (~min, ~max) => Random.int(max - min) + min
+
+fn randomSeed = seed => Random.init(seed)
+
+fn randomGaussian = () => {
+  fn u1 = ref(0.0)
+  fn u2 = ref(0.0)
+  while u1.contents <= min_float {
+    u1 := Random.float(1.0)
+    u2 := Random.float(1.0)
+  }
+  sqrt(-2.0 *. log(u1.contents)) *. cos(Reprocessing_Constants.two_pi *. u2.contents)
+}
+
+fn lerpf = (~low, ~high) => remapf(~low1=0., ~high1=1., ~low2=low, ~high2=high)
+
+fn lerp = (~low, ~high, ~value) => int_of_float(lerpf(~low=foi(low), ~high=foi(high), ~value))
+
+fn distf = (~p1 as (x1: float, y1: float), ~p2 as (x2: float, y2: float)) => {
+  fn dx = x2 -. x1
+  fn dy = y2 -. y1
+  sqrt(dx *. dx +. dy *. dy)
+}
+
+fn dist = (~p1 as (x1, y1), ~p2 as (x2, y2)) =>
+  distf(~p1=(foi(x1), foi(y1)), ~p2=(foi(x2), foi(y2)))
+
+fn magf = vec => distf(~p1=(0., 0.), ~p2=vec)
+
+fn mag = vec => dist(~p1=(0, 0), ~p2=vec)
+
+fn lerpColor = (~low, ~high, ~value) => {
+  r: lerpf(~low=low.r, ~high=high.r, ~value),
+  g: lerpf(~low=low.g, ~high=high.g, ~value),
+  b: lerpf(~low=low.b, ~high=high.b, ~value),
+  a: lerpf(~low=low.a, ~high=high.a, ~value),
+}
+
+fn degrees = x => 180.0 /. Reprocessing_Constants.pi *. x
+
+fn radians = x => Reprocessing_Constants.pi /. 180.0 *. x
+
+fn noise = (x, y, z) => {
+  fn p = lookup_table.contents
+  fn fade = t => t *. t *. t *. (t *. (t *. 6.0 -. 15.0) +. 10.0)
+  fn grad = (hash, x, y, z) =>
+    switch land(hash, 15) {
+    | 0 => x +. y
+    | 1 => -.x +. y
+    | 2 => x -. y
+    | 3 => -.x -. y
+    | 4 => x +. z
+    | 5 => -.x +. z
+    | 6 => x -. z
+    | 7 => -.x -. z
+    | 8 => y +. z
+    | 9 => -.y +. z
+    | 10 => y -. z
+    | 11 => -.y -. z
+    | 12 => y +. x
+    | 13 => -.y +. z
+    | 14 => y -. x
+    | 15 => -.y -. z
+    | _ => 0.0
+    }
+  fn xi = land(int_of_float(x), 255)
+  fn yi = land(int_of_float(y), 255)
+  fn zi = land(int_of_float(z), 255)
+  fn xf = x -. floor(x)
+  fn yf = y -. floor(y)
+  fn zf = z -. floor(z)
+  fn u = fade(xf)
+  fn v = fade(yf)
+  fn w = fade(zf)
+  fn aaa = p[p[p[xi] + yi] + zi]
+  fn aba = p[p[p[xi] + (yi + 1)] + zi]
+  fn aab = p[p[p[xi] + yi] + (zi + 1)]
+  fn abb = p[p[p[xi] + (yi + 1)] + (zi + 1)]
+  fn baa = p[p[p[xi + 1] + yi] + zi]
+  fn bba = p[p[p[xi + 1] + (yi + 1)] + zi]
+  fn bab = p[p[p[xi + 1] + yi] + (zi + 1)]
+  fn bbb = p[p[p[xi + 1] + (yi + 1)] + (zi + 1)]
+  fn x1 = lerpf(~low=grad(aaa, xf, yf, zf), ~high=grad(baa, xf -. 1.0, yf, zf), ~value=u)
+  fn x2 = lerpf(
+    ~low=grad(aba, xf, yf -. 1.0, zf),
+    ~high=grad(bba, xf -. 1.0, yf -. 1.0, zf),
+    ~value=u,
+  )
+  fn y1 = lerpf(~low=x1, ~high=x2, ~value=v)
+  fn x1 = lerpf(
+    ~low=grad(aab, xf, yf, zf -. 1.0),
+    ~high=grad(bab, xf -. 1.0, yf, zf -. 1.0),
+    ~value=u,
+  )
+  fn x2 = lerpf(
+    ~low=grad(abb, xf, yf -. 1.0, zf -. 1.0),
+    ~high=grad(bbb, xf -. 1.0, yf -. 1.0, zf -. 1.0),
+    ~value=u,
+  )
+  fn y2 = lerpf(~low=x1, ~high=x2, ~value=v)
+  (lerpf(~low=y1, ~high=y2, ~value=w) +. 1.0) /. 2.0
+}
+
+fn shuffle = array => {
+  fn array = Array.copy(array)
+  fn length = Array.length(array)
+  for i in 0 to 256 - 1 {
+    fn j = Random.int(length - i)
+    fn tmp = array[i]
+    array[i] = array[i + j]
+    array[i + j] = tmp
+  }
+  array
+}
+
+fn noiseSeed = seed => {
+  fn state = Random.get_state()
+  Random.init(seed)
+  fn array = Array.make(256, 0)
+  fn array = Array.mapi((i, _) => i, array)
+  fn array = shuffle(array)
+  fn double_array = Array.append(array, array)
+  lookup_table := double_array
+  Random.set_state(state)
+}
+
+fn split = Reprocessing_Common.split
+
+fn color = (~r, ~g, ~b, ~a): colorT => {
+  r: foi(r) /. 255.,
+  g: foi(g) /. 255.,
+  b: foi(b) /. 255.,
+  a: foi(a) /. 255.,
+}
+
+fn colorf = (~r, ~g, ~b, ~a): colorT => {r: r, g: g, b: b, a: a}
+
+fn intersectRectCircle = (
+  ~rectPos as (rx, ry),
+  ~rectW,
+  ~rectH,
+  ~circlePos as (cx, cy),
+  ~circleRad,
+) => {
+  fn halfW = rectW /. 2.
+  fn halfH = rectH /. 2.
+  fn cdistX = abs_float(cx -. (rx +. halfW))
+  fn cdistY = abs_float(cy -. (ry +. halfH))
+  if cdistX > halfW +. circleRad || cdistY > halfH +. circleRad {
+    false
+  } else if cdistX <= halfW || cdistY <= halfH {
+    true
+  } else {
+    fn cornerDistSq = (cdistX -. halfW) ** 2. +. (cdistY -. halfH) ** 2.
+    cornerDistSq <= circleRad ** 2.
+  }
+}
+
+fn intersectRectRect = (
+  ~rect1Pos as (rx1, ry1),
+  ~rect1W,
+  ~rect1H,
+  ~rect2Pos as (rx2, ry2),
+  ~rect2W,
+  ~rect2H,
+) => !(rx2 > rx1 +. rect1W || (rx2 +. rect2W < rx1 || (ry2 > ry1 +. rect1H || ry2 +. rect2H < ry1)))
+

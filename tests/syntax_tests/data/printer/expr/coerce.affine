@@ -1,7 +1,32 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module coerce;
 
-// TODO: Complete semantic implementation
+fn z = x :> int
+
+fn z2 = (x :> int)
+
+fn foo = (x:int) => (x :> int)
+
+fn foo2 = (x:int) => ((x :> int))
+
+fn bar = x => (x : t :> int)
+
+fn bar2 = x => ((x : t) :> int)
+
+call(~x=y :> int, ~z=w : int :> int, ~a, ~b)
+
+fn foo = (~a=(3:int), b) => 34
+
+fn foo = (~a=(3:>int), b) => 34
+
+fn foo = (~a=(3:int:>int), b) => 34
+
+// THESE SHOULD NOT PARSE: no magic in the syntax
+// fn x: int :> string = y
+// fn x :> string = y
+// fn x : int1 :> int2 = 3 :> int3
+
+fn x = (/* c0 */ x /* c1 */ :> /* c2 */ int /* c3 */)
+

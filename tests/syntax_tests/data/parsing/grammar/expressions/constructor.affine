@@ -1,7 +1,18 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module constructor;
 
-// TODO: Complete semantic implementation
+fn x = Red
+
+fn y = Colors.Blue
+
+// sugar for Rgb(())
+fn z = Rgb()
+
+fn v = Vertex(1., 2., 3., 4.)
+
+fn colour = Shades.Colors.White
+
+fn u = ()
+

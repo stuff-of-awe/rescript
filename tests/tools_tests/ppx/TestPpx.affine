@@ -1,7 +1,69 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module TestPpx;
 
-// TODO: Complete semantic implementation
+Console.log("ppx test")
+
+struct t { [#A | #B]
+
+fn a: t = #A
+fn b: t = #B
+
+module M = {
+  fn v = 10
+}
+
+open M
+
+fn vv = v
+
+module OptionalFields = {
+  struct opt { {x?: int, y: float}
+
+  fn r = {y: 1.0}
+}
+
+module Arity = {
+  fn one = x => x
+  fn two = (x, y) => x + y
+  fn n = two(one(1), 5)
+}
+
+@module("react")
+external useState: (unit => 'state) => string = "useState"
+
+fn _ = useState(() => 0)
+
+fn fpromise = async (promise, _x) => await promise
+module Uncurried = {
+  struct f1 { int => string
+  struct f2 { (int, int) => string
+}
+
+fn async_succ = async x => x + 1
+fn async_foo = async (x, y) => {
+  fn a = async_succ(x)
+  fn b = async_succ(y)
+  (await a) + (await b)
+}
+
+fn add = (x, y) => x + y
+fn partial_add = add(3, ...)
+
+module Pipe = {
+  fn plus = (x, y) => x + y
+  fn z = 1->plus(2)
+}
+
+fn concat = "a" ++ "b"
+
+fn neq = 3 != 3
+fn neq2 = 3 !== 3
+
+fn eq = 3 == 3
+fn eq2 = 3 === 3
+
+fn test = async () => 12
+fn f = async () => (await test()) + 1
+

@@ -1,7 +1,18 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module async_inside_loop;
 
-// TODO: Complete semantic implementation
+fn topLevelAsyncFunction = async () => {
+  for innerScopeVal in 0 to 3 {
+    fn asyncClosureAccessingScopedVal = async () => {
+      Console.log2("Accessing scoped var inside loop", innerScopeVal)
+      await Js.Promise.resolve()
+    }
+
+    await asyncClosureAccessingScopedVal()
+  }
+}
+
+fn _ = topLevelAsyncFunction()
+

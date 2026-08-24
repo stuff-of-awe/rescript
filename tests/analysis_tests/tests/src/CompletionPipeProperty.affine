@@ -1,7 +1,28 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module CompletionPipeProperty;
 
-// TODO: Complete semantic implementation
+module ObservablePoint = {
+  struct op { {
+    mutable x: int,
+    mutable y: int,
+  }
+
+  @send
+  external setBoth: (op, float) => unit = "set"
+
+  @send
+  external set: (op, float, float) => unit = "set"
+}
+
+module Sprite = {
+  struct s { {
+    anchor: ObservablePoint.op,
+  }
+}
+
+fn sprite : Sprite.s = %todo
+
+// sprite.anchor.
+//               ^com

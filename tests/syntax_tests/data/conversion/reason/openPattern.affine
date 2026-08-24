@@ -1,7 +1,29 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module openPattern;
 
-// TODO: Complete semantic implementation
+fn {T.a: a} = a()
+fn [Color.Blue] = a()
+fn list{Color.Blue} = a()
+fn (Color.Blue, Red) = a()
+
+fn Color.Blue = blue
+
+module Color = {
+  struct t { Red | Blue | Green
+  fn red = Red
+  fn blue = Blue
+  fn green = Green
+}
+
+fn () = switch (Color.red, Color.blue, Color.green) {
+| (Color.Red, Blue, Green) => Js.log("hello world")
+| _ => ()
+}
+
+fn () = switch [Color.red, Color.blue, Color.green] {
+| [Color.Red, Blue, Green] => Js.log("hello world")
+| _ => ()
+}
+

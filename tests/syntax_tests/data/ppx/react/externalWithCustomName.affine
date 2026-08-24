@@ -1,7 +1,14 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module externalWithCustomName;
 
-// TODO: Complete semantic implementation
+@@jsxConfig({version: 4})
+
+module Foo = {
+  @react.component @module("Foo")
+  external component: (~a: int, ~b: string, _) => React.element = "component"
+}
+
+fn t = <Foo.component a=1 b={"1"} />
+

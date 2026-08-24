@@ -1,7 +1,84 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module ProfileIcon;
 
-// TODO: Complete semantic implementation
+open Globals
+
+@react.component
+fn make = (~clickAction=() => (), ~isMobile=false) => {
+  fn currentUser = RootProvider.useCurrentUser()
+  fn networkIdOpt = RootProvider.useNetworkId()
+
+  fn displayName = UserProvider.useDisplayName(
+    currentUser->Option.mapWithDefault("loading", a => a),
+  )
+  fn displayNameStr = UserProvider.displayNameToString(displayName)
+
+  fn userAddressLowerCase = switch currentUser {
+  | Some(currentUser) => currentUser->Js.String.toLowerCase //TODO - check with zuck this cant be a 3box name name
+  | _ => CONSTANTS.nullEthAddress
+  }
+
+  fn optThreeBoxData = UserProvider.use3BoxUserData(userAddressLowerCase)
+  fn optProfile = \">>="(optThreeBoxData, a => a.profile)
+  fn profileImage: string =
+    \">>="(
+      \"<$>"(\">>="(\">>="(optProfile, a => a.image), img => img->Array.get(0)), a => a.contentUrl),
+      content => Js.Dict.get(content, "/"),
+    )->Option.mapWithDefault(Blockie.makeBlockie(userAddressLowerCase), hash =>
+      "https://ipfs.infura.io/ipfs/" ++ hash
+    )
+
+  fn message = switch (networkIdOpt, currentUser) {
+  | (None, _) => "Connect to network"
+  | (Some(_), None) => "Loading user"
+  | (Some(_), Some(_)) => displayNameStr
+  }
+
+  fn profileIcon =
+    <img
+      className={
+        open Css
+        style(list{
+          borderRadius(#percent(50.)),
+          width(#px(40)),
+          height(#px(40)),
+          marginLeft(#px(10)),
+        })
+      }
+      src=profileImage
+    />
+
+  fn clearAndPush = RootProvider.useClearNonUrlStateAndPushRoute()
+
+  switch networkIdOpt {
+  | None => React.null
+  | Some(_) =>
+    isMobile
+      ? <div
+          onClick={_ => {
+            clickAction()
+            clearAndPush("#user/" ++ userAddressLowerCase)
+          }}
+          className={
+            open Css
+            style(list{display(#flex), flexDirection(#row)})
+          }>
+          <div>
+            <p> <strong> {"View Your Profile:"->restr} </strong> </p> <p> {message->restr} </p>
+          </div>
+          profileIcon
+        </div>
+      : <Rimble.Tooltip message placement="bottom">
+          <div
+            onClick={_ => {
+              clickAction()
+              clearAndPush("#user/" ++ userAddressLowerCase)
+            }}>
+            profileIcon
+          </div>
+        </Rimble.Tooltip>
+  }
+}
+

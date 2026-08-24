@@ -1,7 +1,17 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module test_tuple_destructring;
 
-// TODO: Complete semantic implementation
+module N = {
+  fn b = 3
+}
+
+fn v = N.b
+
+/** TODO: 
+    (3,4) belongs to ImmutableBlock
+ */
+fn (u, h) = (3, 4)
+fn (g, gg) = (u, h)
+

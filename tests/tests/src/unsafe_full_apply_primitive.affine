@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module unsafe_full_apply_primitive;
 
-// TODO: Complete semantic implementation
+fn rec f = a => f(a)
+
+/* not allowed due to special encoding of unit */
+/* fn rec f1 = fun [@bs] () -> f1 () [@bs] */
+/* fn rec f2 = Sys.opaque_identity (fun () -> f2 ()) */
+

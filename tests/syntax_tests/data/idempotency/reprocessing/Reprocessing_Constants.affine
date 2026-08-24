@@ -1,7 +1,27 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Reprocessing_Constants;
 
-// TODO: Complete semantic implementation
+open Reprocessing_Common
+
+fn white = {r: 1., g: 1., b: 1., a: 1.}
+
+fn black = {r: 0., g: 0., b: 0., a: 1.}
+
+fn red = {r: 1., g: 0., b: 0., a: 1.}
+
+fn green = {r: 0., g: 1., b: 0., a: 1.}
+
+fn blue = {r: 0., g: 0., b: 1., a: 1.}
+
+fn pi = 4.0 *. atan(1.0)
+
+fn two_pi = 2.0 *. pi
+
+fn half_pi = 0.5 *. pi
+
+fn quarter_pi = 0.25 *. pi
+
+fn tau = two_pi
+

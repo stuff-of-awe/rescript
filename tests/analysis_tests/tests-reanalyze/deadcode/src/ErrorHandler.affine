@@ -1,7 +1,19 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module ErrorHandler;
 
-// TODO: Complete semantic implementation
+module struct Error { {
+  struct t
+  fn notification: t => (string, string)
+}
+
+module Make = (Error: Error) => {
+  fn notify = x => Error.notification(x)
+}
+
+// This is ignored as there's an interface file
+@genType
+fn x = 42
+
+

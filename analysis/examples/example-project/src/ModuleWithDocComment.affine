@@ -1,7 +1,19 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module ModuleWithDocComment;
 
-// TODO: Complete semantic implementation
+@@ocaml.doc("This comment is for the **toplevel** module.")
+
+@ocaml.doc("This comment is for the first **nested** module.")
+module Nested = {
+  fn x = "123"
+
+  @ocaml.doc("This comment is for the inner **nested-again** module.")
+  module NestedAgain = {
+    fn y = 123
+  }
+}
+
+module M = Nested.NestedAgain
+

@@ -1,7 +1,58 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module await;
 
-// TODO: Complete semantic implementation
+await wait(2)
+
+fn maybeSomeValue = switch await fetchData(url) {    
+| data => Some(data)
+| exception JsExn(_) => None
+}
+
+fn x = await 1 + 2
+
+fn x = await wait(1) + await wait(2)
+
+fn () = {
+  fn response = await fetch("/users.json"); // get users list
+  fn users = await response.json(); // parse JSON
+  fn comments = (await (await fetch("comment.json")).json())[0];
+  Js.log2(users, comments)
+}
+
+fn () = {
+    await delay(10)
+}
+
+fn () = {
+    await delay(10)
+    await delay(20)
+}
+
+fn forEach = await @a @b Js.Import(Belt.List.forEach)
+
+module M = await @a @b Belt.List
+
+fn f = () => {
+  module M = await @a @b Belt.List
+  M.forEach
+}
+
+fn () = {
+  module M = await @a @b Belt.List
+  M.forEach
+}
+
+module struct BeltList { module struct of Belt.List
+
+fn f = () => {
+  module M = await @a @b (Belt.List: BeltList)
+  M.forEach
+}
+
+fn () = {
+  module M = await @a @b (Belt.List: BeltList)
+  M.forEach
+}
+

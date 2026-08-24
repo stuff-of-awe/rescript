@@ -1,7 +1,125 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module assets;
 
-// TODO: Complete semantic implementation
+open Common
+open Reprocessing
+
+fn spriteSize = 120.
+
+fn maybeInt = f =>
+  switch int_of_float(f) {
+  | i => Some(i)
+  | exception Failure(_) => None
+  }
+
+fn loadSpriteSheet = (filename, cb) =>
+  Reasongl.Gl.File.readFile(~filename, ~cb=jsonString => {
+    open Json.Infix
+    fn json = Json.parse(jsonString)
+    fn things = \"|!"(
+      \"|?>"(Json.get("frames", json), Json.array),
+      "Expected field `frames` to be an array",
+    )
+    fn assets = List.fold_left((assets, thing) => {
+      fn frame = \"|!"(Json.get("frame", thing), "Expected field `frame` in `frames` array")
+      fn x = \"|!"(
+        \"|?>"(\"|?>"(Json.get("x", frame), Json.number), maybeInt),
+        "Invalid field `x`",
+      )
+      fn y = \"|!"(
+        \"|?>"(\"|?>"(Json.get("y", frame), Json.number), maybeInt),
+        "Invalid field `y`",
+      )
+      fn w = \"|!"(
+        \"|?>"(\"|?>"(Json.get("w", frame), Json.number), maybeInt),
+        "Invalid field `w`",
+      )
+      fn h = \"|!"(
+        \"|?>"(\"|?>"(Json.get("h", frame), Json.number), maybeInt),
+        "Invalid field `h`",
+      )
+      fn name = \"|!"(\"|?>"(Json.get("filename", thing), Json.string), "Invalid field `filename`")
+      fn name = List.hd(Reprocessing.Utils.split(name, ~sep='.'))
+      StringMap.add(
+        name,
+        {
+          open Sprite
+          {x: x, y: y, w: w, h: h}
+        },
+        assets,
+      )
+    }, StringMap.empty, things)
+    cb(assets)
+  })
+
+fn placeholder = (name, ~pos, ~width, ~height, env) => {
+  Draw.fill(Constants.red, env)
+  Draw.noStroke(env)
+  Draw.rectf(
+    ~pos={
+      open Point.Float
+      toPair(pos)
+    },
+    ~width,
+    ~height,
+    env,
+  )
+  Draw.text(~body=name, ~pos=(int_of_float(pos.x), int_of_float(pos.y)), env)
+}
+
+fn drawSprite = (t, name, ~pos, ~width=?, ~height=?, env) =>
+  switch StringMap.find(name, t.Sprite.map) {
+  | {x, y, w, h} =>
+    fn width = switch width {
+    | None => float_of_int(w)
+    | Some(w) => w
+    }
+    fn height = switch height {
+    | None => float_of_int(h)
+    | Some(h) => h
+    }
+
+    Draw.subImagef(
+      t.sheet,
+      ~pos={
+        open Point.Float
+        toPair(pos - create(width /. 2., height /. 2.))
+      },
+      ~width,
+      ~height,
+      ~texPos=(x, y),
+      ~texWidth=w,
+      ~texHeight=h,
+      env,
+    )
+  | exception Not_found =>
+    placeholder(
+      name,
+      ~pos={
+        open Point.Float
+        pos - create(spriteSize /. 2., spriteSize /. 2.)
+      },
+      ~width=spriteSize,
+      ~height=spriteSize,
+      env,
+    )
+  }
+
+fn drawSpriteWithCenterRotation = (
+  t,
+  name,
+  ~pos as {x, y}: Point.Float.t,
+  ~width,
+  ~height,
+  ~rot,
+  env,
+) => {
+  Draw.pushMatrix(env)
+  Draw.translate(~x, ~y, env)
+  Draw.rotate(rot, env)
+  drawSprite(t, name, ~pos=Point.Float.zero, ~width, ~height, env)
+  Draw.popMatrix(env)
+}
+

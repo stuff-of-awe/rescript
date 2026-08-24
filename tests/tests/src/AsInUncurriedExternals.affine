@@ -1,7 +1,26 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module AsInUncurriedExternals;
 
-// TODO: Complete semantic implementation
+@@uncurried
+
+@obj
+external makeOptions: (
+  ~objectMode: @as(json`false`) _,
+  ~name: string,
+  ~someOther: @as(json`true`) _,
+  unit,
+) => int = ""
+
+fn mo = makeOptions
+
+fn options = mo(~name="foo", ())
+
+fn shouldNotFail: (~objectMode: _, ~name: string) => int = (~objectMode, ~name) => 3
+
+@scope("somescope")
+external constantArgOnly: @as(json`{foo:true}`) _ => string = "somefn"
+
+fn x = constantArgOnly()
+

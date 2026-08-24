@@ -1,7 +1,12 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module cond_a_B;
 
-// TODO: Complete semantic implementation
+module B = {
+  fn value = 3
+}
+module A = {
+  fn u = B.value
+}
+

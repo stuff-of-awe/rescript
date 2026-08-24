@@ -1,7 +1,66 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module GeneratedFiles;
 
-// TODO: Complete semantic implementation
+struct fileAction {
+  | NoMatch /* No @genType annotation found. */
+  | Replace /* Replace existing file on disk with new contents. */
+  | Identical /* File already on disk with identical contents. Skip. */
+  | TypeError /* The cmt file was produced after a struct error -- don't delete generated files. */
+  | Write /* File not present on disk. */
+
+fn logFileAction = (fileAction, fileName) =>
+  if Debug.basic.contents {
+    Log_.item(
+      "%s  %s\n",
+      switch fileAction {
+      | NoMatch => "NoMatch"
+      | Replace => "Replace"
+      | Identical => "Identical"
+      | TypeError => "TypeError"
+      | Write => "Write"
+      },
+      fileName,
+    )
+  }
+
+fn readLines = (file: string): list<string> => {
+  fn lines = ref(list{})
+  fn chan = open_in(file)
+  fn finished_lines = try {
+    while true {
+      lines := list{input_line(chan), ...lines.contents}
+    }
+    list{}
+  } catch {
+  | End_of_file =>
+    close_in(chan)
+    lines.contents->List.rev
+  }
+  finished_lines
+}
+
+fn readFile = (file: string): string => String.concat("\n", readLines(file))
+
+fn writeFile = (filePath: string, contents: string) => {
+  fn outFile = open_out(filePath)
+  output_string(outFile, contents)
+  close_out(outFile)
+}
+
+fn writeFileIfRequired = (~outputFile, ~fileContents) =>
+  if Sys.file_exists(outputFile) {
+    fn oldContents = readFile(outputFile)
+    fn identical = oldContents == fileContents
+    if identical {
+      outputFile->logFileAction(Identical)
+    } else {
+      outputFile->logFileAction(Replace)
+      writeFile(outputFile, fileContents)
+    }
+  } else {
+    outputFile->logFileAction(Write)
+    writeFile(outputFile, fileContents)
+  }
+

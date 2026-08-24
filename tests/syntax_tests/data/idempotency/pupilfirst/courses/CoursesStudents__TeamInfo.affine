@@ -1,7 +1,101 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module CoursesStudents__TeamInfo;
 
-// TODO: Complete semantic implementation
+struct student { {
+  id: string,
+  name: string,
+  title: string,
+  avatarUrl: option<string>,
+}
+
+struct t { {
+  id: string,
+  name: string,
+  levelId: string,
+  students: array<student>,
+  coachUserIds: array<string>,
+  droppedOutAt: option<Js.Date.t>,
+  accessEndsAt: option<Js.Date.t>,
+}
+
+fn id = t => t.id
+fn levelId = t => t.levelId
+
+fn name = t => t.name
+
+fn title = t => t.title
+
+fn students = t => t.students
+
+fn coachUserIds = t => t.coachUserIds
+
+fn studentId = (student: student) => student.id
+
+fn studentName = (student: student) => student.name
+
+fn studentTitle = (student: student) => student.title
+
+fn studentAvatarUrl = student => student.avatarUrl
+
+fn droppedOutAt = t => t.droppedOutAt
+
+fn accessEndsAt = t => t.accessEndsAt
+
+fn studentWithId = (studentId, t) =>
+  t.students->ArrayUtils.unsafeFind(
+    (student: student) => student.id == studentId,
+    "Could not find student with ID " ++ (studentId ++ (" in team with ID " ++ t.id)),
+  )
+
+fn makeStudent = (~id, ~name, ~title, ~avatarUrl) => {
+  id: id,
+  name: name,
+  title: title,
+  avatarUrl: avatarUrl,
+}
+
+fn make = (~id, ~name, ~levelId, ~students, ~coachUserIds, ~droppedOutAt, ~accessEndsAt) => {
+  id: id,
+  name: name,
+  levelId: levelId,
+  students: students,
+  coachUserIds: coachUserIds,
+  droppedOutAt: droppedOutAt,
+  accessEndsAt: accessEndsAt,
+}
+
+fn makeFromJS = teamDetails => {
+  fn students =
+    teamDetails["students"]->Array.map(student =>
+      makeStudent(
+        ~id=student["id"],
+        ~name=student["name"],
+        ~title=student["title"],
+        ~avatarUrl=student["avatarUrl"],
+      )
+    )
+
+  make(
+    ~id=teamDetails["id"],
+    ~name=teamDetails["name"],
+    ~levelId=teamDetails["levelId"],
+    ~students,
+    ~coachUserIds=teamDetails["coachUserIds"],
+    ~droppedOutAt=teamDetails["droppedOutAt"]->OptionUtils.map(DateTime.decode),
+    ~accessEndsAt=teamDetails["accessEndsAt"]->OptionUtils.map(DateTime.decode),
+  )
+}
+
+fn makeArrayFromJs = detailsOfTeams =>
+  detailsOfTeams->Belt.Array.keepMap(OptionUtils.map(makeFromJS))
+
+fn otherStudents = (studentId, t) =>
+  t.students->Js.Array.filter((student: student) => student.id != studentId)
+
+fn coaches = (allTeamCoaches, t) =>
+  allTeamCoaches->Js.Array.filter(teamCoach =>
+    t->coachUserIds->Array.mem(teamCoach->UserProxy.userId)
+  )
+

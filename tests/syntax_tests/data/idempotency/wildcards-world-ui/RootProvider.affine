@@ -1,7 +1,400 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module RootProvider;
 
-// TODO: Complete semantic implementation
+open RootProviderTypes
+
+struct web3reactContext { {
+  active: bool,
+  activate: (Web3Connectors.injectedType, unit => unit, bool) => Promise.promise<unit>,
+  account: option<Web3.ethAddress>,
+  library: option<Web3.web3Library>,
+  chainId: option<int>,
+  deactivate: unit => unit,
+}
+@module("@web3-react/core")
+external useWeb3React: unit => web3reactContext = "useWeb3React"
+@module("@web3-react/core")
+external useWeb3ReactId: string => web3reactContext = "useWeb3React"
+
+module Web3ReactProvider = {
+  @module("@web3-react/core") @react.component
+  external make: (
+    ~getLibrary: Web3.rawProvider => Web3.web3Library,
+    ~children: React.element,
+  ) => React.element = "Web3ReactProvider"
+}
+
+@module("ethers") @scope("providers") @new
+external createWeb3Provider: Web3.rawProvider => Web3.web3Library = "Web3Provider"
+
+fn getLibrary = provider => {
+  fn library = createWeb3Provider(provider)
+
+  fn setPollingInterval: Web3.web3Library => Web3.web3Library = %raw(
+    "lib => {lib.pollingInterval = 8000; return lib; }"
+  )
+  setPollingInterval(library)
+}
+
+fn initialState = {
+  nonUrlState: NoExtraState,
+  ethState: Disconnected,
+  config: {
+    stewardContractAddress: None,
+    stewardAbi: None,
+  },
+}
+
+fn rec reducer = (prevState, action) =>
+  switch action {
+  | ClearNonUrlState => {...prevState, nonUrlState: NoExtraState}
+  | LoadAddress(address, optBalance) =>
+    fn newState = {...prevState, ethState: Connected(address, optBalance)}
+    switch prevState.nonUrlState {
+    | LoginScreen(followOnAction) => reducer(newState, followOnAction)
+    | UserVerificationScreen
+    | UpdateDepositScreen
+    | UpdatePriceScreen(_)
+    | BuyScreen(_)
+    | AuctionScreen(_)
+    | NoExtraState => newState
+    }
+  | GoToWeb3Connect(action) =>
+    switch prevState.ethState {
+    | Connected(_, _) => reducer(prevState, action)
+    | Disconnected => {...prevState, nonUrlState: LoginScreen(action)}
+    }
+  | GoToBuy(animal) =>
+    switch prevState.ethState {
+    | Connected(_, _) => {...prevState, nonUrlState: BuyScreen(animal)}
+    | Disconnected => {...prevState, nonUrlState: LoginScreen(action)}
+    }
+  | GoToAuction(animal) =>
+    switch prevState.ethState {
+    | Connected(_, _) => {...prevState, nonUrlState: AuctionScreen(animal)}
+    | Disconnected => {...prevState, nonUrlState: LoginScreen(action)}
+    }
+  | GoToDepositUpdate =>
+    switch prevState.ethState {
+    | Connected(_, _) => {...prevState, nonUrlState: UpdateDepositScreen}
+    | Disconnected => {...prevState, nonUrlState: LoginScreen(action)}
+    }
+  | GoToPriceUpdate(animal) =>
+    switch prevState.ethState {
+    | Connected(_, _) => {
+        ...prevState,
+        nonUrlState: UpdatePriceScreen(animal),
+      }
+    | Disconnected => {...prevState, nonUrlState: LoginScreen(action)}
+    }
+  | GoToUserVerification =>
+    switch prevState.ethState {
+    | Connected(_, _) => {...prevState, nonUrlState: UserVerificationScreen}
+    | Disconnected => {...prevState, nonUrlState: LoginScreen(action)}
+    }
+  | Logout => {
+      ...prevState,
+      ethState: Disconnected,
+      nonUrlState: NoExtraState,
+    }
+  | NoAction => {...prevState, nonUrlState: NoExtraState}
+  // | _ => prevState
+  }
+module RootContext = {
+  fn context = React.createContext((initialState, _ => ()))
+  // Create a provider component
+  fn make = React.Context.provider(context)
+}
+
+module RootWithWeb3 = {
+  @react.component
+  fn make = (
+    ~children,
+    ~stewardContractAddress: option<Web3.ethAddress>,
+    ~stewardAbi: option<Web3.abi>,
+  ) => {
+    fn (rootState, dispatch) = React.useReducer(
+      reducer,
+      {
+        ...initialState,
+        config: {
+          stewardContractAddress: stewardContractAddress,
+          stewardAbi: stewardAbi,
+        },
+      },
+    )
+    fn context = useWeb3React()
+
+    // This prevents repeated tries at logging in (or re-login after logout)
+    fn (triedLoginAlready, setTriedLoginAlready) = React.useState(() => false)
+    React.useEffect5(() => {
+      Web3Connectors.injected.isAuthorized()->Promise.get(authorised =>
+        if authorised && !triedLoginAlready {
+          ignore(
+            context.activate(Web3Connectors.injected, () => (), true)->Promise.Js.catch(_ => {
+              setTriedLoginAlready(_ => true)
+              Promise.resolved()
+            }),
+          )
+          ()
+        } else {
+          setTriedLoginAlready(_ => true)
+        }
+      )
+      switch context.chainId {
+      | None => dispatch(Logout)
+      | _ => ()
+      }
+      None
+    }, (context.activate, context.chainId, dispatch, setTriedLoginAlready, triedLoginAlready))
+
+    // React.useEffect3(
+    //   () => {
+    //     fn maticChainId =
+    //       switch (context.chainId) {
+    //       | Some(4)
+    //       | Some(5) => 80001
+    //       | _ => 137
+    //       };
+    //     contextMatic.activate(
+    //       // Web3Connectors.injected,
+    //       Web3Connectors.sideChainNetwork(maticChainId),
+    //       () => (),
+    //       true,
+    //     )
+    //     ->Promise.Js.catch(e => {
+    //         Js.log("ERROR ACTIVATING MATIC CONNECTION");
+    //         Js.log(e);
+    //         Promise.resolved();
+    //       })
+    //     ->ignore;
+    //     None;
+    //   },
+    //   // intentionally only running on mount (make sure it's only mounted once :))
+    //   (contextMatic.activate, context.chainId, contextMatic.chainId),
+    // );
+
+    //// This will never fire when metamask logs out unfortunately https://stackoverflow.com/a/59215775/3103033
+    // React.useEffect1(
+    //   () => {
+    //     if (context.active) {
+    //       ();
+    //     } else {
+    //       dispatch(Logout);
+    //     };
+    //     None;
+    //   },
+    //   // run this if the status of "active" ever changes
+    //   [|rootState.ethState|],
+    // );
+
+    // if the connection worked, wait until we get confirmation of that to flip the flag
+    React.useEffect3(() => {
+      !triedLoginAlready && context.active ? setTriedLoginAlready(_ => true) : ()
+
+      None
+    }, (triedLoginAlready, context.active, setTriedLoginAlready))
+
+    React.useEffect4(() =>
+      switch (context.library, context.account) {
+      | (Some(library), Some(account)) =>
+        library.getBalance(account)
+        ->Promise.Js.catch(_ => Promise.resolved(None))
+        ->Promise.get(newBalance =>
+          dispatch(
+            LoadAddress(
+              account,
+              newBalance->Belt.Option.flatMap(balance => Eth.make(balance.toString())),
+            ),
+          )
+        )
+
+        None
+      | _ => None
+      }
+    , (context.library, context.account, context.chainId, dispatch))
+
+    <RootContext value=(rootState, dispatch)> children </RootContext>
+  }
+}
+fn useRootContext: unit => RootProviderTypes.state = () => {
+  fn (state, _) = React.useContext(RootContext.context)
+  state
+}
+fn useStewardContractAddress: unit => option<Web3.ethAddress> = () => {
+  fn (state, _) = React.useContext(RootContext.context)
+  state.config.stewardContractAddress
+}
+
+fn useStewardAbi: unit => option<Web3.abi> = () => {
+  fn (state, _) = React.useContext(RootContext.context)
+  state.config.stewardAbi
+}
+
+fn useCurrentUser: unit => option<Web3.ethAddress> = () => {
+  fn (state, _) = React.useContext(RootContext.context)
+  switch state.ethState {
+  | Connected(address, _balance) => Some(address)
+  | Disconnected => None
+  }
+}
+
+fn useIsAddressCurrentUser: Web3.ethAddress => bool = address => {
+  fn currentUser = useCurrentUser()
+  switch currentUser {
+  | Some(currentUserAddress) =>
+    address->Js.String.toLowerCase == currentUserAddress->Js.String.toLowerCase
+  | None => false
+  }
+}
+
+fn useIsProviderSelected: unit => bool = () => {
+  fn (state, _) = React.useContext(RootContext.context)
+  switch state.ethState {
+  | Connected(_address, _balance) => true
+  | Disconnected => false
+  }
+}
+fn useEthBalance: unit => option<Eth.t> = () => {
+  fn (state, _) = React.useContext(RootContext.context)
+  switch state.ethState {
+  | Connected(_address, balance) => balance
+  | Disconnected => None
+  }
+}
+fn useNonUrlState: unit => nonUrlState = () => {
+  fn (state, _) = React.useContext(RootContext.context)
+  state.nonUrlState
+}
+fn useShowLogin: unit => bool = () => {
+  fn nonUrlRouting = useNonUrlState()
+  switch nonUrlRouting {
+  | LoginScreen(_) => true
+  | UserVerificationScreen
+  | UpdateDepositScreen
+  | UpdatePriceScreen(_)
+  | BuyScreen(_)
+  | AuctionScreen(_)
+  | NoExtraState => false
+  }
+}
+fn useNetworkId: unit => option<int> = () => {
+  fn context = useWeb3React()
+
+  context.chainId
+}
+fn useEtherscanUrl: unit => string = () => {
+  fn networkId = useNetworkId()
+
+  switch networkId {
+  | Some(5) => "goerli.etherscan.io"
+  | Some(4) => "rinkeby.etherscan.io"
+  | _ => "etherscan.io"
+  }
+}
+fn useSidechainEtherscanUrl: unit => string = () => {
+  fn networkId = useNetworkId()
+
+  switch networkId {
+  | Some(5) => "mumbai-explorer.matic.today"
+  | Some(4) => "goerli.etherscan.io"
+  | _ => "explorer.matic.network"
+  }
+}
+fn useDeactivateWeb3: (unit, unit) => unit = () => {
+  fn context = useWeb3React()
+
+  context.deactivate
+}
+fn useWeb3: unit => option<Web3.web3Library> = () => {
+  fn context = useWeb3React()
+
+  context.library
+}
+
+// TODO:: refactor `useGoToBuy`, `useGoToDepositUpdate`, `useGoToDepositUpdate` to come from a single function (basically do the same thing)
+fn useGoToBuy: (unit, TokenId.t) => unit = () => {
+  fn (_, dispatch) = React.useContext(RootContext.context)
+  animal => dispatch(GoToBuy(animal))
+}
+fn useGoToAuction: (unit, TokenId.t) => unit = () => {
+  fn (_, dispatch) = React.useContext(RootContext.context)
+  animal => dispatch(GoToAuction(animal))
+}
+fn useGoToDepositUpdate: (unit, unit) => unit = () => {
+  fn (_, dispatch) = React.useContext(RootContext.context)
+  () => dispatch(GoToDepositUpdate)
+}
+fn useGoToPriceUpdate: (unit, TokenId.t) => unit = () => {
+  fn (_, dispatch) = React.useContext(RootContext.context)
+  animal => dispatch(GoToPriceUpdate(animal))
+}
+fn useVerifyUser: (unit, unit) => unit = () => {
+  fn (_, dispatch) = React.useContext(RootContext.context)
+  () => dispatch(GoToUserVerification)
+}
+fn useClearNonUrlState: (unit, unit) => unit = () => {
+  fn (_, dispatch) = React.useContext(RootContext.context)
+  () => dispatch(ClearNonUrlState)
+}
+fn useConnectWeb3: (unit, RootProviderTypes.rootActions) => unit = () => {
+  fn (_, dispatch) = React.useContext(RootContext.context)
+  action => dispatch(GoToWeb3Connect(action))
+}
+fn useCloseWeb3Login: (unit, unit) => unit = () => {
+  fn (_, dispatch) = React.useContext(RootContext.context)
+
+  () => dispatch(ClearNonUrlState)
+}
+
+fn useClearNonUrlStateAndPushRoute: (unit, string) => unit = () => {
+  fn clearNonUrlState = useClearNonUrlState()
+  url => {
+    clearNonUrlState()
+    ReasonReactRouter.push(url)
+  }
+}
+
+struct connection {
+  | Standby
+  | Connected
+  | Connecting
+  | ErrorConnecting
+
+fn useActivateConnector: unit => (connection, Web3Connectors.injectedType => unit) = () => {
+  fn context = useWeb3React()
+  fn (connectionStatus, setConnectionStatus) = React.useState(() => Standby)
+  (
+    connectionStatus,
+    provider => {
+      context.activate(provider, () => (), true)
+      ->Promise.Js.catch(error => {
+        Js.log("Error connecting to network:")
+        Js.log(error)
+        setConnectionStatus(_ => ErrorConnecting)
+        Promise.resolved()
+      })
+      ->Promise.get(() => setConnectionStatus(_ => Connected))
+      setConnectionStatus(_ => Connecting)
+    },
+  )
+}
+
+@react.component
+fn make = (
+  ~children,
+  ~stewardContractAddress: option<Web3.ethAddress>,
+  ~stewardAbi: option<Web3.abi>,
+) =>
+  <Web3ReactProvider getLibrary>
+    <RootWithWeb3 stewardContractAddress stewardAbi>
+      <UserProvider> <ThemeProvider> children </ThemeProvider> </UserProvider>
+    </RootWithWeb3>
+  </Web3ReactProvider>
+
+// Used to create matic provider
+// </Web3Connectors.Custom>
+// <Web3Connectors.Custom id="matic" getLibrary>
+

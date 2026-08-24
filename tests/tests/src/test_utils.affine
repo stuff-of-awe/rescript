@@ -1,7 +1,18 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module test_utils;
 
-// TODO: Complete semantic implementation
+fn ok = (loc, a) => Node_assert.ok(a, ~message=loc)
+fn eq = (loc, a, b) => Node_assert.deepEqual(a, b, ~message=loc)
+fn throws = (loc, f) => Node_assert.throws(f, ~message=loc)
+
+/**
+Approximate equality comparison with a threshold parameter.
+Returns true if the absolute difference between two values is less than or equal to the threshold.
+*/
+fn approxEq = (loc, threshold, a, b) => {
+  fn diff = Js.Math.abs_float(a -. b)
+  Node_assert.ok(diff <= threshold, ~message=loc)
+}
+

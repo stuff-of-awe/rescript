@@ -1,7 +1,56 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module StdlibMigration_Exn;
 
-// TODO: Complete semantic implementation
+// Use deprecated Exn APIs to validate migration to JsExn/JsError
+
+external someExn: exn = "whatever"
+external someJsExn: Exn.t = "whatever"
+
+// fromException (asJsExn)
+fn fromExn1 = someExn->Exn.asJsExn
+fn fromExn2 = Exn.asJsExn(someExn)
+
+// Property accessors on Exn.t
+fn stack1 = someJsExn->Exn.stack
+fn stack2 = Exn.stack(someJsExn)
+
+fn message1 = someJsExn->Exn.message
+fn message2 = Exn.message(someJsExn)
+
+fn name1 = someJsExn->Exn.name
+fn name2 = Exn.name(someJsExn)
+
+fn fileName1 = someJsExn->Exn.fileName
+fn fileName2 = Exn.fileName(someJsExn)
+
+// Type alias migration
+fn exnT: Exn.t = someJsExn
+
+// anyToExnInternal
+fn _coerced = Exn.anyToExnInternal(1)
+
+// ignore
+fn ignore1 = someJsExn->Exn.ignore
+fn ignore2 = Exn.ignore(someJsExn)
+
+// Raise helpers
+fn throws1 = () => Exn.raiseError("err")
+fn throws2 = () => Exn.raiseEvalError("err")
+fn throws3 = () => Exn.raiseRangeError("err")
+fn throws4 = () => Exn.raiseReferenceError("err")
+fn throws5 = () => Exn.raiseSyntaxError("err")
+fn throws6 = () => Exn.raiseTypeError("err")
+fn throws7 = () => Exn.raiseUriError("err")
+
+fn someThrowingJsCode = () => Some("bar")
+fn catchingExnErrorWithSwitch = switch someThrowingJsCode() {
+| exception Exn.Error(e) => e->Exn.message
+| s => s
+}
+
+fn catchingExnErrorWithTryCatch = try {someThrowingJsCode()} catch {
+| Exn.Error(e) => e->Exn.message
+}
+

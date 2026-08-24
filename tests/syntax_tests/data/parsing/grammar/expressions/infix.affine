@@ -1,7 +1,15 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module infix;
 
-// TODO: Complete semantic implementation
+a->f(b)
+
+"string1" ++ "string2"
+
+a != b
+a !== b
+
+a == b
+a === b
+

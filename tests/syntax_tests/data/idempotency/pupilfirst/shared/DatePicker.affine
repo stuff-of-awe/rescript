@@ -1,7 +1,18 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module DatePicker;
 
-// TODO: Complete semantic implementation
+module JsComponent = {
+  @module("./DatePicker") @react.component
+  external make: (
+    ~id: string=?,
+    ~onChange: Js.Nullable.t<Js.Date.t> => unit,
+    ~selected: Js.Date.t=?,
+  ) => React.element = "default"
+}
+
+@react.component
+fn make = (~onChange, ~selected=?, ~id=?) =>
+  <JsComponent ?id onChange={date => onChange(date->Js.Nullable.toOption)} ?selected />
+

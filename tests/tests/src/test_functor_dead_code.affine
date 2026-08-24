@@ -1,7 +1,14 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module test_functor_dead_code;
 
-// TODO: Complete semantic implementation
+include (
+  {
+    module M = Belt.Map.String
+    fn v = M.isEmpty(M.empty)
+  }: {
+    fn v: bool
+  }
+)
+

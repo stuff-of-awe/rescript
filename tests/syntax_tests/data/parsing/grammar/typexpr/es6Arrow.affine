@@ -1,7 +1,66 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module es6Arrow;
 
-// TODO: Complete semantic implementation
+struct t { x => unit
+struct t { (x) => unit
+struct t { (int, string) => unit
+
+struct t { (~a: int, ~b: int) => int
+struct t { (~a: int=?, ~b: int=?) => int
+
+struct t { int => int => int => int
+
+struct t { (~a: int) => (~b: int) => (~c: int) => int
+
+fn f: x => unit = xf
+fn f: (x) => unit = xf
+fn f: (int, string) => unit = xf
+fn t: (~a: int, ~b: int) => int = xf
+fn t: (~a: int=?, ~b: int=?) => int = xf
+fn t: int => int => int => int = xf
+fn t: (~a: int) => (~b: int) => (~c: int) => int = xf
+
+// single struct parameter sugar
+struct t { ~f:int => string
+struct t { ~f:int=? => string
+// single struct parameter sugar
+fn f: ~f:int => string = fx
+fn f: ~f:int=? => string = fx
+
+// different cases
+struct t { (~f: int) => string
+struct t { ~f: int => string
+struct t { (~f: int => string) => float
+struct t { ~f: (int => string) => float
+struct t { ~f: int => string => float
+
+// if the @attr sits before the labelled arg, it's part of the arrow
+// otherwise it's part of the struct_expr itself, like on the last float
+struct t { (@attrBeforeLblA ~a: int, @attrBeforeLblB ~b: int, @attr float) => unit
+// above is equivalent too
+struct t { @attrBeforeLblA ((~a: int) =>  (@attrBeforeLblB ((~b: int) => (@attr float => unit))) )
+
+struct t { @attr ~a: int => unit
+
+struct getInitialPropsFn<'a> = {
+  "query": dict<string>,
+  "req": Js.Nullable.t<Js.t<'a>>,
+} => Js.Promise.t<Js.t<'a>>
+
+// struct canvas { {
+  // draw: (on: rectangle, stroke: pencil) => unit
+// }
+
+// struct stepFn { (value: float, isDone: bool) => unit
+// struct stepFn { (value: float, isDone: bool) => unit
+// struct stepFn { (@attr value: float, @attr isDone: bool) => unit
+
+// struct f { (constr, constr2) => unit
+// struct f { (constr<int, int, int>, constr2<int, int, int>) => unit
+// struct f { (@attr constr<int, int, int>, @attr constr2<int, int, int>) => unit
+
+// struct f { (constr as 't, constr2 as 's) => unit
+// struct f { (constr as 't) => unit
+

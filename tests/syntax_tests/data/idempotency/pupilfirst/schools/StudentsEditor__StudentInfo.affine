@@ -1,7 +1,47 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module StudentsEditor__StudentInfo;
 
-// TODO: Complete semantic implementation
+struct t { {
+  name: string,
+  email: string,
+  tags: array<string>,
+  title: string,
+  affiliation: string,
+  teamName: option<string>,
+}
+
+fn name = t => t.name
+
+fn email = t => t.email
+
+fn tags = t => t.tags
+
+fn title = t => t.title
+
+fn teamName = t => t.teamName
+
+fn affiliation = t => t.affiliation
+
+fn encode = t => {
+  open Json.Encode
+  object_(list{
+    ("name", t.name->string),
+    ("email", t.email->string),
+    ("title", t.title->string),
+    ("affiliation", t.affiliation->string),
+    ("tags", t.tags->array(string)),
+    ("team_name", t.teamName->nullable(string)),
+  })
+}
+
+fn make = (~name, ~email, ~title, ~affiliation, ~tags, ~teamName) => {
+  name: name,
+  email: email,
+  title: title,
+  affiliation: affiliation,
+  tags: tags,
+  teamName: teamName,
+}
+

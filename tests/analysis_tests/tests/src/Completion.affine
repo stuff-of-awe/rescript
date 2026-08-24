@@ -1,7 +1,490 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Completion;
 
-// TODO: Complete semantic implementation
+module MyList = List
+// MyList.m
+//         ^com
+// Array.
+//       ^com
+// Array.m
+//        ^com
+
+module Dep: {
+  @ocaml.doc("Some doc comment") @deprecated("Use customDouble instead")
+  fn customDouble: int => int
+} = {
+  fn customDouble = foo => foo * 2
+}
+
+// fn cc = Dep.c
+//               ^com
+
+module Lib = {
+  fn foo = (~age, ~name) => name ++ Int.toString(age)
+  fn next = (~number=0, ~year) => number + year
+}
+
+// fn x = Lib.foo(~
+//                  ^com
+
+// [1,2,3]->m
+//           ^com
+
+// "abc"->toU
+//           ^com
+
+fn op = Some(3)
+
+// op->e
+//      ^com
+
+module ForAuto = {
+  struct t { int
+  fn abc = (x: t, _y: int) => x
+  fn abd = (x: t, _y: int) => x
+}
+
+fn fa: ForAuto.t = 34
+// fa->
+//     ^com
+
+// "hello"->String.in
+//                   ^com
+
+module O = {
+  module Comp = {
+    @react.component
+    fn make = (~first="", ~zoo=3, ~second) => React.string(first ++ second ++ Int.toString(zoo))
+  }
+}
+
+fn zzz = 11
+
+// fn comp = <O.Comp second=z
+//                            ^com
+
+// fn comp = <O.Comp z
+//                     ^com
+
+// @reac
+//      ^com
+
+// @react.
+//        ^com
+
+// fn x = Lib.foo(~name, ~
+//                         ^com
+
+// fn x = Lib.foo(~age, ~
+//                        ^com
+
+// fn x = Lib.foo(~age={3+4}, ~
+//                              ^com
+
+fn _ = Lib.foo(
+  //~age,
+  //~
+  // ^com
+  ~age=3,
+  ~name="",
+)
+
+fn someObj = {"name": "a", "age": 32}
+
+// someObj["a
+//           ^com
+
+fn nestedObj = {"x": {"y": {"name": "a", "age": 32}}}
+
+// nestedObj["x"]["y"]["
+//                      ^com
+
+fn o: Objects.objT = assert(false)
+// o["a
+//     ^com
+
+struct nestedObjT { {"x": Objects.nestedObjT}
+fn no: nestedObjT = assert(false)
+// no["x"]["y"]["
+//               ^com
+
+struct r { {x: int, y: string}
+struct rAlias { r
+fn r: rAlias = assert(false)
+// r.
+//   ^com
+
+// Objects.Rec.recordVal.
+//                       ^com
+
+fn myAmazingFunction = (x, y) => x + y
+
+@react.component
+fn make = () => {
+  // my
+  //   ^com
+  <> </>
+}
+
+// Objects.object["
+//                 ^com
+
+fn foo = {
+  fn x = {
+    3
+  }
+  fn y = 4
+  fn add = (a, b) =>
+    switch a {
+    | 3 => a + b
+    | _ => 42
+    }
+  fn z = assert(false)
+  fn _ = z
+  module Inner = {
+    struct z { int
+    fn v = 44
+  }
+  exception MyException(int, string, float, array<JSON.t>)
+  fn _ = throw(MyException(2, "", 1.0, []))
+  add((x: Inner.z), Inner.v + y)
+}
+
+exception MyOtherException
+
+// <O.
+//    ^com
+
+struct aa { {x: int, name: string}
+struct bb { {aa: aa, w: int}
+fn q: bb = assert(false)
+// q.aa.
+//      ^com
+// q.aa.n
+//       ^com
+
+// Lis
+//    ^com
+
+module WithChildren = {
+  @react.component
+  fn make = (~children, ~name as _: string) => <jsx> children </jsx>
+}
+// <WithChildren
+//              ^com
+
+// struct t { Null.
+//               ^com
+// struct t { ForAuto.
+//                  ^com
+
+struct z { Allo | Asterix | Baba
+
+// fn q = As
+//           ^com
+
+// module M = For
+//               ^com
+
+module Private = {
+  %%private(fn awr = 3)
+  fn b = awr
+}
+
+// Private.
+//         ^com
+
+module Shadow = {
+  module A = {
+    fn shadowed = 3
+  }
+  module B = {
+    fn shadowed = ""
+  }
+}
+
+// sha
+//    ^com
+open Shadow.A
+// sha
+//    ^com
+open Shadow.B
+// sha
+//    ^com
+fn _ = shadowed
+
+module FAR = {
+  struct forAutoRecord { {forAuto: ForAuto.t, something: option<int>}
+  fn forAutoRecord: forAutoRecord = assert(false)
+}
+
+module FAO = {
+  fn forAutoObject = {"forAutoLabel": FAR.forAutoRecord, "age": 32}
+}
+
+// FAO.forAutoObject["
+//                    ^com
+
+// FAO.forAutoObject["forAutoLabel"].
+//                                   ^com
+
+// FAO.forAutoObject["forAutoLabel"].forAuto->
+//                                            ^com
+
+// FAO.forAutoObject["forAutoLabel"].forAuto->ForAuto.a
+//                                                     ^com
+
+fn name = "abc"
+// fn template = `My name is ${na}`
+//                                ^com
+
+fn notHere = "      "
+//               ^com
+
+fn someR = Some(r)
+fn _ = switch someR {
+| Some(_z) => 1
+// + _z.
+//      ^com
+| _ => 3
+}
+
+module SomeLocalModule = {
+  fn aa = 10
+  fn bb = 20
+  struct zz { int
+}
+
+// fn _ = SomeLo
+//               ^com
+// struct zz { SomeLocalModule.
+//                           ^com
+
+struct record { {
+  someProp: string,
+  //  otherProp: SomeLocalModule.
+  //                             ^com
+  thirdProp: string,
+}
+
+struct someLocalVariant { SomeLocalVariantItem
+
+// struct t { SomeLocal
+//                   ^com
+
+// fn _ : SomeLocal
+//                  ^com
+
+fn _foo = _world => {
+  // fn _ = _w
+  //           ^com
+  3
+}
+
+struct someType { {hello: string}
+// struct t { SomeType(s)
+//                    ^com
+
+struct funRecord { {
+  someFun: (~name: string) => unit,
+  stuff: string,
+}
+
+fn funRecord: funRecord = assert(false)
+
+// fn _ = funRecord.someFun(~ )
+//                            ^com
+
+fn retAA = () => {x: 3, name: ""}
+
+// retAA().
+//         ^com
+
+fn ff = (~opt1=0, ~a, ~b, (), ~opt2=0, (), ~c) => a + b + c + opt1 + opt2
+
+// ff(~c=1)(~
+//           ^com
+
+// ff(~c=1)()(~
+//             ^com
+
+// ff(~c=1, ())(~
+//               ^com
+
+// ff(~c=1, (), ())(~
+//                   ^com
+
+// ff(~c=1, (), ~b=1)(~
+//                     ^com
+
+// ff(~opt2=1)(~
+//              ^com
+
+struct callback { (~a: int) => int
+
+fn withCallback: (~b: int) => callback = (~b) => {
+  ()
+  (~a) => a + b
+}
+
+// withCallback(~
+//               ^com
+
+// withCallback(~a)(~
+//                   ^com
+
+// withCallback(~b)(~
+//                   ^com
+
+fn _ =
+  <div
+    onClick={_ => {
+      ()
+      //        fn _: Res
+      //                  ^com
+    }}
+    name="abc">
+    {React.string(name)}
+  </div>
+
+//fn _ = switch Some(3) { | Some(thisIsNotSaved) -> this
+//                                                       ^com
+
+fn _ = <div name="" />
+//            ^hov
+
+// fn _ = FAO.forAutoObject["age"]
+//               ^hov
+
+// fn _ = ff(~opt1=3)
+//               ^hov
+
+// (fn _ = ff(~opt1=3))
+//                     ^com
+
+struct v { This | That
+
+fn _ = x =>
+  switch x {
+  // | T
+  //    ^com
+  | _ => 4
+  }
+
+module AndThatOther = {
+  struct v { And | ThatOther
+}
+
+fn _ = x =>
+  switch x {
+  // | AndThatOther.T
+  //                 ^com
+  | _ => 4
+  }
+
+// fn _  = ` ${ForAuto.}`
+//                      ^com
+
+// fn _  = `abc ${FAO.forAutoObject[""}`
+//                                    ^com
+
+// fn _ = `${funRecord.}`
+//                      ^com
+
+fn _ = _ => {
+  //  []->ma
+  //        ^com
+  ()
+}
+
+fn red = "#ff0000"
+
+fn header1 = `
+    color: ${red}; `
+//            ^com
+
+fn header2 = `
+    color: ${red};
+    background-color: ${red}; `
+//                       ^com
+
+// fn _ = `color: ${r
+//                    ^com
+
+fn onClick = evt => {
+  // SomeLocalModule.
+  //                 ^com
+  evt->ReactEvent.Synthetic.preventDefault
+  // SomeLocalModule.
+  //                 ^com
+  Console.log("Hello")
+}
+
+// fn _ = 123->t
+//               ^com
+
+// fn _ = 123.0->t
+//                 ^com
+
+fn ok = Ok(true)
+
+// ok->g
+//      ^com
+
+struct someRecordWithDeprecatedField { {
+  name: string,
+  @deprecated
+  someInt: int,
+  @deprecated("Use 'someInt'.")
+  someFloat: float,
+}
+
+fn rWithDepr: someRecordWithDeprecatedField = {
+  name: "hej",
+  someInt: 12,
+  someFloat: 12.,
+}
+
+// Should show deprecated status
+// rWithDepr.so
+//             ^com
+
+struct someVariantWithDeprecated {
+  | @deprecated DoNotUseMe | UseMeInstead | @deprecated("Use 'UseMeInstead'") AndNotMe
+
+// Should show deprecated status
+// fn v: someVariantWithDeprecated =
+//                                   ^com
+
+fn uncurried = num => num + 2
+
+// fn _ = uncurried(1)->toS
+//                          ^com
+
+struct withUncurried { {fn: int => unit}
+
+// fn f: withUncurried = {fn: }
+//                            ^com
+
+// fn someRecord = { FAR. }
+//                        ^com
+
+struct someRecord { {field1: string, field2: int}
+struct someVariantWithRecord { HasRecord(someRecord)
+
+// fn v: someVariantWithRecord = HasRecord({})
+//                                           ^com
+
+// fn v: someVariantWithRecord = HasRecord({fie})
+//                                              ^com
+
+struct someVariantWithInlineRecord { HasInlineRecord({field1: string, field2: int})
+
+// fn v: someVariantWithInlineRecord = HasInlineRecord({})
+//                                                       ^com
+
+// fn v: someVariantWithInlineRecord = HasInlineRecord({fie})
+//                                                          ^com
+

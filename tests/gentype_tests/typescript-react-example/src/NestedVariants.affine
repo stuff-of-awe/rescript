@@ -1,7 +1,85 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module NestedVariants;
 
-// TODO: Complete semantic implementation
+@genType
+struct structL { NonUnary(int, int)
+
+@genType
+fn makeVariant = () => NonUnary(5, 3)
+
+struct structC {
+  | C(string)
+  | D(string)
+struct structB { {c: structC}
+struct structD { Int(int)
+struct structE { int
+struct structA<'a> =
+  | A('a, int)
+  | B('a, int)
+
+struct structF<'a> =
+  | F('a)
+  | G('a)
+struct structH {
+  | H(structD, int)
+  | I(structD, int)
+struct structJ { J(structD, structD)
+struct structK { K((structD, structD))
+
+@genType
+fn makeABC = (): structA<structB> => A({c: C("a string")}, 5)
+
+@genType
+fn makeBC = (): structB => {c: C("a string")}
+
+@genType
+fn makeAC = (): structA<structC> => A(C("a string"), 5)
+
+@genType
+fn makeAD = (): structA<structD> => A(Int(3), 5)
+
+@genType
+fn makeAE = (): structA<structE> => A(3, 5)
+
+@genType
+fn makeFD = (): structF<structD> => F(Int(3))
+
+@genType
+fn makeHD = (): structH => H(Int(5), 5)
+
+@genType
+fn makeJ = (): structJ => J(Int(5), Int(3))
+
+@genType
+fn makeK = (): structK => K((Int(5), Int(3)))
+
+@genType
+struct boxedBinary {
+  | BB(structD, int)
+  | Z(int)
+@genType
+struct unboxedBinary { UB(structD, int)
+@genType
+struct inline {
+  | I({i: int, j: int})
+  | J({i: int, j: int})
+  | K(int, int)
+  | L({"i": int, "j": int})
+
+@genType
+fn testBoxedBinary = (_: boxedBinary) => 34
+
+@genType
+fn testUnboxedBinary = (_: unboxedBinary) => 34
+
+@genType
+fn testInline = x =>
+  switch x {
+  | I(q) => I({...q, i: q.i})
+  | J(q) => J(q)
+  | K(a, b) => K(b, a)
+  | L(q) => L(q)
+  }
+

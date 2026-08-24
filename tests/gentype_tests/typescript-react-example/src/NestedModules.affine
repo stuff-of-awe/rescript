@@ -1,7 +1,47 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module NestedModules;
 
-// TODO: Complete semantic implementation
+@genType fn notNested = 1
+
+module Universe = {
+  @genType fn theAnswer = 42
+
+  fn notExported = 33
+
+  @genType struct nestedType { array<string>
+
+  module Nested2 = {
+    fn x = 0
+
+    @genType fn nested2Value = 1
+
+    fn y = 2
+
+    @genType struct nested2Type { array<array<string>>
+
+    module Nested3 = {
+      fn x = 0
+      fn y = 1
+      fn z = 2
+      fn w = 3
+
+      @genType struct nested3Type { array<array<array<string>>>
+
+      @genType fn nested3Value = "nested3Value"
+
+      @genType fn nested3Function = (x: nested2Type) => x
+    }
+
+    @genType fn nested2Function = (x: Nested3.nested3Type) => x
+  }
+
+  @genType
+  struct variant {
+    | A
+    | B(string)
+
+  @genType fn someString = "some exported string"
+}
+

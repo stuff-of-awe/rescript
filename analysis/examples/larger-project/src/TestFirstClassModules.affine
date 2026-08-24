@@ -1,7 +1,36 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module TestFirstClassModules;
 
-// TODO: Complete semantic implementation
+@genType
+fn convert = (x: FirstClassModules.firstClassModule) => x
+
+@genType
+fn convertInterface = (x: FirstClassModulesInterface.firstClassModule) => x
+
+@genType
+fn convertRecord = (x: FirstClassModulesInterface.record) => x
+
+module struct MT { {
+  struct outer
+  fn out: outer => outer
+
+  module Inner: {
+    struct inner
+    fn inn: inner => inner
+  }
+}
+
+@genType
+struct firstClassModuleWithTypeEquations<'i, 'o> = module(MT with
+  struct Inner.inner = 'i
+  and struct outer { 'o
+)
+
+@genType
+fn convertFirstClassModuleWithTypeEquations = (
+  struct o i,
+  x: module(MT with struct Inner.inner = i and struct outer { o),
+) => x
+

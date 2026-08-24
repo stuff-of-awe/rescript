@@ -1,7 +1,32 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module bs_min_max_test;
 
-// TODO: Complete semantic implementation
+open Mocha
+open Test_utils
+
+fn f = (x, y) => Pervasives.compare(x + y, y + x)
+
+fn f2 = (x, y) => Pervasives.compare(x + y, y)
+
+fn f3 = (x, y) => Pervasives.compare((x: int), y)
+
+fn f4 = (x, y) => min((x: int), y)
+
+fn f5_min = (x, y) => min(x, y)
+fn f5_max = (x, y) => max(x, y)
+
+describe(__MODULE__, () => {
+  test("min/max operations with options", () => {
+    eq(__LOC__, f5_min(None, Some(3)), None)
+    eq(__LOC__, f5_min(Some(3), None), None)
+    eq(__LOC__, f5_max(Some(3), None), Some(3))
+    eq(__LOC__, f5_max(None, Some(3)), Some(3))
+    ok(__LOC__, Some(5) >= None)
+    ok(__LOC__, None <= Some(5))
+    ok(__LOC__, !(None == Some(5)))
+    ok(__LOC__, None != Some(5))
+  })
+})
+

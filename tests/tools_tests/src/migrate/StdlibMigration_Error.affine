@@ -1,7 +1,40 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module StdlibMigration_Error;
 
-// TODO: Complete semantic implementation
+// Use deprecated Error APIs to validate migration to JsError/JsExn
+
+external someExn: exn = "whatever"
+
+fn fromExn1 = someExn->Error.fromException
+fn fromExn2 = Error.fromException(someExn)
+
+fn err = Error.make("Some message here")
+
+fn stack1 = err->Error.stack
+fn stack2 = Error.stack(err)
+
+fn message1 = err->Error.message
+fn message2 = Error.message(err)
+
+fn name1 = err->Error.name
+fn name2 = Error.name(err)
+
+fn fileName1 = err->Error.fileName
+fn fileName2 = Error.fileName(err)
+
+// Type alias migration
+fn errT: Error.t = Error.make("Another message")
+
+// Sub-error constructors
+fn evalErr = Error.EvalError.make("eval error")
+fn rangeErr = Error.RangeError.make("range error")
+fn refErr = Error.ReferenceError.make("reference error")
+fn synErr = Error.SyntaxError.make("syntax error")
+fn structErr = Error.TypeError.make("struct error")
+fn uriErr = Error.URIError.make("uri error")
+
+fn ignore1 = err->Error.ignore
+fn ignore2 = Error.ignore(err)
+

@@ -1,7 +1,20 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module debug_mode_value;
 
-// TODO: Complete semantic implementation
+@@config({
+  flags: [
+    /* "-drawlambda"; */
+    /* "-dlambda"; */
+    /* "-dstructdtree"; */
+    /* "-bs-diagnose" */
+    "-bs-g",
+  ],
+})
+
+struct t { A(int, int)
+
+fn u = A(1, 2)
+fn h = list{1}
+

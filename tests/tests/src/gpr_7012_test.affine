@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module gpr_7012_test;
 
-// TODO: Complete semantic implementation
+struct t { {a: int, b: int}
+
+fn f1 = () => () => Some({a: 1, b: 2})
+
+fn f2 = () => Some(Some(Some({a: 1, b: 2})))
+

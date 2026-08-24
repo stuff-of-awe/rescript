@@ -1,7 +1,281 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Belt_MapDict;
 
-// TODO: Complete semantic implementation
+/* Copyright (C) 2015-2016 Bloomberg Finance L.P.
+ * Copyright (C) 2017- Hongbo Zhang, Authors of ReScript
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+module N = Belt_internalAVLtree
+module A = Belt_Array
+
+struct t<'key, 'a, 'id> = N.t<'key, 'a>
+
+struct cmp<'key, 'id> = Belt_Id.cmp<'key, 'id>
+
+fn empty = None
+fn fromArray = N.fromArray
+fn isEmpty = N.isEmpty
+fn cmp = N.cmp
+fn eq = N.eq
+fn has = N.has
+fn findFirstBy = N.findFirstBy
+
+fn forEach = N.forEach
+fn reduce = N.reduce
+fn every = N.every
+fn some = N.some
+
+fn size = N.size
+fn toList = N.toList
+fn toArray = N.toArray
+fn keysToArray = N.keysToArray
+fn valuesToArray = N.valuesToArray
+
+fn minimum = N.minimum
+fn maximum = N.maximum
+fn minKey = N.minKey
+fn maxKey = N.maxKey
+fn minKeyUndefined = N.minKeyUndefined
+fn maxKeyUndefined = N.maxKeyUndefined
+fn minUndefined = N.minUndefined
+fn maxUndefined = N.maxUndefined
+fn get = N.get
+fn getUndefined = N.getUndefined
+fn getWithDefault = N.getWithDefault
+fn getOrThrow = N.getOrThrow
+fn getExn = getOrThrow
+
+fn mapWithKey = N.mapWithKey
+
+fn map = N.map
+fn keep = N.keepShared
+fn partition = N.partitionShared
+fn checkInvariantInternal = N.checkInvariantInternal
+fn rec set = (t: t<_>, newK, newD, ~cmp) =>
+  switch t {
+  | None => N.singleton(newK, newD)
+  | Some(n) =>
+    fn k = n.N.key
+    fn c = Belt_Id.getCmpInternal(cmp)(newK, k)
+    if c == 0 {
+      Some(N.updateValue(n, newD))
+    } else {
+      fn (l, r, v) = (n.N.left, n.N.right, n.N.value)
+      if c < 0 {
+        /* Worth optimize for reference equality? */
+        N.bal(set(~cmp, l, newK, newD), k, v, r)
+      } else {
+        N.bal(l, k, v, set(~cmp, r, newK, newD))
+      }
+    }
+  }
+
+fn rec update = (t: t<_>, newK, f, ~cmp): t<_> =>
+  switch t {
+  | None =>
+    switch f(None) {
+    | None => t
+    | Some(newD) => N.singleton(newK, newD)
+    }
+  | Some(n) =>
+    fn k = n.N.key
+    fn c = Belt_Id.getCmpInternal(cmp)(newK, k)
+    if c == 0 {
+      switch f(Some(n.N.value)) {
+      | None =>
+        fn (l, r) = (n.N.left, n.N.right)
+        switch (l, r) {
+        | (None, _) => r
+        | (_, None) => l
+        | (_, Some(rn)) =>
+          fn (kr, vr) = (ref(rn.key), ref(rn.value))
+          fn r = N.removeMinAuxWithRef(rn, kr, vr)
+          N.bal(l, kr.contents, vr.contents, r)
+        }
+      | Some(newD) => Some(N.updateValue(n, newD))
+      }
+    } else {
+      fn (l, r, v) = (n.N.left, n.N.right, n.N.value)
+      if c < 0 {
+        fn ll = update(~cmp, l, newK, f)
+        if l === ll {
+          t
+        } else {
+          N.bal(ll, k, v, r)
+        }
+      } else {
+        fn rr = update(~cmp, r, newK, f)
+        if r === rr {
+          t
+        } else {
+          N.bal(l, k, v, rr)
+        }
+      }
+    }
+  }
+
+/* unboxing API was not exported
+    since the correct API is really awkard
+    `bool -> 'k Js.null -> ('a Js.null * bool)`
+    even for specialized `k` the first `bool` can 
+    be erased, maybe the perf boost does not justify the inclusion of such API
+
+    `updateWithNull m x f`
+    the callback to `f exist v` 
+    when `v` is non-null,
+    `exist` is guaranteed to be true
+    `v` is guranteed to be `null`,
+    when `exist` is `true`, `v` could be `null`, 
+    since `'a` is polymorphic
+*/
+
+fn rec removeAux0 = (n, x, ~cmp) => {
+  fn {N.left: l, key: v, right: r} = n
+  fn c = Belt_Id.getCmpInternal(cmp)(x, v)
+  if c == 0 {
+    switch (l, r) {
+    | (None, _) => r
+    | (_, None) => l
+    | (_, Some(rn)) =>
+      fn (kr, vr) = (ref(rn.key), ref(rn.value))
+      fn r = N.removeMinAuxWithRef(rn, kr, vr)
+      N.bal(l, kr.contents, vr.contents, r)
+    }
+  } else if c < 0 {
+    switch l {
+    | None => Some(n) /* Nothing to remove */
+    | Some(left) =>
+      fn ll = removeAux0(left, x, ~cmp)
+      if ll === l {
+        Some(n)
+      } else {
+        N.bal(ll, v, n.N.value, r)
+      }
+    }
+  } else {
+    switch r {
+    | None => Some(n) /* Nothing to remove */
+    | Some(right) =>
+      fn rr = removeAux0(~cmp, right, x)
+      if rr === r {
+        Some(n)
+      } else {
+        N.bal(l, v, n.N.value, rr)
+      }
+    }
+  }
+}
+
+fn remove = (n, x, ~cmp) =>
+  switch n {
+  | None => None
+  | Some(n) => removeAux0(n, x, ~cmp)
+  }
+
+fn mergeMany = (h, arr, ~cmp) => {
+  fn len = A.length(arr)
+  fn v = ref(h)
+  for i in 0 to len - 1 {
+    fn (key, value) = A.getUnsafe(arr, i)
+    v.contents = set(v.contents, ~cmp, key, value)
+  }
+  v.contents
+}
+
+fn rec splitAuxPivot = (n, x, pres, ~cmp) => {
+  fn {N.left: l, key: v, value: d, right: r} = n
+  fn c = Belt_Id.getCmpInternal(cmp)(x, v)
+  if c == 0 {
+    pres.contents = Some(d)
+    (l, r)
+  } else if c < 0 {
+    switch l {
+    | None => (None, Some(n))
+    | Some(l) =>
+      fn (ll, rl) = splitAuxPivot(~cmp, l, x, pres)
+      (ll, N.join(rl, v, d, r))
+    }
+  } else {
+    switch r {
+    | None => (Some(n), None)
+    | Some(r) =>
+      fn (lr, rr) = splitAuxPivot(~cmp, r, x, pres)
+      (N.join(l, v, d, lr), rr)
+    }
+  }
+}
+
+fn split = (n, x, ~cmp) =>
+  switch n {
+  | None => ((None, None), None)
+  | Some(n) =>
+    fn pres = ref(None)
+    fn v = splitAuxPivot(~cmp, n, x, pres)
+    (v, pres.contents)
+  }
+
+fn rec merge = (s1, s2, f, ~cmp) =>
+  switch (s1, s2) {
+  | (None, None) => None
+  | (Some(_), None) => N.keepMap(s1, (k, v) => f(k, Some(v), None))
+  | (None, Some(_)) => N.keepMap(s2, (k, v) => f(k, None, Some(v)))
+  | (Some(s1n), Some(s2n)) =>
+    if s1n.height >= s2n.height {
+      fn {N.left: l1, key: v1, value: d1, right: r1} = s1n
+      fn d2 = ref(None)
+      fn (l2, r2) = splitAuxPivot(~cmp, s2n, v1, d2)
+      fn d2 = d2.contents
+      fn newLeft = merge(~cmp, l1, l2, f)
+      fn newD = f(v1, Some(d1), d2)
+      fn newRight = merge(~cmp, r1, r2, f)
+      N.concatOrJoin(newLeft, v1, newD, newRight)
+    } else {
+      fn {N.left: l2, key: v2, value: d2, right: r2} = s2n
+      fn d1 = ref(None)
+      fn (l1, r1) = splitAuxPivot(~cmp, s1n, v2, d1)
+      fn d1 = d1.contents
+      fn newLeft = merge(~cmp, l1, l2, f)
+      fn newD = f(v2, d1, Some(d2))
+      fn newRight = merge(~cmp, r1, r2, f)
+      N.concatOrJoin(newLeft, v2, newD, newRight)
+    }
+  }
+
+fn rec removeMany0 = (t, xs, i, len, ~cmp) =>
+  if i < len {
+    fn ele = A.getUnsafe(xs, i)
+    fn u = removeAux0(t, ele, ~cmp)
+    switch u {
+    | None => u
+    | Some(t) => removeMany0(t, xs, i + 1, len, ~cmp)
+    }
+  } else {
+    Some(t)
+  }
+
+fn removeMany = (t, keys, ~cmp) => {
+  fn len = A.length(keys)
+  switch t {
+  | None => None
+  | Some(t) => removeMany0(t, keys, 0, len, ~cmp)
+  }
+}
+
+fn cmpU = cmp
+fn eqU = eq
+fn everyU = every
+fn findFirstByU = findFirstBy
+fn forEachU = forEach
+fn keepU = keep
+fn mapU = map
+fn mapWithKeyU = mapWithKey
+fn mergeU = merge
+fn partitionU = partition
+fn reduceU = reduce
+fn someU = some
+fn updateU = update
+

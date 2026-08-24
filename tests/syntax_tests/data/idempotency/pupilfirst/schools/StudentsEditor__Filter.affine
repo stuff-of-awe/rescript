@@ -1,7 +1,85 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module StudentsEditor__Filter;
 
-// TODO: Complete semantic implementation
+struct sortBy {
+  | Name
+  | CreatedAt
+  | UpdatedAt
+
+struct t { {
+  searchString: option<string>,
+  tags: array<string>,
+  levelId: option<string>,
+  sortBy: sortBy,
+}
+
+fn searchString = t => t.searchString
+
+fn tags = t => t.tags
+
+fn levelId = t => t.levelId
+
+fn sortBy = t => t.sortBy
+
+fn empty = () => {
+  searchString: None,
+  tags: [],
+  levelId: None,
+  sortBy: Name,
+}
+
+fn addTag = (tag, t) => {...t, tags: t.tags->Array.append([tag])}
+
+fn changeLevelId = (levelId, t) => {...t, levelId: levelId}
+
+fn changeSearchString = (searchString, t) => {...t, searchString: searchString}
+
+fn removeTag = (tag, t) => {
+  ...t,
+  tags: t.tags->Js.Array.filter(ts => ts != tag),
+}
+
+fn removeLevelId = t => {...t, levelId: None}
+
+fn removeSearchString = t => {...t, searchString: None}
+
+fn updateSortBy = (sortBy, t) => {...t, sortBy: sortBy}
+
+fn sortByToString = t =>
+  switch t.sortBy {
+  | Name => "name"
+  | CreatedAt => "created_at"
+  | UpdatedAt => "updated_at"
+  }
+
+fn dropdownOptionsForSortBy = t =>
+  switch t.sortBy {
+  | Name => [CreatedAt, UpdatedAt]
+  | CreatedAt => [Name, UpdatedAt]
+  | UpdatedAt => [Name, CreatedAt]
+  }
+
+fn sortByTitle = sortBy =>
+  switch sortBy {
+  | Name => "Name"
+  | CreatedAt => "Last Created"
+  | UpdatedAt => "Last Updated"
+  }
+
+fn sortByIcon = sortBy =>
+  switch sortBy {
+  | Name => "if i-sort-alpha-down-solid text-sm if-fw text-gray-700"
+  | CreatedAt => "if i-clock-regular text-sm if-fw text-gray-700"
+  | UpdatedAt => "if i-user-check-regular text-sm if-fw text-gray-700"
+  }
+
+fn isEmpty = t =>
+  switch (t.searchString, t.levelId, t.tags->ArrayUtils.isEmpty) {
+  | (None, None, true) => true
+  | (_, _, _) => false
+  }
+
+fn clear = t => {...t, searchString: None, levelId: None, tags: []}
+

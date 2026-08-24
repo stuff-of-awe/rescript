@@ -1,7 +1,343 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Styles;
 
-// TODO: Complete semantic implementation
+// module Styles = {
+/* Open the Css module, so we can access the style properties below without prefixing them with Css. */
+open Css
+
+fn backgroundImageGorilla = "/img/wildcardsimages/wild-jungle-background.jpg"
+
+global(
+  "body",
+  list{
+    margin(#px(0)),
+    fontFamily(#custom("Lato, Helvetica, sans-serif")),
+    overflowX(hidden),
+    width(#percent(100.)),
+    position(#relative),
+  },
+)
+global("a", list{color(hex("303030")), textDecoration(none)})
+global("a:hover", list{textDecoration(underline)})
+global("a:active", list{color(hex("303030"))})
+global("a:visited", list{color(hex("303030"))})
+
+fn app = style(list{
+  boxSizing(#borderBox),
+  // Make a global default font size
+  fontSize(px(16)),
+})
+
+fn textOnlyModalText = style(list{padding(em(2.))})
+fn totalRaisedText = size => style(list{fontSize(em(size))})
+
+fn copyButton = style(list{Css.float(#right), zIndex(50)})
+
+// Use flex box to center
+fn centerItems = style(list{display(#flex), alignItems(center), width(#percent(100.))})
+// Use margin to center
+fn centerItemsMargin = style(list{display(block), margin(auto)})
+
+fn translationSwitch = style(list{padding(rem(0.))})
+
+fn topBody = style(list{
+  // zIndex(50),
+  // display(`flex),
+  // flexDirection(`row),
+  justifyContent(#spaceBetween),
+  // alignItems(center),
+  media("(max-width: 831px)", list{textAlign(center)}),
+  // flexWrap(`wrap),
+  paddingLeft(px(15)),
+  paddingRight(px(15)),
+  // paddingBottom(px(120)),
+  maxWidth(px(1200)),
+  margin(auto),
+})
+
+fn header = style(list{position(relative)})
+fn noMarginBottom = style(list{marginBottom(px(0))})
+fn noMarginTop = style(list{marginTop(px(0))})
+
+fn headerLogo = style(list{media("(max-width: 630px)", list{textAlign(center), display(#block)})})
+
+fn nav = style(list{
+  position(absolute),
+  maxWidth(px(1200)),
+  zIndex(200),
+  top(px(0)),
+  right(px(0)),
+  left(px(0)),
+  margin2(~v=em(0.), ~h=auto),
+})
+
+fn navBox = style(list{display(#flex), justifyContent(#spaceBetween), alignItems(center)})
+
+fn navList = style(list{
+  display(#flex),
+  alignItems(#center),
+  media("(max-width: 630px)", list{display(none)}),
+  marginLeft(#auto),
+  listStyle(#none, #inside, #none),
+})
+
+fn positionRelative = style(list{position(relative)})
+fn overlayImg = (topPosition, leftPosition) =>
+  style(list{
+    position(absolute),
+    zIndex(2),
+    top(#percent(topPosition)),
+    left(#percent(leftPosition)),
+    width(#percent(20.)),
+    height(#percent(20.)),
+    minWidth(px(50)),
+    minHeight(px(50)),
+  })
+fn overlayFlameImg = overlayImg(20., 0.)
+fn prettyTransparent = rgba(255, 255, 255, 0.5)
+fn imageHoverStyle = hover(list{
+  filter(list{#saturate(150.), #brightness(110.)}),
+  overflow(visible),
+  backgroundColor(prettyTransparent),
+  boxShadow(Shadow.box(~blur=px(20), ~spread=px(20), prettyTransparent)),
+  transform(scale(1.3, 1.3)),
+  transition(~duration=100, ~delay=0, ~timingFunction=ease, "all"),
+})
+fn overlayBadgeImg = (~x, ~y) =>
+  Cn.make(list{overlayImg(x, y), style(list{borderRadius(#percent(100.)), imageHoverStyle})})
+
+fn streakText = style(list{
+  position(absolute),
+  zIndex(100),
+  bottom(#percent(-30.)),
+  right(#percent(50.)),
+  transform(translateX(#percent(50.))),
+})
+fn flameImg = style(list{width(#percent(100.)), maxWidth(em(2.1))})
+
+fn navListItem = style(list{display(inlineBlock)})
+
+fn navListItemToggle = style(list{display(#flex), justifyContent(center), alignItems(center)})
+
+fn someMarginRight = style(list{marginRight(px(6))})
+
+fn navListText = style(list{color(rgb(136, 136, 136)), padding(rem(1.)), fontWeight(bold)})
+
+fn leftTopHeader = style(list{
+  position(relative),
+  width(px(550)),
+  maxWidth(px(550)),
+  paddingTop(px(70)),
+  paddingBottom(px(70)),
+  // boxSizing(`borderBox),
+  // margin(px(0)),
+  // padding(px(0)),
+})
+
+fn centerText = style(list{textAlign(center)})
+
+/// NOTE: the padding of 4% is calculated as 12/3 since there is a right padding of 12% and 3 animal images shown.
+fn dappImagesCounteractOffset = style(list{marginLeft(#percent(4.))})
+
+fn heading = style(list{fontSize(em(3.)), media("(min-width: 768px)", list{paddingTop(#rem(3.))})})
+
+fn subHeading = style(list{fontSize(em(1.8)), fontWeight(#num(200))})
+
+fn wildCardGreen = rgb(107, 173, 62)
+fn wildCardBlue = rgb(114, 199, 215)
+fn wildCardGrey = rgb(100, 100, 100)
+fn colorGreen = style(list{color(wildCardGreen)})
+fn colorBlue = style(list{color(wildCardBlue)})
+fn colorGrey = style(list{color(wildCardGrey)})
+
+fn animalBox = style(list{marginRight(#percent(12.))})
+
+fn clickableLink = style(list{
+  media("(max-width: 630px)", list{width(#percent(100.))}),
+  cursor(#pointer),
+})
+
+fn mainImageHoverStyle = scalar =>
+  hover(list{
+    filter(list{#saturate(150.), #brightness(110.)}),
+    zIndex(2),
+    overflow(visible),
+    transform(scale(1.1 *. scalar, 1.1 *. scalar)),
+    transition(~duration=100, ~delay=0, ~timingFunction=ease, "all"),
+  })
+fn headerImg = (enlargement, scalar) =>
+  style(list{
+    position(#relative),
+    zIndex(1),
+    maxHeight(px(500)),
+    width(#percent(100. *. enlargement)),
+    left(#percent(-50. *. (enlargement -. 1.))),
+    transform(scale(scalar, scalar)),
+    textAlign(center),
+    transition(~duration=1000, ~delay=0, ~timingFunction=ease, "all"),
+    mainImageHoverStyle(scalar),
+  })
+
+fn horizantalBlueTile = style(list{
+  width(#percent(100.)),
+  padding2(~v=em(2.), ~h=em(0.)),
+  backgroundColor(#hex("73c7d7ff")),
+  // media("(max-width: 831px)", [padding2(~v=rem(2.), ~h=rem(2.4))]),
+  textAlign(#center),
+})
+
+fn explainerLargeText = style(list{
+  fontSize(rem(2.)),
+  color(#hex("486269")),
+  padding2(~v=em(0.), ~h=em(6.)),
+  margin2(~v=em(0.), ~h=auto),
+  maxWidth(px(1200)),
+  media("(max-width: 760px)", list{fontSize(rem(1.2)), padding2(~v=em(0.), ~h=em(2.))}),
+})
+fn explainerMediumText = style(list{
+  media("(max-width: 760px)", list{fontSize(rem(1.1)), padding2(~v=em(0.), ~h=em(2.))}),
+  padding2(~v=em(0.), ~h=em(3.)),
+  margin2(~v=em(0.), ~h=auto),
+  maxWidth(px(1200)),
+  fontSize(rem(1.6)),
+  color(#hex("486269")),
+  textAlign(#center),
+})
+
+fn boldExplainerText = style(list{color(#hex("303030")), fontWeight(#bold)})
+
+fn infoBackground = style(list{
+  backgrounds(list{
+    #linearGradient(
+      deg(0.),
+      list{(zero, #rgba(255, 255, 255, 0.2)), (zero, #rgba(255, 255, 255, 0.2))},
+    ),
+    #url(backgroundImageGorilla),
+  }),
+  backgroundSize(#cover),
+  backgroundRepeat(#noRepeat),
+  height(#percent(100.)),
+})
+
+fn infoCardContainer = style(list{padding(#rem(1.))})
+
+fn infoCardStyles = style(list{
+  margin(#rem(4.)),
+  media("(max-width: 831px)", list{margin(#rem(0.)), textAlign(center)}),
+})
+
+fn animalImage = style(list{media("(max-width: 831px)", list{display(none)})})
+
+fn redDisclaimer = style(list{fontSize(#rem(0.9)), color(#hex("e85723"))})
+
+fn floatingSignupBox = style(list{
+  maxWidth(px(900)),
+  margin2(~v=em(0.), ~h=auto),
+  // backgroundColor(`hex("fff")),
+  // boxShadow10(px(0), px(2), px(4), px(0), `rgba((136,144,195,0.2)), px(0), px(5), px(15), px(0), `rgba((37,44,97,0.15)))
+})
+fn floatingSignupBoxInner = style(list{padding(em(3.))})
+fn emailSignupHeader = style(list{fontSize(px(24))})
+fn emailTextBox = style(list{})
+
+fn inputElements = style(list{padding(em(0.1))})
+
+fn extraInfoFooterBox = style(list{
+  textAlign(center),
+  maxWidth(px(600)),
+  backgroundColor(rgb(107, 173, 62)),
+  margin2(~v=em(6.), ~h=auto),
+  position(relative),
+})
+
+fn emoticonHeader = style(list{
+  position(absolute),
+  left(px(0)),
+  right(px(0)),
+  top(px(0)),
+  margin(auto),
+  transform(translateY(#percent(-50.))),
+  textAlign(center),
+})
+
+fn emojiStyles = style(list{
+  height(px(55)),
+  maxHeight(#percent(100.)),
+  position(relative),
+  verticalAlign(middle),
+  bottom(px(1)),
+})
+
+fn finalNoteContent = style(list{padding(rem(1.5)), margin(ex(4.))})
+
+fn whiteText = style(list{important(color(white))})
+
+fn linkPillBox = style(list{
+  marginTop(px(25)),
+  boxSizing(borderBox),
+  minHeight(px(25)),
+  fontSize(px(14)),
+  borderRadius(px(25)),
+  color(hex("fff")),
+  backgroundColor(rgba(48, 48, 48, 0.12)),
+})
+fn linkPillText = style(list{margin(px(10)), marginBottom(px(1)), color(hex("fff"))})
+
+fn betaBanner = style(list{position(#absolute), left(#px(0)), top(#px(0)), width(#px(80))})
+
+fn loginButton = style(list{paddingLeft(#px(10))})
+
+fn forwardBackButton = style(list{width(#percent(100.)), height(#em(5.))})
+
+// fn mapStylesFunction = [%raw (prev, next) => "`${prev} ${next}`"];
+fn mergeStyles: list<string> => string = styles =>
+  /* styles->Belt.List.reduce("", mapStylesFunction); */
+  styles->Belt.List.reduce("", (prev, next) => prev ++ (" " ++ next))
+
+fn wrapText = style(list{overflowWrap(#breakWord), wordWrap(#breakWord)})
+
+fn fiftyPercentWidth = style(list{width(#percent(50.))})
+
+fn carousel = style(list{position(#relative), width(#percent(150.)), left(#percent(-25.))})
+
+fn invisibleGorilla = style(list{display(#none)})
+
+fn fadeOut = targetOpacity =>
+  style(
+    list{
+      width(#percent(100.)),
+      transition(~duration=2000, ~delay=0, ~timingFunction=ease, "opacity"),
+    }->List.concat(list{opacity(targetOpacity)}),
+  )
+
+fn carouselArrow = (~absolutePosition=true, onLeft) =>
+  style(
+    \"@"(
+      list{
+        cursor(#pointer),
+        padding(#px(20)),
+        color(white),
+        backgroundColor(hex("72c7d7")),
+        hover(
+          \"@"(
+            list{backgroundColor(hex("40b2c9"))},
+            onLeft
+              ? list{paddingLeft(#px(15)), paddingRight(#px(25))}
+              : list{paddingRight(#px(15)), paddingLeft(#px(25))},
+          ),
+        ),
+        borderRadius(px(4)),
+        zIndex(3),
+      },
+      absolutePosition
+        ? list{
+            position(absolute),
+            transform(translateX(#percent(-50.))),
+            onLeft ? left(#percent(20.)) : left(#percent(80.)),
+          }
+        : list{},
+    ),
+  )
+

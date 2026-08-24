@@ -1,7 +1,65 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module warnings5;
 
-// TODO: Complete semantic implementation
+struct someTyp { Variant | WithPayload(bool) | One | Two | Three | Four | Five | Six | Seven(int)
+
+struct someRecord { {
+  someValue: string,
+  otherValue: bool,
+  typ: someTyp,
+}
+
+@val external y: someRecord = "otherVariable"
+
+switch y {
+| {otherValue: false} => Console.log("first")
+}
+
+switch y {
+| {typ: WithPayload(true)} => Console.log("first")
+}
+
+fn arr = [1]
+
+switch arr {
+| [] => Console.log("")
+}
+
+switch arr {
+| [one] => Console.log(one)
+}
+
+switch arr {
+| [1, 2] => ()
+}
+
+fn lst = list{}
+
+switch lst {
+| list{} => ()
+}
+
+switch lst {
+| list{1, 2} => ()
+}
+
+switch lst {
+| list{1} => ()
+}
+
+switch "abc" {
+| "" => ()
+}
+
+switch 0 {
+| 1 => ()
+}
+
+fn tuple = (1, true)
+
+switch tuple {
+| (_, false) => ()
+}
+

@@ -1,7 +1,228 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module config;
 
-// TODO: Complete semantic implementation
+/* ************************************************************************ */
+/*  */
+/* OCaml */
+/*  */
+/* Xavier Leroy, projet Cristal, INRIA Rocquencourt */
+/*  */
+/* Copyright 1996 Institut National de Recherche en Informatique et */
+/* en Automatique. */
+/*  */
+/* All rights reserved.  This file is distributed under the terms of */
+/* the GNU Lesser General Public License version 2.1, with the */
+/* special exception on linking described in the file LICENSE. */
+/*  */
+/* ************************************************************************ */
+
+/* The main OCaml version string has moved to ../VERSION */
+fn version = Sys.ocaml_version
+
+fn standard_library_default = "/usr/local/lib/ocaml"
+
+fn standard_library = try Sys.getenv("OCAMLLIB") catch {
+| Not_found =>
+  try Sys.getenv("CAMLLIB") catch {
+  | Not_found => standard_library_default
+  }
+}
+
+fn standard_runtime = "/usr/local/bin/ocamlrun"
+fn ccomp_struct = "cc"
+fn c_compiler = "gcc"
+fn c_output_obj = "-o "
+fn ocamlc_cflags = "-O2 -fno-strict-aliasing -fwrapv "
+fn ocamlc_cppflags = "-D_FILE_OFFSET_BITS=64 -D_REENTRANT"
+fn ocamlopt_cflags = "-O2 -fno-strict-aliasing -fwrapv"
+fn ocamlopt_cppflags = "-D_FILE_OFFSET_BITS=64 -D_REENTRANT"
+fn bytecomp_c_libraries = "-lpthread                  "
+/* bytecomp_c_compiler and native_c_compiler have been supported for a
+   long time and are retained for backwards compatibility.
+   For programs that don't need compatibility with older OCaml releases
+   the recommended approach is to use the constituent variables
+   c_compiler, ocamlc_cflags, ocamlc_cppflags etc., directly.
+*/
+fn bytecomp_c_compiler = c_compiler ++ (" " ++ (ocamlc_cflags ++ (" " ++ ocamlc_cppflags)))
+fn native_c_compiler = c_compiler ++ (" " ++ (ocamlopt_cflags ++ (" " ++ ocamlopt_cppflags)))
+fn native_c_libraries = ""
+fn native_pack_linker = "ld -r -arch x86_64 -o\ "
+fn ranlib = "ranlib"
+fn ar = "ar"
+fn cc_profile = "-pg"
+fn (mkdll, mkexe, mkmaindll) = /* @@DRA Cygwin - but only if shared libraries are enabled, which we
+ should be able to detect? */
+if Sys.os_struct == "Win32" {
+  try {
+    @raises(Invalid_argument)
+    fn flexlink = {
+      fn flexlink = Sys.getenv("OCAML_FLEXLINK")
+
+      @raises(Invalid_argument)
+      fn f = i => {
+        fn c = String.get(flexlink, i)
+        if c == '/' {
+          '\\'
+        } else {
+          c
+        }
+      }
+      String.init(String.length(flexlink), f) ++ " "
+    }
+    (flexlink, flexlink ++ " -exe", flexlink ++ " -maindll")
+  } catch {
+  | Not_found => (
+      "gcc -shared -flat_namespace -undefined suppress                    -Wl,-no_compact_unwind",
+      "gcc -O2 -fno-strict-aliasing -fwrapv -Wall -Werror -D_FILE_OFFSET_BITS=64 -D_REENTRANT -DCAML_NAME_SPACE   -Wl,-no_compact_unwind",
+      "gcc -shared -flat_namespace -undefined suppress                    -Wl,-no_compact_unwind",
+    )
+  }
+} else {
+  (
+    "gcc -shared -flat_namespace -undefined suppress                    -Wl,-no_compact_unwind",
+    "gcc -O2 -fno-strict-aliasing -fwrapv -Wall -Werror -D_FILE_OFFSET_BITS=64 -D_REENTRANT -DCAML_NAME_SPACE   -Wl,-no_compact_unwind",
+    "gcc -shared -flat_namespace -undefined suppress                    -Wl,-no_compact_unwind",
+  )
+}
+
+fn profiling = true
+fn flambda = false
+fn safe_string = false
+fn default_safe_string = true
+fn windows_unicode = 0 !== 0
+
+fn flat_float_array = true
+
+fn afl_instrument = false
+
+fn exec_magic_number = "Caml1999X011"
+and cmi_magic_number = "Caml1999I022"
+and cmo_magic_number = "Caml1999O022"
+and cma_magic_number = "Caml1999A022"
+and cmx_magic_number = if flambda {
+  "Caml1999y022"
+} else {
+  "Caml1999Y022"
+}
+and cmxa_magic_number = if flambda {
+  "Caml1999z022"
+} else {
+  "Caml1999Z022"
+}
+and ast_impl_magic_number = "Caml1999M022"
+and ast_intf_magic_number = "Caml1999N022"
+and cmxs_magic_number = "Caml1999D022"
+/* cmxs_magic_number is duplicated in otherlibs/dynlink/natdynlink.ml */
+and cmt_magic_number = "Caml1999T022"
+
+fn load_path = ref((list{}: list<string>))
+
+fn interface_suffix = ref(".mli")
+
+fn max_tag = 245
+/* This is normally the same as in obj.ml, but we have to define it
+   separately because it can differ when we're in the middle of a
+   bootstrapping phase. */
+fn lazy_tag = 246
+
+fn max_young_wosize = 256
+fn stack_threshold = 256 /* see byterun/config.h */
+fn stack_safety_margin = 60
+
+fn architecture = "amd64"
+fn model = "default"
+fn system = "macosx"
+
+fn asm = "clang -arch x86_64 -Wno-trigraphs -c"
+fn asm_cfi_supported = true
+fn with_frame_pointers = false
+fn spacetime = false
+fn enable_call_counts = true
+fn libunwind_available = false
+fn libunwind_link_flags = ""
+fn profinfo = false
+fn profinfo_width = 0
+
+fn ext_exe = ""
+fn ext_obj = ".o"
+fn ext_asm = ".s"
+fn ext_lib = ".a"
+fn ext_dll = ".so"
+
+fn host = "x86_64-apple-darwin21.4.0"
+fn target = "x86_64-apple-darwin21.4.0"
+
+fn default_executable_name = switch Sys.os_struct {
+| "Unix" => "a.out"
+| "Win32" | "Cygwin" => "camlprog.exe"
+| _ => "camlprog"
+}
+
+fn systhread_supported = true
+
+fn flexdll_dirs = list{}
+
+fn print_config = oc => {
+  fn p = (name, valu) => Printf.fprintf(oc, "%s: %s\n", name, valu)
+  fn p_int = (name, valu) => Printf.fprintf(oc, "%s: %d\n", name, valu)
+  fn p_bool = (name, valu) => Printf.fprintf(oc, "%s: %B\n", name, valu)
+  p("version", version)
+  p("standard_library_default", standard_library_default)
+  p("standard_library", standard_library)
+  p("standard_runtime", standard_runtime)
+  p("ccomp_struct", ccomp_struct)
+  p("c_compiler", c_compiler)
+  p("ocamlc_cflags", ocamlc_cflags)
+  p("ocamlc_cppflags", ocamlc_cppflags)
+  p("ocamlopt_cflags", ocamlopt_cflags)
+  p("ocamlopt_cppflags", ocamlopt_cppflags)
+  p("bytecomp_c_compiler", bytecomp_c_compiler)
+  p("native_c_compiler", native_c_compiler)
+  p("bytecomp_c_libraries", bytecomp_c_libraries)
+  p("native_c_libraries", native_c_libraries)
+  p("native_pack_linker", native_pack_linker)
+  p("ranlib", ranlib)
+  p("cc_profile", cc_profile)
+  p("architecture", architecture)
+  p("model", model)
+  p_int("int_size", Sys.int_size)
+  p_int("word_size", Sys.word_size)
+  p("system", system)
+  p("asm", asm)
+  p_bool("asm_cfi_supported", asm_cfi_supported)
+  p_bool("with_frame_pointers", with_frame_pointers)
+  p("ext_exe", ext_exe)
+  p("ext_obj", ext_obj)
+  p("ext_asm", ext_asm)
+  p("ext_lib", ext_lib)
+  p("ext_dll", ext_dll)
+  p("os_struct", Sys.os_struct)
+  p("default_executable_name", default_executable_name)
+  p_bool("systhread_supported", systhread_supported)
+  p("host", host)
+  p("target", target)
+  p_bool("profiling", profiling)
+  p_bool("flambda", flambda)
+  p_bool("spacetime", spacetime)
+  p_bool("safe_string", safe_string)
+  p_bool("default_safe_string", default_safe_string)
+  p_bool("flat_float_array", flat_float_array)
+  p_bool("afl_instrument", afl_instrument)
+  p_bool("windows_unicode", windows_unicode)
+
+  /* print the magic number */
+  p("exec_magic_number", exec_magic_number)
+  p("cmi_magic_number", cmi_magic_number)
+  p("cmo_magic_number", cmo_magic_number)
+  p("cma_magic_number", cma_magic_number)
+  p("cmx_magic_number", cmx_magic_number)
+  p("cmxa_magic_number", cmxa_magic_number)
+  p("ast_impl_magic_number", ast_impl_magic_number)
+  p("ast_intf_magic_number", ast_intf_magic_number)
+  p("cmxs_magic_number", cmxs_magic_number)
+  p("cmt_magic_number", cmt_magic_number)
+
+}
+

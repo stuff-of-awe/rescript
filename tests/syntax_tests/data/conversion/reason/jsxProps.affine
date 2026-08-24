@@ -1,7 +1,15 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module jsxProps;
 
-// TODO: Complete semantic implementation
+fn handleClick = (href, event) =>
+  if !ReactEvent.Mouse.defaultPrevented(event) {
+    ReactEvent.Mouse.preventDefault(event)
+    ReasonReact.Router.push(href)
+  }
+
+@react.component
+fn make = (~href, ~className="", ~children) =>
+  <a href className onClick={event => handleClick(href, event)}> children </a>
+

@@ -1,7 +1,24 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module gpr_4025_test;
 
-// TODO: Complete semantic implementation
+()->Js.Dict.empty->Js.Dict.set("hi", "hello")
+
+struct u { {mutable x: int}
+
+{x: 3}.x = {
+  Console.log("hi")
+  2
+}
+
+fn f = x => {x: x}.x = x + 1
+
+fn f = x =>
+  {
+    x: {
+      Console.log("hi")
+      x
+    },
+  }.x = x + 1
+

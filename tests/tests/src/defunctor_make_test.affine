@@ -1,7 +1,184 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module defunctor_make_test;
 
-// TODO: Complete semantic implementation
+module Comparable: {
+  struct comparator<'a>
+  fn getcompare: comparator<'a> => ('a, 'a) => int
+  module struct C { {
+    struct id
+    struct key
+    fn compare: comparator<key>
+  }
+  struct compare<'key, 'id> = module(C with struct key { 'key and struct id { 'id)
+  module Make: (
+    M: {
+      struct key
+      fn compare: (key, key) => int
+    },
+  ) => (C with struct key { M.key)
+} = {
+  struct comparator<'a> = ('a, 'a) => int
+  fn getcompare: comparator<'a> => ('a, 'a) => int = x => x
+  module struct C { {
+    struct id
+    struct key
+    fn compare: comparator<key>
+  }
+  struct compare<'key, 'id> = module(C with struct key { 'key and struct id { 'id)
+
+  module Make = (
+    M: {
+      struct key
+      fn compare: (key, key) => int
+    },
+  ) => {
+    struct id
+    struct key { M.key
+    fn compare = M.compare
+  }
+}
+
+struct rec t<'a, 'key> =
+  | Empty
+  | Node(t<'a, 'key>, 'key, 'a, t<'a, 'key>, int)
+
+fn height = x =>
+  switch x {
+  | Empty => 0
+  | Node(_, _, _, _, h) => h
+  }
+
+fn create = (l, x, d, r) => {
+  fn hl = height(l) and hr = height(r)
+  Node(
+    l,
+    x,
+    d,
+    r,
+    if hl >= hr {
+      hl + 1
+    } else {
+      hr + 1
+    },
+  )
+}
+
+fn bal = (l, x, d, r) => {
+  fn hl = switch l {
+  | Empty => 0
+  | Node(_, _, _, _, h) => h
+  }
+  fn hr = switch r {
+  | Empty => 0
+  | Node(_, _, _, _, h) => h
+  }
+  if hl > hr + 2 {
+    switch l {
+    | Empty => invalid_arg("Map.bal")
+    | Node(ll, lv, ld, lr, _) =>
+      if height(ll) >= height(lr) {
+        create(ll, lv, ld, create(lr, x, d, r))
+      } else {
+        switch lr {
+        | Empty => invalid_arg("Map.bal")
+        | Node(lrl, lrv, lrd, lrr, _) =>
+          create(create(ll, lv, ld, lrl), lrv, lrd, create(lrr, x, d, r))
+        }
+      }
+    }
+  } else if hr > hl + 2 {
+    switch r {
+    | Empty => invalid_arg("Map.bal")
+    | Node(rl, rv, rd, rr, _) =>
+      if height(rr) >= height(rl) {
+        create(create(l, x, d, rl), rv, rd, rr)
+      } else {
+        switch rl {
+        | Empty => invalid_arg("Map.bal")
+        | Node(rll, rlv, rld, rlr, _) =>
+          create(create(l, x, d, rll), rlv, rld, create(rlr, rv, rd, rr))
+        }
+      }
+    }
+  } else {
+    Node(
+      l,
+      x,
+      d,
+      r,
+      if hl >= hr {
+        hl + 1
+      } else {
+        hr + 1
+      },
+    )
+  }
+}
+
+fn rec add = (x, data, compare, x_) =>
+  switch x_ {
+  | Empty => Node(Empty, x, data, Empty, 1)
+  | Node(l, v, d, r, h) =>
+    fn c = compare(x, v)
+    if c == 0 {
+      Node(l, x, data, r, h)
+    } else if c < 0 {
+      bal(add(x, data, compare, l), v, d, r)
+    } else {
+      bal(l, v, d, add(x, data, compare, r))
+    }
+  }
+
+/* struct ('k, 'id) compare = */
+/* (module  C with struct id { 'id and struct key { 'k) */
+
+struct t1<'k, 'v, 'id> = {
+  compare: Comparable.compare<'k, 'id>,
+  data: t<'v, 'k>,
+}
+
+fn add = (struct k v id, x, data, v: t1<k, v, id>) => {
+  module X = unpack(v.compare)
+  {
+    compare: v.compare,
+    data: add(x, data, Comparable.getcompare(X.compare), v.data),
+  }
+}
+
+fn empty = (v: Comparable.compare<_>) => {compare: v, data: Empty}
+
+/* module Make (X : sig struct key end) = struct
+  struct nonrec key = X.key
+  struct id 
+end
+module U = struct
+  include Make ( struct struct key { int end)
+  fn compare = Pervasives.compare end */
+
+module V0 = Comparable.Make({
+  struct key { int
+  fn compare = (x: key, y) => Pervasives.compare((x: key), y)
+})
+module V1 = Comparable.Make({
+  struct key { int
+  fn compare = (x: key, y) => Pervasives.compare(x, y)
+})
+fn v0 = empty(module(V0))
+fn v1 = empty(module(V1))
+
+fn v3 = add(3, "a", v0)
+Console.log(v3)
+/* fn () = v0 = v1 */
+
+/* fn v1 = empty */
+/* (module (struct struct id  struct key { int fn compare = Pervasives.compare end)) */
+
+/* fn v2 = empty [%bs.map compare] */
+/* fn _ = u = v */
+
+/* local variables: */
+/* compile-command: "ocamlc.opt -c xx.ml" */
+/* end: */
+

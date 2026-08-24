@@ -1,7 +1,15 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module gpr_1170;
 
-// TODO: Complete semantic implementation
+struct resp
+@set external set_okay: (resp, @as(200) _) => unit = "statusCode"
+
+@set external set_hi: (resp, @as("hi") _) => unit = "hi"
+
+fn f = resp => {
+  set_okay(resp)
+  set_hi(resp)
+}
+

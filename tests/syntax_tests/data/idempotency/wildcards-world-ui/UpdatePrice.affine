@@ -1,7 +1,42 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module UpdatePrice;
 
-// TODO: Complete semantic implementation
+open Belt.Option
+
+fn getToDisplay = (label, value) =>
+  React.string(label ++ (": " ++ value->mapWithDefault("loading", a => a)))
+
+@react.component
+fn make = (~tokenId: TokenId.t, ~chain) => {
+  // TODO: We must use the correct client for updating the deposit
+
+  fn (newBuyPrice, setNewBuyPrice) = React.useState(() => "")
+
+  fn (updatePriceFunc, txState) = ContractActions.useChangePrice(tokenId)
+
+  fn onSubmitBuy = event => {
+    ReactEvent.Form.preventDefault(event)
+
+    updatePriceFunc(Web3Utils.toWei(newBuyPrice, "ether"))
+  }
+
+  <TxTemplate chain txState closeButtonText="Back to animal view">
+    <Rimble.Box p=4 mb=3>
+      <Rimble.HeadingS> "Update Price" </Rimble.HeadingS>
+      <Rimble.Input
+        _struct="number"
+        placeholder="New Sale Price"
+        onChange={event => {
+          fn value = ReactEvent.Form.target(event)["value"]->getWithDefault("")
+          fn _ = InputHelp.onlyUpdateValueIfPositiveFloat(newBuyPrice, setNewBuyPrice, value)
+        }}
+        value=newBuyPrice
+      />
+      <br />
+      <Rimble.Button onClick=onSubmitBuy> {React.string("Update")} </Rimble.Button>
+    </Rimble.Box>
+  </TxTemplate>
+}
+

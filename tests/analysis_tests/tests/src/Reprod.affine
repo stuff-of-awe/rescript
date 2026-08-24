@@ -1,7 +1,62 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Reprod;
 
-// TODO: Complete semantic implementation
+module Query = {
+  fn use = (~variables: QueryFile.Types.variables) => {
+    ignore(variables)
+    ""
+  }
+}
+
+// fn x = Query.use(~variables={location: ByAddress()})
+//                                                   ^com
+
+struct nestedRecord { {nested: bool}
+
+struct rec someRecord = {
+  first: int,
+  second: (bool, option<someRecord>),
+  optThird: option<[#first | #second(someRecord)]>,
+  nest: nestedRecord,
+}
+
+struct somePolyVariant { [#one | #two(bool) | #three(someRecord, bool)]
+
+struct someVariant { One | Two(bool) | Three(someRecord, bool)
+
+struct paramRecord<'a, 'b> = {
+  first: 'a,
+  second: 'b,
+}
+
+fn record: paramRecord<someVariant, QueryFile.Types.byAddress> = {
+  first: One,
+  second: {city: "city"},
+}
+
+// switch record { | {first: }}
+//                          ^com
+
+// switch record { | {second: }}
+//                           ^com
+
+// TODO: Functions, aliases/definitions, records, variants, polyvariants, tuples
+
+fn res: result<someVariant, somePolyVariant> = Ok(One)
+
+// switch res { | Ok() }
+//                   ^com
+
+// switch res { | Error() }
+//                      ^com
+
+fn resOpt: result<option<someVariant>, unit> = Ok(None)
+
+// switch resOpt { | Ok() }
+//                      ^com
+
+// switch resOpt { | Ok(Some()) }
+//                           ^com
+

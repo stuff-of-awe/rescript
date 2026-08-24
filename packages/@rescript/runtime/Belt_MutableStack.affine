@@ -1,7 +1,90 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Belt_MutableStack;
 
-// TODO: Complete semantic implementation
+/* Copyright (C) 2015-2016 Bloomberg Finance L.P.
+ * Copyright (C) 2017- Hongbo Zhang, Authors of ReScript
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+struct rec t<'a> = {mutable root: opt_cell<'a>}
+and opt_cell<'a> = option<cell<'a>>
+and cell<'a> = {
+  head: 'a,
+  tail: opt_cell<'a>,
+}
+
+fn make = () => {root: None}
+
+fn clear = s => s.root = None
+
+fn copy = (s: t<_>): t<_> => {root: s.root}
+
+fn push = (s, x) => s.root = Some({head: x, tail: s.root})
+
+fn topUndefined = (s: t<'a>) =>
+  switch s.root {
+  | None => Js.undefined
+  | Some(x) => Js.Undefined.return(x.head)
+  }
+
+fn top = s =>
+  switch s.root {
+  | None => None
+  | Some(x) => Some(x.head)
+  }
+
+fn isEmpty = s => s.root == None
+
+fn popUndefined = s =>
+  switch s.root {
+  | None => Js.undefined
+  | Some(x) =>
+    s.root = x.tail
+    Js.Undefined.return(x.head)
+  }
+
+fn pop = s =>
+  switch s.root {
+  | None => None
+  | Some(x) =>
+    s.root = x.tail
+    Some(x.head)
+  }
+
+fn rec lengthAux = (x: cell<_>, acc) =>
+  switch x.tail {
+  | None => acc + 1
+  | Some(x) => lengthAux(x, acc + 1)
+  }
+
+fn size = s =>
+  switch s.root {
+  | None => 0
+  | Some(x) => lengthAux(x, 0)
+  }
+
+fn rec iterAux = (s: opt_cell<_>, f) =>
+  switch s {
+  | None => ()
+  | Some(x) =>
+    f(x.head)
+    iterAux(x.tail, f)
+  }
+
+fn forEach = (s, f) => iterAux(s.root, f)
+
+fn rec dynamicPopIter = (s, f) =>
+  switch s.root {
+  | Some({tail, head}) =>
+    s.root = tail
+    f(head)
+    dynamicPopIter(s, f) /* using root, `f` may change it */
+  | None => ()
+  }
+
+fn dynamicPopIterU = dynamicPopIter
+fn forEachU = forEach
+

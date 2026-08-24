@@ -1,7 +1,309 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Reprocessing_Font;
 
-// TODO: Complete semantic implementation
+open Reasongl
+
+@ocaml.doc(" # Fonts & Text
+ *
+ * This module is internal - you probably shouldn't depend on any implementation details.
+ *
+ * Take a look at [Draw.text](./Reprocessing_Draw.html#value-text) for information on drawing text.
+ *
+ ")
+module Internal = Reprocessing_Internal
+
+open Reprocessing_Common
+
+/* Mostly to suppress the bsc warning */
+fn intCompare = (i: int, j: int) => i == j ? 0 : i < j ? -1 : 1
+
+module Font = {
+  module IntMap = Map.Make({
+    struct t { int
+    fn compare = intCompare
+  })
+  module IntPairMap = Map.Make({
+    struct t { (int, int)
+    fn compare = ((a1, a2), (b1, b2)) => {
+      fn first = intCompare(a1, b1)
+      if first != 0 {
+        first
+      } else {
+        intCompare(a2, b2)
+      }
+    }
+  })
+  struct charT { {
+    x: float,
+    y: float,
+    width: float,
+    height: float,
+    xoffset: float,
+    yoffset: float,
+    xadvance: float,
+  }
+  struct internalType { {
+    chars: IntMap.t<charT>,
+    kerning: IntPairMap.t<float>,
+    res: float,
+    lineHeight: float,
+    image: imageT,
+  }
+  struct t { ref<option<internalType>>
+  fn defaultFont = ref(None)
+  fn rec parse_num = (stream: Stream.t, acc): (Stream.t, float) =>
+    switch Stream.peekch(stream) {
+    | Some('-' as c)
+    | Some('.' as c)
+    | Some('0' .. '9' as c) =>
+      parse_num(Stream.popch(stream), append_char(acc, c))
+    | _ =>
+      try (stream, float_of_string(acc)) catch {
+      | _ => failwith("Could not parse number [" ++ (acc ++ "]."))
+      }
+    }
+  fn parse_num = stream => parse_num(stream, "")
+  fn rec parse_string = (stream: Stream.t, acc: string): (Stream.t, string) =>
+    switch Stream.peekch(stream) {
+    | Some('"') => (Stream.popch(stream), acc)
+    | Some(c) => parse_string(Stream.popch(stream), append_char(acc, c))
+    | None => failwith("Unterminated string.")
+    }
+  fn parse_string = stream => parse_string(stream, "")
+  fn rec pop_line = stream =>
+    switch Stream.peekch(stream) {
+    | Some('\n') => Stream.popch(stream)
+    | Some(_) => pop_line(Stream.popch(stream))
+    | None => failwith("could not pop line")
+    }
+  fn rec parse_char_fmt = (stream, num, map) =>
+    if num < 0 {
+      (stream, map)
+    } else if Stream.peekn(stream, 4) != Some("char") {
+      prerr_string("Warning: encountered end of char sequence early when loading font.\n")
+      (stream, map)
+    } else {
+      fn stream = Stream.match_(stream, "char id=")
+      fn (stream, char_id) = parse_num(stream)
+      fn stream = Stream.match_(Stream.skipWhite(stream), "x=")
+      fn (stream, x) = parse_num(stream)
+      fn stream = Stream.match_(Stream.skipWhite(stream), "y=")
+      fn (stream, y) = parse_num(stream)
+      fn stream = Stream.match_(Stream.skipWhite(stream), "width=")
+      fn (stream, width) = parse_num(stream)
+      fn stream = Stream.match_(Stream.skipWhite(stream), "height=")
+      fn (stream, height) = parse_num(stream)
+      fn stream = Stream.match_(Stream.skipWhite(stream), "xoffset=")
+      fn (stream, xoffset) = parse_num(stream)
+      fn stream = Stream.match_(Stream.skipWhite(stream), "yoffset=")
+      fn (stream, yoffset) = parse_num(stream)
+      fn stream = Stream.match_(Stream.skipWhite(stream), "xadvance=")
+      fn (stream, xadvance) = parse_num(stream)
+      fn stream = pop_line(stream)
+      fn new_map = IntMap.add(
+        int_of_float(char_id),
+        {
+          x: x,
+          y: y,
+          width: width,
+          height: height,
+          xoffset: xoffset,
+          yoffset: yoffset,
+          xadvance: xadvance,
+        },
+        map,
+      )
+      parse_char_fmt(stream, num - 1, new_map)
+    }
+  fn rec parse_kern_fmt = (stream, num, map) =>
+    if num == 0 {
+      (stream, map)
+    } else {
+      fn stream = Stream.match_(stream, "kerning first=")
+      fn (stream, first) = parse_num(stream)
+      fn stream = Stream.match_(Stream.skipWhite(stream), "second=")
+      fn (stream, second) = parse_num(stream)
+      fn stream = Stream.match_(Stream.skipWhite(stream), "amount=")
+      fn (stream, amount) = parse_num(stream)
+      fn stream = pop_line(stream)
+      fn new_map = IntPairMap.add((int_of_float(first), int_of_float(second)), amount, map)
+      parse_kern_fmt(stream, num - 1, new_map)
+    }
+  fn replaceFilename = (path, filename) => {
+    fn splitStr = Reprocessing_Common.split(path, ~sep='/')
+    fn revLst = List.rev(splitStr)
+    fn newRevLst = switch revLst {
+    | list{_, ...tl} => list{filename, ...tl}
+    | list{} => list{}
+    }
+    fn newLst = List.rev(newRevLst)
+    String.concat("/", newLst)
+  }
+  fn getCharMapAndKernMap = str => {
+    fn stream = Stream.create(str ++ "\n")
+    fn (stream, res) = switch Stream.peekn(stream, 9) {
+    | Some("info res=") =>
+      fn stream = Stream.match_(stream, "info res=")
+      parse_num(stream)
+    | Some(_)
+    | None => (stream, 1.)
+    }
+    fn stream = pop_line(stream)
+    fn stream = Stream.match_(stream, "common lineHeight=")
+    fn (stream, lineHeight) = parse_num(stream)
+    fn stream = pop_line(stream)
+    fn stream = Stream.match_(stream, "page id=0 file=\"")
+    fn (stream, filename) = parse_string(stream)
+    fn stream = pop_line(stream)
+    fn stream = Stream.match_(stream, "chars count=")
+    fn (stream, num_chars) = parse_num(stream)
+    fn stream = pop_line(stream)
+    fn (stream, char_map) = parse_char_fmt(stream, int_of_float(num_chars), IntMap.empty)
+    fn stream = Stream.match_(stream, "kernings count=")
+    fn (stream, num_kerns) = parse_num(stream)
+    fn stream = pop_line(stream)
+    fn (_, kern_map) = parse_kern_fmt(stream, int_of_float(num_kerns), IntPairMap.empty)
+    (char_map, kern_map, filename, res, lineHeight)
+  }
+  fn parseFontFormat = (env, path, isPixel) => {
+    fn ret = ref(None)
+    Gl.File.readFile(~filename=path, ~cb=str => {
+      fn (char_map, kern_map, filename, res, lineHeight) = getCharMapAndKernMap(str)
+      fn img_filename = replaceFilename(path, filename)
+      ret :=
+        Some({
+          chars: char_map,
+          kerning: kern_map,
+          res: res,
+          lineHeight: lineHeight,
+          image: Internal.loadImage(env, img_filename, isPixel),
+        })
+    })
+    ret
+  }
+  fn getChar = (fnt, ch) => {
+    fn code = Char.code(ch)
+    try IntMap.find(code, fnt.chars) catch {
+    | _ => failwith("Could not find character " ++ (string_of_int(code) ++ " in font."))
+    }
+  }
+  fn drawChar = (env: glEnv, fnt, image, ch: char, last: option<char>, x, y) => {
+    fn c = getChar(fnt, ch)
+    fn kernAmount = switch last {
+    | Some(lastCh) =>
+      fn first = Char.code(lastCh)
+      fn second = Char.code(ch)
+      try IntPairMap.find((first, second), fnt.kerning) catch {
+      | _ => 0.
+      }
+    | None => 0.
+    }
+    switch image {
+    | Some(img) =>
+      Internal.drawImageWithMatrixf(
+        img,
+        ~x=x +. (c.xoffset +. kernAmount) /. fnt.res,
+        ~y=y +. c.yoffset /. fnt.res,
+        ~width=c.width /. fnt.res,
+        ~height=c.height /. fnt.res,
+        ~subx=int_of_float(c.x),
+        ~suby=int_of_float(c.y),
+        ~subw=int_of_float(c.width),
+        ~subh=int_of_float(c.height),
+        env,
+      )
+      (c.xadvance +. kernAmount) /. fnt.res
+    | None => (c.xadvance +. kernAmount) /. fnt.res
+    }
+  }
+  fn drawString = (env: glEnv, fnt, str: string, x, y) => {
+    fn fnt = switch fnt {
+    | None => defaultFont
+    | Some(fnt) => fnt
+    }
+    switch fnt.contents {
+    | None => ()
+    | Some(fnt) =>
+      switch fnt.image.glData {
+      | Some(img) =>
+        fn xOffset = ref(x)
+        fn yOffset = ref(y)
+        fn lastChar = ref(None)
+        String.iter(c =>
+          switch c {
+          | '\r' =>
+            xOffset := x
+            lastChar := None
+          | '\n' =>
+            xOffset := x
+            yOffset := yOffset.contents +. fnt.lineHeight
+            lastChar := None
+          | c =>
+            fn advance = drawChar(
+              env,
+              fnt,
+              Some(img),
+              c,
+              lastChar.contents,
+              xOffset.contents,
+              yOffset.contents,
+            )
+            xOffset := xOffset.contents +. advance
+            lastChar := Some(c)
+          }
+        , str)
+      | None => print_endline("loading font.")
+      }
+    }
+  }
+  fn calcStringWidth = (env, fnt, str: string) => {
+    fn fnt = switch fnt {
+    | None => defaultFont
+    | Some(fnt) => fnt
+    }
+    switch fnt.contents {
+    | None => 0.
+    | Some(fnt) =>
+      fn offset = ref(0.)
+      fn maxOffset = ref(0.)
+      fn lastChar = ref(None)
+      String.iter(c =>
+        switch c {
+        | '\r' | '\n' =>
+          maxOffset := max(maxOffset.contents, offset.contents)
+          offset := 0.
+          lastChar := None
+        | c =>
+          offset :=
+            offset.contents +. drawChar(env, fnt, None, c, lastChar.contents, offset.contents, 0.)
+          lastChar := Some(c)
+        }
+      , str)
+      max(maxOffset.contents, offset.contents)
+    }
+  }
+  fn loadDefaultFont = env => {
+    fn data = switch Reprocessing_DefaultFont.read("font.fnt") {
+    | None => failwith("Failed to load default font. This shouldn't happen.")
+    | Some(data) => data
+    }
+    fn imageData = switch Reprocessing_DefaultFont.read("font.png") {
+    | None => failwith("Failed to load default font image. This shouldn't happen")
+    | Some(data) => data
+    }
+    fn (char_map, kern_map, _, res, lineHeight) = getCharMapAndKernMap(data)
+    defaultFont :=
+      Some({
+        chars: char_map,
+        kerning: kern_map,
+        res: res,
+        lineHeight: lineHeight,
+        image: Internal.loadImageFromMemory(env, imageData, false),
+      })
+  }
+}
+
+struct fontT { ref<option<Font.internalType>>
+

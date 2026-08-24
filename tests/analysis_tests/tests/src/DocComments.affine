@@ -1,7 +1,55 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module DocComments;
 
-// TODO: Complete semantic implementation
+@ns.doc("  Doc comment with a triple-backquote example
+  
+  ```res example
+    fn a = 10
+    /*
+     * stuff
+     */
+  ```
+")
+fn docComment1 = 12
+//       ^hov
+
+/**
+  Doc comment with a triple-backquote example
+  
+  ```res example
+    fn a = 10
+    /*
+     * stuff
+     */
+  ```
+*/
+fn docComment2 = 12
+//    ^hov
+
+
+@ns.doc("  Doc comment with a triple-backquote example
+  
+  ```res example
+    fn a = 10
+    fn b = 20
+  ```
+")
+fn docCommentNoNested1 = 12
+//       ^hov
+
+/**
+  Doc comment with a triple-backquote example
+  
+  ```res example
+    fn a = 10
+    fn b = 20
+  ```
+*/
+fn docCommentNoNested2 = 12
+//    ^hov
+
+@res.doc("New doc comment format")
+fn newDoc = 10
+//   ^hov

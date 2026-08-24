@@ -1,7 +1,84 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module ActionButtons;
 
-// TODO: Complete semantic implementation
+module Buy = {
+  @react.component
+  fn make = (~chain, ~animal: TokenId.t, ~isExplorer: bool=false) => {
+    fn currentPriceWei = QlHooks.usePrice(~chain, animal)
+
+    fn goToBuy = RootProvider.useGoToBuy()
+    fn clearAndPush = RootProvider.useClearNonUrlStateAndPushRoute()
+
+    fn buttonText = switch currentPriceWei {
+    | Price(_price) => "Buy"
+    | Foreclosed(_) => "Adopt"
+    | Loading => "loading"
+    }
+
+    <React.Fragment>
+      <Rimble.Button
+        onClick={_e => {
+          clearAndPush(
+            "#" ++
+            (InputHelp.getPagePrefix(isExplorer) ++
+            ("details/" ++ animal->TokenId.toString)),
+          )
+          goToBuy(animal)
+        }}>
+        {React.string(buttonText)}
+      </Rimble.Button>
+    </React.Fragment>
+  }
+}
+
+module Auction = {
+  @react.component
+  fn make = (~animal: TokenId.t, ~isExplorer: bool=false) => {
+    fn goToBuy = RootProvider.useGoToBuy()
+    fn clearAndPush = RootProvider.useClearNonUrlStateAndPushRoute()
+
+    <React.Fragment>
+      <Rimble.Button
+        onClick={_e => {
+          clearAndPush(
+            "#" ++
+            (InputHelp.getPagePrefix(isExplorer) ++
+            ("details/" ++ animal->TokenId.toString)),
+          )
+          goToBuy(animal)
+        }}>
+        {React.string("Auction")}
+      </Rimble.Button>
+    </React.Fragment>
+  }
+}
+
+module UpdateDeposit = {
+  @react.component
+  fn make = () => {
+    // TODO: if the token is foreclosed handle that logic... (say something like -- "add deposit quick! to keep your token")
+    fn goToDepositUpdate = RootProvider.useGoToDepositUpdate()
+
+    <React.Fragment>
+      <Rimble.Button onClick={_e => goToDepositUpdate()}> {"Deposit"->React.string} </Rimble.Button>
+    </React.Fragment>
+  }
+}
+module UpdatePrice = {
+  @react.component
+  fn make = (~animal: TokenId.t) => {
+    // TODO: if the token is foreclosed handle that logic... (say something like -- "add deposit quick! to keep your token")
+    fn goToPriceUpdate = RootProvider.useGoToPriceUpdate()
+
+    <React.Fragment>
+      <Rimble.Box p=1>
+        <Rimble.Button onClick={_e => goToPriceUpdate(animal)}>
+          {"Price"->React.string}
+        </Rimble.Button>
+      </Rimble.Box>
+    </React.Fragment>
+  }
+}
+

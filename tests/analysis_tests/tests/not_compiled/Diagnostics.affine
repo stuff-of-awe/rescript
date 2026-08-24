@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Diagnostics;
 
-// TODO: Complete semantic implementation
+fn = 1 + 1.0
+fn add = =2
+lett a = 2
+
+//^dia

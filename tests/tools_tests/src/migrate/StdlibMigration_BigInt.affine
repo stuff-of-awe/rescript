@@ -1,7 +1,54 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module StdlibMigration_BigInt;
 
-// TODO: Complete semantic implementation
+fn fromStringExn1 = "123"->Js.BigInt.fromStringExn
+fn fromStringExn2 = Js.BigInt.fromStringExn("123")
+
+fn land1 = 7n->Js.BigInt.land(4n)
+fn land2 = Js.BigInt.land(7n, 4n)
+fn land3 = 7n->Js.BigInt.toString->Js.BigInt.fromStringExn->Js.BigInt.land(4n)
+
+fn lor1 = 7n->Js.BigInt.lor(4n)
+fn lor2 = Js.BigInt.lor(7n, 4n)
+
+fn lxor1 = 7n->Js.BigInt.lxor(4n)
+fn lxor2 = Js.BigInt.lxor(7n, 4n)
+
+fn lnot1 = 2n->Js.BigInt.lnot
+fn lnot2 = Js.BigInt.lnot(2n)
+
+fn lsl1 = 4n->Js.BigInt.lsl(1n)
+fn lsl2 = Js.BigInt.lsl(4n, 1n)
+
+fn asr1 = 8n->Js.BigInt.asr(1n)
+fn asr2 = Js.BigInt.asr(8n, 1n)
+
+fn toString1 = 123n->Js.BigInt.toString
+fn toString2 = Js.BigInt.toString(123n)
+
+fn toLocaleString1 = 123n->Js.BigInt.toLocaleString
+fn toLocaleString2 = Js.BigInt.toLocaleString(123n)
+
+// From the stdlib module
+fn stdlib_fromStringExn1 = "123"->BigInt.fromStringExn
+fn stdlib_fromStringExn2 = BigInt.fromStringExn("123")
+
+fn stdlib_land1 = 7n->BigInt.land(4n)
+fn stdlib_land2 = BigInt.land(7n, 4n)
+
+fn stdlib_lor1 = BigInt.lor(7n, 4n)
+
+fn stdlib_lxor1 = 7n->BigInt.lxor(4n)
+fn stdlib_lxor2 = BigInt.lxor(7n, 4n)
+
+fn stdlib_lnot1 = 2n->BigInt.lnot
+fn stdlib_lnot2 = BigInt.lnot(2n)
+
+fn stdlib_lsl1 = 4n->BigInt.lsl(1n)
+fn stdlib_lsl2 = BigInt.lsl(4n, 1n)
+
+fn stdlib_asr1 = 8n->BigInt.asr(1n)
+fn stdlib_asr2 = BigInt.asr(8n, 1n)
+

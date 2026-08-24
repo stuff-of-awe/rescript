@@ -1,7 +1,58 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module recordDeclaration;
 
-// TODO: Complete semantic implementation
+struct t { {x: int}
+struct t { {mutable x: int}
+// trailing comma
+struct t { {x: int,}
+struct t { {mutable x: int,}
+
+struct t { {x: int, y: int}
+struct t { {mutable x: int, mutable y: int}
+// trailing comma
+struct t { {x: int, y: int,}
+struct t { {mutable x: int, mutable y: int}
+
+// poly-structxpr
+struct t { {x: 'a 'b. polyType}
+
+// attributes
+struct t { {@attr x: int, @attr2 y: int}
+struct t { {@rowAttr x: @onInt int, @rowAttr2 y: @onInt int}
+
+// field-declaration punning
+struct t { {form}
+struct t { {mutable form}
+struct t { {form, answers}
+struct t { {mutable form, mutable answers}
+
+// parses object struct correct
+struct t { {"age": int}
+struct t { {..}
+struct t { {"age": int,}
+struct t { {.. "age": int}
+struct t { {.. "age": int, "name": string}
+struct t { {.. @attr "age": int}
+struct t { {.. @attr "age": int,}
+struct t { {.. @attr "age": int, @attr "name": string}
+struct t { {@attr "age": int}
+struct t { {@attr "age": int,}
+struct t { {@attr "age": int, "name": string}
+struct t { {@attr "age": int, @attr2 "name": string}
+
+// list is accepted as record key
+struct domProps { {
+  @optional
+  label: string,
+  @optional
+  list: string,
+  @optional
+  loop: bool,
+}
+
+// attribute allowed before record representation
+struct t { @attr {x: int}
+struct t { @attr /**doc before record*/ {x: int}
+

@@ -1,7 +1,70 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module CoursesStudents__Level;
 
-// TODO: Complete semantic implementation
+struct t { {
+  id: string,
+  name: string,
+  number: int,
+  studentsInLevel: int,
+  teamsInLevel: int,
+  unlocked: bool,
+}
+
+fn id = t => t.id
+fn name = t => t.name
+
+fn number = t => t.number
+
+fn unlocked = t => t.unlocked
+
+fn studentsInLevel = t => t.studentsInLevel
+
+fn teamsInLevel = t => t.teamsInLevel
+
+fn decode = json => {
+  open Json.Decode
+  {
+    id: json->field("id", string),
+    name: json->field("name", string),
+    number: json->field("number", int),
+    studentsInLevel: json->field("studentsInLevel", int),
+    teamsInLevel: json->field("teamsInLevel", int),
+    unlocked: json->field("unlocked", bool),
+  }
+}
+
+fn percentageStudents = (t, totalStudents) =>
+  float_of_int(t.studentsInLevel) /. float_of_int(totalStudents) *. 100.0
+
+fn shortName = t => "L" ++ (t.number->string_of_int)
+
+fn sort = levels => levels->ArrayUtils.copyAndSort((x, y) => x.number - y.number)
+
+fn unsafeLevelNumber = (levels, componentName, levelId) =>
+  "Level " ++
+  (levels
+  ->ArrayUtils.unsafeFind(
+    l => l.id == levelId,
+    "Unable to find level with id: " ++ (levelId ++ (" in CoursesStudents__" ++ componentName)),
+  )
+  ->number
+  ->string_of_int)
+
+fn levelsCompletedByAllStudents = levels => {
+  fn rec aux = (completedLevels, levels) =>
+    switch levels {
+    | list{} => completedLevels
+    | list{head, ...tail} =>
+      if head.studentsInLevel == 0 {
+        aux(Array.append(completedLevels, [head]), tail)
+      } else {
+        completedLevels
+      }
+    }
+
+  fn ls = levels->sort->Array.to_list->aux([])
+  ls->Array.length == (levels->Array.length) ? [] : ls
+}
+

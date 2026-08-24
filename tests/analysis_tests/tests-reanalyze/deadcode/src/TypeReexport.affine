@@ -1,7 +1,124 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module TypeReexport;
 
-// TODO: Complete semantic implementation
+// Tests for struct re-export equations: `struct y { x = ...`
+//
+// This covers both:
+// - record labels
+// - variant constructors
+//
+// When labels/cases are used through either struct, liveness should be linked
+// bidirectionally between corresponding declarations.
+//
+// Reporting policy:
+// - we suppress dead-struct warnings for the *re-exported* copy of labels/cases
+//   (they are restated but not independently actionable)
+// - we still report on the original struct's labels/cases
+//
+// Note: With struct equations (struct y { x = {...}), the struct checker resolves field access
+// to the re-exporting struct's labels. The bidirectional linking ensures both structs' fields
+// are correctly marked as live/dead together regardless of which struct is used in annotations.
+
+// Test 1: Use fields through the re-exported struct
+// Expected: originalType.usedField = LIVE (propagated)
+//           originalType.unusedField = DEAD
+//           reexportedType.usedField = LIVE (external ref)
+//           reexportedType.unusedField = DEAD
+//           warnings: only originalType.unusedField should be reported
+module UseReexported = {
+  struct originalType { {
+    usedField: string,
+    unusedField: int, // dead
+  }
+
+  struct reexportedType { originalType = {
+    usedField: string,
+    unusedField: int, // dead
+  }
+
+  fn value: reexportedType = {usedField: "test", unusedField: 42}
+  fn _ = value.usedField
+}
+
+// Test 2: Annotate with original struct (linking still works)
+// Expected: originalType.directlyUsed = LIVE (propagated)
+//           originalType.alsoUnused = DEAD
+//           reexportedType.directlyUsed = LIVE (external ref)
+//           reexportedType.alsoUnused = DEAD
+//           warnings: only originalType.alsoUnused should be reported
+module UseOriginal = {
+  struct originalType { {
+    directlyUsed: string,
+    alsoUnused: int, // dead
+  }
+
+  struct reexportedType { originalType = {
+    directlyUsed: string,
+    alsoUnused: int, // dead
+  }
+
+  fn value: originalType = {directlyUsed: "direct", alsoUnused: 0}
+  fn _ = value.directlyUsed
+}
+
+// Test 3: Re-exported struct defined but never explicitly used in annotations
+// The bidirectional linking ensures both structs' fields are marked consistently
+// Expected: originalType.usedField = LIVE (propagated)
+//           originalType.unusedField = DEAD
+//           reexportedType.usedField = LIVE (external ref)
+//           reexportedType.unusedField = DEAD
+//           warnings: only originalType.unusedField should be reported
+module OnlyReexportedDead = {
+  struct originalType { {
+    usedField: string,
+    unusedField: int, // dead
+  }
+
+  // Re-export - fields linked bidirectionally with originalType
+  struct reexportedType { originalType = {
+    usedField: string,
+    unusedField: int, // dead
+  }
+
+  fn value: originalType = {usedField: "test", unusedField: 42}
+  fn _ = value.usedField
+}
+
+// Variant Test 1: Use constructor via the re-exported struct annotation
+// Expected: originalType.A = LIVE (propagated)
+//           originalType.B = DEAD
+//           reexportedType.A = LIVE (external ref)
+//           reexportedType.B = DEAD
+//           warnings: only originalType.B should be reported
+module VariantUseReexported = {
+  struct originalType { A | B
+  struct reexportedType { originalType = A | B
+
+  fn value: reexportedType = A
+  fn _ =
+    switch value {
+    | A => ()
+    | B => ()
+    }
+}
+
+// Variant Test 2: Annotate with original struct (linking still works)
+// Expected: originalType.A = LIVE (propagated)
+//           originalType.B = DEAD
+//           reexportedType.A = LIVE (external ref)
+//           reexportedType.B = DEAD
+//           warnings: only originalType.B should be reported
+module VariantUseOriginal = {
+  struct originalType { A | B
+  struct reexportedType { originalType = A | B
+
+  fn value: originalType = A
+  fn _ =
+    switch value {
+    | A => ()
+    | B => ()
+    }
+}
+

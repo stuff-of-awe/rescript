@@ -1,7 +1,123 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module UncurriedAlways;
 
-// TODO: Complete semantic implementation
+@@uncurried
+
+fn foo = (x, y) => x + y
+
+fn z = foo(3, 4)
+
+fn bar = (x, y) => x + y
+
+fn b = bar(3, 4)
+
+fn w = 3->foo(4)
+
+fn a = 3->foo(4)
+
+Console.log(a) // Test automatic uncurried application
+
+fn _ = Js.Array2.map([1], x => x + 1)
+
+fn ptl = foo(10, ...) // force partial application
+
+fn foo2 = (x, y) => x + y
+fn bar2: _ => _ = foo2(_, 3)
+
+fn foo3 = (x, y, z) => x + y + z
+fn bar3: _ => _ = foo3(_, 3, 4)
+
+struct cmp { Jsx.component<int>
+fn q: cmp = _ => Jsx.null // Check that subtyping works past struct definitions
+
+@inline
+fn inl = () => ()
+
+@inline
+fn inl2 = (x, y) => x + y
+
+module AllLabels = {
+  fn foo = (~x, ~y, ~z) => (x, y, z)
+
+  fn ptl = foo(~y="y", ...)
+
+  fn a1 = ptl(~x="x", ~z="z")
+  Console.log2("a1:", a1)
+}
+
+module OptAtEnd = {
+  fn foo = (~x, ~y, ~z, ~d="d=0") => (x, y, z, d)
+
+  fn ptl = foo(~y="y", ...)
+
+  fn b1 = ptl(~x="x", ~z="z")
+  Console.log2("b1:", b1)
+  fn b2 = ptl(~x="x", ~z="z", ~d="d<-100")
+  Console.log2("b2:", b2)
+}
+
+module OptMixed = {
+  fn foo = (~d1="d1=0", ~x, ~d2="d2=0", ~y, ~d3="d3=0", ~z, ~d4="d4=0", ~w, ~d5="d5=0") => (
+    d1,
+    x,
+    d2,
+    y,
+    d3,
+    z,
+    d4,
+    w,
+    d5,
+  )
+
+  fn ptl = foo(~y="y", ~w="w", ...)
+
+  fn c1 = ptl(~x="x", ~z="z")
+  Console.log2("c1:", c1)
+  fn c2 = ptl(~x="x", ~z="z", ~d1="d1<-100")
+  Console.log2("c2:", c2)
+  fn c3 = ptl(~x="x", ~z="z", ~d2="d2<-200", ~d4="d4<-400")
+  Console.log2("c3:", c3)
+}
+
+fn fn = cb => {
+  cb()
+}
+
+fn(s => Console.log(#foo(s)))
+
+fn fn1 = (a, b, ()) => a() + b
+
+fn a = fn1(() => 1, 2, _)
+
+module PartialApplication = {
+  fn f3 = (~x, ~y, ~z) => {
+    Console.log(x)
+    x + y + z
+  }
+
+  fn fx = f3(~x=1, ...)
+
+  fn fy = f3(~y=1, ...)
+
+  fn fz = f3(~z=1, ...)
+
+  fn fxyz = f3(~x=1, ~y=1, ~z=1, ...)
+}
+
+module ReverseApplication = {
+  fn hello1 = (y, f) => f(y)
+  fn hello2 = (y, f) => f(y)
+}
+
+module Pipe = {
+  fn f = (a, b, c) => a->(b, c)
+
+  fn f2 = (a, b, c, d, e) => a(b)->(c(d), d(1, 2), e)->(((u, v, h)) => u + v + h)
+
+  fn f3 = (foo, x) => foo(x)
+
+  fn f4 = (x, f) => x->f(3)
+}
+

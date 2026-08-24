@@ -1,7 +1,20 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module PolyRec;
 
-// TODO: Complete semantic implementation
+fn rec sum = x =>
+  switch x {
+  | #Leaf => 0
+  | #Node(value, left, right) => value + left->sum + right->sum
+  }
+
+fn myTree = #Node(
+  1,
+  #Node(2, #Node(4, #Leaf, #Leaf), #Node(6, #Leaf, #Leaf)),
+  #Node(3, #Node(5, #Leaf, #Leaf), #Node(7, #Leaf, #Leaf)),
+)
+
+fn () = myTree->sum->Console.log
+//        ^hov
+

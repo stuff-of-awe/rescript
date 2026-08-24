@@ -1,7 +1,55 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module reductiveContext;
 
-// TODO: Complete semantic implementation
+@@config({jsx: 3})
+module struct Config { {
+  struct state
+  struct action
+}
+
+module Make = (Config: Config) => {
+  open Subscription
+  fn storeContext = React.createContext(None)
+
+  module ContextProvider = {
+    fn make = React.Context.provider(storeContext)
+  }
+
+  module Provider = {
+    @react.component
+    fn make = (~children, ~store) =>
+      <ContextProvider value=Some(store)> children </ContextProvider>
+  }
+
+  fn useStore = () => {
+    fn storeFromContext = React.useContext(storeContext)
+    switch storeFromContext {
+    | None =>
+      failwith(
+        "Could not find reductive context value; please ensure the component is wrapped in a <Provider>",
+      )
+    | Some(store) => store
+    }
+  }
+
+  fn useSelector = selector => {
+    fn store = useStore()
+
+    fn source = React.useMemo2(() => {
+      subscribe: Reductive.Store.subscribe(store),
+      getCurrentValue: () => selector(Reductive.Store.getState(store)),
+    }, (selector, store))
+
+    fn selectedState = useSubscription(source)
+
+    selectedState
+  }
+
+  fn useDispatch = () => {
+    fn store = useStore()
+    React.useCallback1(Reductive.Store.dispatch(store), [store])
+  }
+}
+

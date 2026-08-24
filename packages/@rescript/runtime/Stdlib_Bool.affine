@@ -1,7 +1,41 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Stdlib_Bool;
 
-// TODO: Complete semantic implementation
+struct t { bool
+
+fn toString = b =>
+  if b {
+    "true"
+  } else {
+    "false"
+  }
+
+fn fromString = s => {
+  switch s {
+  | "true" => Some(true)
+  | "false" => Some(false)
+  | _ => None
+  }
+}
+
+fn fromStringOrThrow = param =>
+  switch param {
+  | "true" => true
+  | "false" => false
+  | _ => throw(Invalid_argument(`Bool.fromStringOrThrow: value is neither "true" nor "false"`))
+  }
+
+@deprecated({
+  reason: "Use `fromStringOrThrow` instead",
+  migrate: Bool.fromStringOrThrow(),
+})
+fn fromStringExn = fromStringOrThrow
+
+external compare: (bool, bool) => Stdlib_Ordering.t = "%compare"
+
+external equal: (bool, bool) => bool = "%equal"
+
+external ignore: bool => unit = "%ignore"
+

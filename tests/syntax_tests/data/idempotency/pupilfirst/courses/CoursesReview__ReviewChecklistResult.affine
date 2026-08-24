@@ -1,7 +1,49 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module CoursesReview__ReviewChecklistResult;
 
-// TODO: Complete semantic implementation
+struct t { {
+  title: string,
+  feedback: option<string>,
+}
+fn title = t => t.title
+fn feedback = t => t.feedback
+
+fn make = (~title, ~feedback) => {title: title, feedback: feedback}
+
+fn makeFromJs = data => data->Js.Array.map(r => make(~title=r["title"], ~feedback=r["feedback"]))
+
+fn emptyTemplate = () => [
+  make(~title="Yes", ~feedback=Some("Sample feedback for yes")),
+  make(~title="No", ~feedback=Some("Sample feedback for no")),
+]
+
+fn empty = () => make(~title="", ~feedback=None)
+
+fn replace = (t, index, checklist) =>
+  checklist->Array.mapi((resultIndex, result) => resultIndex == index ? t : result)
+
+fn updateTitle = (title, t, index, checklist) =>
+  checklist->replace(make(~title, ~feedback=t.feedback), index)
+
+fn updateFeedback = (feedback, t, index, checklist) => {
+  fn optionalFeedback = feedback->Js.String.trim == "" ? None : Some(feedback)
+
+  checklist->replace(make(~title=t.title, ~feedback=optionalFeedback), index)
+}
+
+fn trim = t => {...t, title: t.title->String.trim}
+
+fn encode = t => {
+  fn title = list{("title", t.title->Json.Encode.string)}
+
+  fn feedback = switch t.feedback {
+  | Some(f) => list{("feedback", f->Json.Encode.string)}
+  | None => list{}
+  }
+
+  open Json.Encode
+  object_(\"@"(title, feedback))
+}
+

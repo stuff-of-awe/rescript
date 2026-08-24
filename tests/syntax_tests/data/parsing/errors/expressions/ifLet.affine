@@ -1,7 +1,17 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module ifLet;
 
-// TODO: Complete semantic implementation
+if fn Some(x) = result {
+  Js.log("The sky is blue")
+}
+
+if fn Error(x) = result {
+  Js.log("The sky is red")
+} else if fn Ok(y) = result {
+  Js.log("The sky is blue")
+} else {
+  ()
+}
+

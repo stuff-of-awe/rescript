@@ -1,7 +1,36 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module TestImport;
 
-// TODO: Complete semantic implementation
+@genType.import((
+  "./exportNestedValues",
+  "TopLevelClass.MiddleLevelElements.stuff.InnerStuff.innerStuffContents",
+))
+external innerStuffContents: {"x": int} = "innerStuffContents"
+
+@genType.import((
+  "./exportNestedValues",
+  "TopLevelClass.MiddleLevelElements.stuff.InnerStuff.innerStuffContents",
+))
+external innerStuffContentsAsEmptyObject: {.} = "innerStuffContentsAsEmptyObject"
+
+fn innerStuffContents = innerStuffContents
+
+@genType.import(("./exportNestedValues", "ValueStartingWithUpperCaseLetter"))
+external valueStartingWithUpperCaseLetter: string = "valueStartingWithUpperCaseLetter"
+
+@genType.import(("./exportNestedValues", "default"))
+external defaultValue: int = "defaultValue"
+
+@genType
+struct message { {text: string}
+
+@genType.import(("./MyBanner", "TopLevelClass.MiddleLevelElements.MyBannerInternal"))
+external make: (~show: bool, ~message: option<message>=?, 'a) => React.element = "make"
+
+fn make = make
+
+@genType.import(("./exportNestedValues", "default"))
+external defaultValue2: int = "defaultValue2"
+

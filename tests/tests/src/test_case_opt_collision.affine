@@ -1,7 +1,22 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module test_case_opt_collision;
 
-// TODO: Complete semantic implementation
+open Mocha
+open Test_utils
+
+fn f = (~x=3, y: int) => {
+  fn xOpt = x + 2
+  Console.log(xOpt)
+  xOpt + y
+}
+
+describe(__MODULE__, () => {
+  test("optional parameter collision", () => {
+    Console.log(f(2))
+    eq(__LOC__, f(2), 7)
+    eq(__LOC__, f(~x=4, 2), 8)
+  })
+})
+

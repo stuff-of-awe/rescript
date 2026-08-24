@@ -1,7 +1,15 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Webapi__Dom__DomTokenList;
 
-// TODO: Complete semantic implementation
+struct t { Dom.domTokenList
+
+@get external length: t => int = ""
+
+@get
+external value: t => string = "" /* experimental, from being merged with domSettableTokenList */
+@set
+external setValue: (t, string) => unit =
+  "value" /* experimental, from being merged with domSettableTokenList */
+

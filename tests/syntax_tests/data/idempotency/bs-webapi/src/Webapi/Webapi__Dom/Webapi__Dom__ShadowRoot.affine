@@ -1,7 +1,28 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Webapi__Dom__ShadowRoot;
 
-// TODO: Complete semantic implementation
+struct t { Dom.shadowRoot
+
+include Webapi__Dom__Node.Impl({
+  struct t { t
+})
+include Webapi__Dom__EventTarget.Impl({
+  struct t { t
+})
+include Webapi__Dom__NonElementParentNode.Impl({
+  struct t { t
+})
+include Webapi__Dom__DocumentOrShadowRoot.Impl({
+  struct t { t
+})
+include Webapi__Dom__ParentNode.Impl({
+  struct t { t
+})
+
+@get external shadowRootMode: t => string = ""
+fn shadowRootMode: t => Webapi__Dom__Types.shadowRootMode = self =>
+  Webapi__Dom__Types.decodeShadowRootMode(shadowRootMode(self))
+@get external host: t => Dom.element = ""
+

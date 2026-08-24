@@ -1,7 +1,15 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module equal_test;
 
-// TODO: Complete semantic implementation
+fn str_equal = (x: string, y) => x == y
+
+fn str_b = "xx" == "xx"
+
+fn int_equal = (x: int, y) => x == y
+
+fn v = 1 == 2
+
+fn float_equal = (x: float, y) => x == y
+

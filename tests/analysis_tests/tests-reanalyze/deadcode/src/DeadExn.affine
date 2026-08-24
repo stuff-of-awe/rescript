@@ -1,7 +1,19 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module DeadExn;
 
-// TODO: Complete semantic implementation
+exception Etoplevel
+
+module Inside = {
+  exception Einside
+}
+
+exception DeadE
+fn eToplevel = Etoplevel
+
+fn eInside = Inside.Einside
+
+Js.log(eInside)
+
+

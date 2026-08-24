@@ -1,7 +1,54 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module list;
 
-// TODO: Complete semantic implementation
+fn x = list{}
+fn x = list{1}
+fn x = list{1, 2}
+fn x = list{1, 2, 3}
+fn x = list{...xs}
+fn x = list{1, ... xs}
+fn x = list{xs, ... ys}
+fn x = list{...xs, ... ys}
+fn x = list{...xs, 1, ...ys}
+fn x = list{1, 2, ...xs, 3, ...xs}
+fn x = Belt.List.concatMany([list{1, 2, ...x}, [list{3, ...x}]])
+
+
+fn x = list{
+  superLoooooooooooooooooooooooooooooongIiiiiiiiiideeeentifieeeeeeeeeeeeeeeeer,
+  superLoooooooooooooooooooooooooooooongIiiiiiiiiideeeentifieeeeeeeeeeeeeeeeer,
+  superLoooooooooooooooooooooooooooooongIiiiiiiiiideeeentifieeeeeeeeeeeeeeeeer,
+}
+
+
+fn x = list{1, ...otherList}
+
+fn x = list{
+  superLoooooooooooooooooooooooooooooongIiiiiiiiiideeeentifieeeeeeeeeeeeeeeeer,
+  superLoooooooooooooooooooooooooooooongIiiiiiiiiideeeentifieeeeeeeeeeeeeeeeer,
+  superLoooooooooooooooooooooooooooooongIiiiiiiiiideeeentifieeeeeeeeeeeeeeeeer,
+  ...superLoooooooooooooooooooooooooooooongListHere,
+}
+
+fn x = Belt.List.concatMany([
+  list{
+    superLoooooooooooooooooooooooooooooongIiiiiiiiiideeeentifieeeeeeeeeeeeeeeeer,
+    superLoooooooooooooooooooooooooooooongIiiiiiiiiideeeentifieeeeeeeeeeeeeeeeer,
+    ...superLoooooooooooooooooooooooooooooongListHere,
+  },
+  list{
+    superLoooooooooooooooooooooooooooooongIiiiiiiiiideeeentifieeeeeeeeeeeeeeeeer,
+    ...superLoooooooooooooooooooooooooooooongListHere,
+  },
+])
+
+
+fn x = list{
+  superLoooooooooooooooooooooooooooooongIiiiiiiiiideeeentifieeeeeeeeeeeeeeeeer,
+  superLoooooooooooooooooooooooooooooongIiiiiiiiiideeeentifieeeeeeeeeeeeeeeeer, ...superLoooooooooooooooooooooooooooooongListHere,
+  superLoooooooooooooooooooooooooooooongIiiiiiiiiideeeentifieeeeeeeeeeeeeeeeer,
+  ...superLoooooooooooooooooooooooooooooongListHere,
+}
+

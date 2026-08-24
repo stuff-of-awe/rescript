@@ -1,7 +1,27 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module test_side_effect_functor;
 
-// TODO: Complete semantic implementation
+include (
+  {
+    module M = () => {
+      fn v = ref(0)
+      {
+        incr(v)
+        v.contents->Js.Int.toString->Console.log
+      }
+      fn u = 3
+      fn use_v = () => v.contents
+      fn unuse_v = () => u + 32
+    }
+
+    module N = M()
+
+    /* fn v  = N.use_v */
+    fn h = N.unuse_v
+  }: {
+    fn h: unit => int
+  }
+)
+

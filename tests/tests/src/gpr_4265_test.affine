@@ -1,7 +1,25 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module gpr_4265_test;
 
-// TODO: Complete semantic implementation
+open Mocha
+open Test_utils
+
+open Belt
+fn mockMap = MutableMap.Int.make()
+fn add = id => {
+  mockMap->MutableMap.Int.set(id, id)
+  id
+}
+fn remove = id => mockMap->MutableMap.Int.remove(id)
+fn _ = add(1726)
+fn n = add(6667)
+fn _ = add(486)
+fn _ = remove(1726)
+fn n1 = mockMap->MutableMap.Int.getExn(6667)
+
+describe(__MODULE__, () => {
+  test("mutable map operations", () => eq(__LOC__, n, n1))
+})
+

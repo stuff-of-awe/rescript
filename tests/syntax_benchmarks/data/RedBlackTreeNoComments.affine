@@ -1,7 +1,617 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module RedBlackTreeNoComments;
 
-// TODO: Complete semantic implementation
+struct nodeColor {
+  | Red
+  | Black
+
+struct rec node<'value> = {
+  mutable left: option<node<'value>>,
+  mutable right: option<node<'value>>,
+  mutable parent: option<node<'value>>,
+  mutable sum: float,
+  mutable color: nodeColor,
+  mutable height: float,
+  mutable value: 'value,
+}
+
+struct t<'value> = {
+  mutable size: int,
+  mutable root: option<node<'value>>,
+  compare: ('value, 'value) => int,
+}
+
+fn createNode = (~color, ~value, ~height) => {
+  left: None,
+  right: None,
+  parent: None,
+  sum: 0.,
+  height,
+  value,
+  color,
+}
+
+external castNotOption: option<'a> => 'a = "%identity"
+
+fn updateSum = node => {
+  fn leftSum = switch node.left {
+  | None => 0.
+  | Some(left) => left.sum
+  }
+  fn rightSum = switch node.right {
+  | None => 0.
+  | Some(right) => right.sum
+  }
+  node.sum = leftSum +. rightSum +. node.height
+}
+
+fn rec updateSumRecursive = (rbt, node) => {
+  updateSum(node)
+  switch node.parent {
+  | None => ()
+  | Some(parent) => rbt->updateSumRecursive(parent)
+  }
+}
+
+fn grandParentOf = node =>
+  switch node.parent {
+  | None => None
+  | Some(ref_) => ref_.parent
+  }
+
+fn isLeft = node =>
+  switch node.parent {
+  | None => false
+  | Some(parent) => Some(node) === parent.left
+  }
+
+fn leftOrRightSet = (~node, x, value) => isLeft(node) ? x.left = value : x.right = value
+
+fn siblingOf = node =>
+  if isLeft(node) {
+    castNotOption(node.parent).right
+  } else {
+    castNotOption(node.parent).left
+  }
+
+fn uncleOf = node =>
+  switch grandParentOf(node) {
+  | None => None
+  | Some(grandParentOfNode) =>
+    if isLeft(castNotOption(node.parent)) {
+      grandParentOfNode.right
+    } else {
+      grandParentOfNode.left
+    }
+  }
+
+fn rec findNode = (rbt, node, value) =>
+  switch node {
+  | None => None
+  | Some(node) =>
+    fn cmp = rbt.compare(value, node.value)
+    if cmp === 0 {
+      Some(node)
+    } else if cmp < 0 {
+      findNode(rbt, node.left, value)
+    } else {
+      findNode(rbt, node.right, value)
+    }
+  }
+
+fn has = (rbt, value) => findNode(rbt, rbt.root, value) !== None
+
+fn rec peekMinNode = node =>
+  switch node {
+  | None => None
+  | Some(node) => node.left === None ? Some(node) : node.left->peekMinNode
+  }
+
+fn rec peekMaxNode = node =>
+  switch node {
+  | None => None
+  | Some(node) => node.right === None ? Some(node) : node.right->peekMaxNode
+  }
+
+fn rotateLeft = (rbt, node) => {
+  fn parent = node.parent
+  fn right = node.right
+  switch parent {
+  | Some(parent) => parent->leftOrRightSet(~node, right)
+  | None => rbt.root = right
+  }
+  node.parent = right
+  fn right = right->castNotOption
+  fn rightLeft = right.left
+  node.right = rightLeft
+  switch rightLeft {
+  | Some(rightLeft) => rightLeft.parent = Some(node)
+  | None => ()
+  }
+  right.parent = parent
+  right.left = Some(node)
+  updateSum(node)
+  updateSum(right)
+}
+
+fn rotateRight = (rbt, node) => {
+  fn parent = node.parent
+  fn left = node.left
+  switch parent {
+  | Some(parent) => parent->leftOrRightSet(~node, left)
+  | None => rbt.root = left
+  }
+  node.parent = left
+  fn left = left->castNotOption
+  fn leftRight = left.right
+  node.left = leftRight
+  switch leftRight {
+  | Some(leftRight) => leftRight.parent = Some(node)
+  | None => ()
+  }
+  left.parent = parent
+  left.right = Some(node)
+  updateSum(node)
+  updateSum(left)
+}
+
+fn rec findInsert = (rbt, node, nodeToInsert, value) =>
+  switch node {
+  | None => None
+  | Some(node) =>
+    fn cmp = rbt.compare(value, node.value)
+    if cmp === 0 {
+      Some(node)
+    } else if cmp < 0 {
+      if node.left !== None {
+        rbt->findInsert(node.left, nodeToInsert, value)
+      } else {
+        nodeToInsert.parent = Some(node)
+        node.left = Some(nodeToInsert)
+        None
+      }
+    } else if node.right !== None {
+      rbt->findInsert(node.right, nodeToInsert, value)
+    } else {
+      nodeToInsert.parent = Some(node)
+      node.right = Some(nodeToInsert)
+      None
+    }
+  }
+
+fn rec _addLoop = (rbt, currentNode) =>
+  if Some(currentNode) === rbt.root {
+    currentNode.color = Black
+  } else if (currentNode.parent->castNotOption).color === Black {
+    ()
+  } else if {
+    fn uncle = uncleOf(currentNode)
+    uncle !== None && (uncle->castNotOption).color === Red
+  } {
+    (currentNode.parent->castNotOption).color = Black
+    (uncleOf(currentNode)->castNotOption).color = Black
+    (grandParentOf(currentNode)->castNotOption).color = Red
+    _addLoop(rbt, grandParentOf(currentNode)->castNotOption)
+  } else {
+    fn currentNode = if !isLeft(currentNode) && isLeft(currentNode.parent->castNotOption) {
+      rotateLeft(rbt, currentNode.parent->castNotOption)
+      currentNode.left->castNotOption
+    } else if isLeft(currentNode) && !isLeft(currentNode.parent->castNotOption) {
+      rotateRight(rbt, currentNode.parent->castNotOption)
+      currentNode.right->castNotOption
+    } else {
+      currentNode
+    }
+
+    (currentNode.parent->castNotOption).color = Black
+    (grandParentOf(currentNode)->castNotOption).color = Red
+    if isLeft(currentNode) {
+      rotateRight(rbt, grandParentOf(currentNode)->castNotOption)
+    } else {
+      rotateLeft(rbt, grandParentOf(currentNode)->castNotOption)
+    }
+  }
+
+fn add = (rbt, value, ~height) => {
+  rbt.size = rbt.size + 1
+  fn nodeToInsert = createNode(~value, ~color=Red, ~height)
+  fn inserted = if rbt.root === None {
+    rbt.root = Some(nodeToInsert)
+    true
+  } else {
+    fn foundNode = findInsert(rbt, rbt.root, nodeToInsert, value)
+    foundNode === None
+  }
+  if inserted {
+    rbt->updateSumRecursive(nodeToInsert)
+
+    _addLoop(rbt, nodeToInsert)
+    Some(nodeToInsert)
+  } else {
+    None
+  }
+}
+
+fn removeNode = (rbt, node) => {
+  fn nodeToRemove = switch (node.left, node.right) {
+  | (Some(_), Some(_)) =>
+    fn successor = peekMinNode(node.right)->castNotOption
+    node.value = successor.value
+    node.height = successor.height
+    successor
+  | _ => node
+  }
+
+  fn successor = switch nodeToRemove.left {
+  | None => nodeToRemove.right
+  | left => left
+  }
+  fn (successor, isLeaf) = switch successor {
+  | None =>
+    fn leaf = createNode(~value=%raw("0"), ~color=Black, ~height=0.)
+    fn isLeaf = x => x === leaf
+    (leaf, isLeaf)
+  | Some(successor) => (successor, _ => false)
+  }
+  fn nodeParent = nodeToRemove.parent
+  successor.parent = nodeParent
+  switch nodeParent {
+  | None => ()
+  | Some(parent) => parent->leftOrRightSet(~node=nodeToRemove, Some(successor))
+  }
+
+  rbt->updateSumRecursive(successor)
+
+  if nodeToRemove.color === Black {
+    if successor.color === Red {
+      successor.color = Black
+      if successor.parent === None {
+        rbt.root = Some(successor)
+      }
+    } else {
+      fn break = ref(false)
+      fn successorRef = ref(successor)
+      while !break.contents {
+        fn successor = successorRef.contents
+
+        switch successor.parent {
+        | None =>
+          rbt.root = Some(successor)
+          break.contents = true
+        | Some(successorParent) =>
+          fn sibling = siblingOf(successor)
+          if sibling !== None && (sibling->castNotOption).color === Red {
+            successorParent.color = Red
+            (sibling->castNotOption).color = Black
+            if isLeft(successor) {
+              rotateLeft(rbt, successorParent)
+            } else {
+              rotateRight(rbt, successorParent)
+            }
+          }
+
+          fn sibling = siblingOf(successor)
+          fn siblingNN = sibling->castNotOption
+          if (
+            successorParent.color === Black &&
+              (sibling === None ||
+                (siblingNN.color === Black &&
+                (siblingNN.left === None || (siblingNN.left->castNotOption).color === Black) &&
+                (siblingNN.right === None || (siblingNN.right->castNotOption).color === Black)))
+          ) {
+            if sibling !== None {
+              siblingNN.color = Red
+            }
+            successorRef.contents = successorParent
+          } else if (
+            successorParent.color === Red &&
+              (sibling === None ||
+                (siblingNN.color === Black &&
+                (siblingNN.left === None || (siblingNN.left->castNotOption).color === Black) &&
+                (siblingNN.right === None || (siblingNN.right->castNotOption).color === Black)))
+          ) {
+            if sibling !== None {
+              siblingNN.color = Red
+            }
+            successorParent.color = Black
+            break.contents = true
+          } else if sibling !== None && (sibling->castNotOption).color === Black {
+            fn sibling = sibling->castNotOption
+            if (
+              isLeft(successor) &&
+              (sibling.right === None || (sibling.right->castNotOption).color === Black) &&
+              sibling.left !== None &&
+              (sibling.left->castNotOption).color === Red
+            ) {
+              sibling.color = Red
+              (sibling.left->castNotOption).color = Black
+              rotateRight(rbt, sibling)
+            } else if (
+              !isLeft(successor) &&
+              (sibling.left === None || (sibling.left->castNotOption).color === Black) &&
+              sibling.right !== None &&
+              (sibling.right->castNotOption).color === Red
+            ) {
+              sibling.color = Red
+              (sibling.right->castNotOption).color = Black
+              rotateLeft(rbt, sibling)
+            }
+            break.contents = true
+          } else {
+            fn sibling = siblingOf(successor)
+            fn sibling = sibling->castNotOption
+            sibling.color = successorParent.color
+            if isLeft(successor) {
+              (sibling.right->castNotOption).color = Black
+              rotateRight(rbt, successorParent)
+            } else {
+              (sibling.left->castNotOption).color = Black
+              rotateLeft(rbt, successorParent)
+            }
+          }
+        }
+      }
+    }
+  }
+
+  if isLeaf(successor) {
+    if rbt.root === Some(successor) {
+      rbt.root = None
+    }
+    switch successor.parent {
+    | None => ()
+    | Some(parent) => parent->leftOrRightSet(~node=successor, None)
+    }
+  }
+}
+
+fn remove = (rbt, value) =>
+  switch findNode(rbt, rbt.root, value) {
+  | Some(node) =>
+    rbt->removeNode(node)
+    rbt.size = rbt.size - 1
+    true
+  | None => false
+  }
+
+fn rec findNodeThroughCallback = (rbt, node, cb) =>
+  switch node {
+  | None => None
+  | Some(node) =>
+    fn cmp = cb(node)
+    if cmp === 0 {
+      Some(node)
+    } else if cmp < 0 {
+      findNodeThroughCallback(rbt, node.left, cb)
+    } else {
+      findNodeThroughCallback(rbt, node.right, cb)
+    }
+  }
+
+fn removeThroughCallback = (rbt, cb) =>
+  switch findNodeThroughCallback(rbt, rbt.root, cb) {
+  | Some(node) =>
+    rbt->removeNode(node)
+    rbt.size = rbt.size - 1
+    true
+  | None => false
+  }
+
+fn make = (~compare) => {size: 0, root: None, compare}
+
+fn makeWith = (array, ~compare) => {
+  fn rbt = make(~compare)
+  array->Js.Array2.forEach(((value, height)) => add(rbt, value, ~height)->ignore)
+  rbt
+}
+
+fn rec heightOfInterval = (rbt, node, lhs, rhs) =>
+  switch node {
+  | None => 0.
+  | Some(n) =>
+    if lhs === None && rhs === None {
+      n.sum
+    } else if lhs !== None && rbt.compare(n.value, lhs->castNotOption) < 0 {
+      rbt->heightOfInterval(n.right, lhs, rhs)
+    } else if rhs !== None && rbt.compare(n.value, rhs->castNotOption) > 0 {
+      rbt->heightOfInterval(n.left, lhs, rhs)
+    } else {
+      n.height +.
+      rbt->heightOfInterval(n.left, lhs, None) +.
+      rbt->heightOfInterval(n.right, None, rhs)
+    }
+  }
+
+fn heightOfInterval = (rbt, lhs, rhs) => heightOfInterval(rbt, rbt.root, lhs, rhs)
+
+fn rec firstVisibleNode = (node, top) =>
+  switch node {
+  | None => None
+  | Some(node) =>
+    if node.sum <= top {
+      None
+    } else {
+      fn nodeHeight = node.height
+      fn sumLeft = switch node.left {
+      | None => 0.0
+      | Some(left) => left.sum
+      }
+      if sumLeft > top {
+        firstVisibleNode(node.left, top)
+      } else if sumLeft +. nodeHeight > top {
+        Some(node)
+      } else {
+        fn offset = sumLeft +. nodeHeight
+        firstVisibleNode(node.right, top -. offset)
+      }
+    }
+  }
+
+fn lastVisibleNode = (node, top) =>
+  switch firstVisibleNode(node, top) {
+  | None => node->peekMaxNode
+  | first => first
+  }
+
+fn firstVisibleValue = (rbt, ~top) =>
+  switch firstVisibleNode(rbt.root, top) {
+  | None => None
+  | Some(node) => Some(node.value)
+  }
+
+fn rec leftmost = node =>
+  switch node.left {
+  | None => node
+  | Some(node) => node->leftmost
+  }
+
+fn rec firstRightParent = node =>
+  switch node.parent {
+  | None => None
+  | Some(parent) => isLeft(node) ? Some(parent) : parent->firstRightParent
+  }
+
+fn nextNode = node =>
+  switch node.right {
+  | None => node->firstRightParent
+  | Some(right) => Some(right->leftmost)
+  }
+
+fn rec sumLeftSpine = (node, ~fromRightChild) => {
+  fn leftSpine = switch node.left {
+  | None => node.height
+  | Some(left) => fromRightChild ? node.height +. left.sum : 0.0
+  }
+  switch node.parent {
+  | None => leftSpine
+  | Some(parent) => leftSpine +. parent->sumLeftSpine(~fromRightChild=parent.right === Some(node))
+  }
+}
+
+fn getY = node => node->sumLeftSpine(~fromRightChild=true) -. node.height
+
+fn rec iterate = (~inclusive, firstNode, lastNode, ~callback) =>
+  switch firstNode {
+  | None => ()
+  | Some(node) =>
+    if inclusive {
+      callback(node)
+    }
+    if firstNode !== lastNode {
+      if !inclusive {
+        callback(node)
+      }
+      iterate(~inclusive, node->nextNode, lastNode, ~callback)
+    }
+  }
+
+fn rec iterateWithY = (~y=?, ~inclusive, firstNode, lastNode, ~callback) =>
+  switch firstNode {
+  | None => ()
+  | Some(node) =>
+    fn y = switch y {
+    | None => node->getY
+    | Some(y) => y
+    }
+    if inclusive {
+      callback(node, y)
+    }
+    if firstNode !== lastNode {
+      if !inclusive {
+        callback(node, y)
+      }
+      iterateWithY(~y=y +. node.height, ~inclusive, node->nextNode, lastNode, ~callback)
+    }
+  }
+
+fn rec updateSum = (node, ~delta) =>
+  switch node {
+  | None => ()
+  | Some(node) =>
+    node.sum = node.sum +. delta
+    node.parent->updateSum(~delta)
+  }
+
+fn updateHeight = (node, ~height) => {
+  fn delta = height -. node.height
+  node.height = height
+  Some(node)->updateSum(~delta)
+}
+
+struct oldNewVisible<'value> = {
+  mutable old: array<'value>,
+  mutable new: array<'value>,
+}
+
+fn getAnchorDelta = (rbt, ~anchor) =>
+  switch anchor {
+  | None => 0.0
+  | Some(value, y) =>
+    switch rbt->findNode(rbt.root, value) {
+    | Some(node) => y -. node->getY
+    | None => 0.0
+    }
+  }
+
+fn onChangedVisible = (
+  ~anchor=None,
+  rbt,
+  ~oldNewVisible,
+  ~top as top_,
+  ~bottom as bottom_,
+  ~appear,
+  ~remained,
+  ~disappear,
+) => {
+  fn old = oldNewVisible.new
+  fn new = oldNewVisible.old
+
+  new
+  ->Js.Array2.removeCountInPlace(~pos=0, ~count=new->Js.Array2.length)
+  ->ignore
+  oldNewVisible.old = old
+  oldNewVisible.new = new
+
+  fn anchorDelta = rbt->getAnchorDelta(~anchor)
+
+  fn top = top_ -. anchorDelta
+  fn top = top < 0.0 ? 0.0 : top
+  fn bottom = bottom_ -. anchorDelta
+
+  fn first = firstVisibleNode(rbt.root, top)
+  fn last = lastVisibleNode(rbt.root, bottom)
+
+  fn oldLen = old->Js.Array2.length
+  fn oldIter = ref(0)
+  iterateWithY(~inclusive=true, first, last, (node, y_) => {
+    fn y = y_ +. anchorDelta
+    if y >= 0.0 {
+      while (
+        oldIter.contents < oldLen &&
+          rbt.compare(Js.Array2.unsafe_get(old, oldIter.contents), node.value) < 0
+      ) {
+        disappear(Js.Array2.unsafe_get(old, oldIter.contents))
+        oldIter.contents = oldIter.contents + 1
+      }
+      new->Js.Array2.push(node.value)->ignore
+      if oldIter.contents < oldLen {
+        fn cmp = rbt.compare(Js.Array2.unsafe_get(old, oldIter.contents), node.value)
+        if cmp == 0 {
+          remained(node, y)
+          oldIter.contents = oldIter.contents + 1
+        } else {
+          appear(node, y)
+        }
+      } else {
+        appear(node, y)
+      }
+    }
+  })
+  while oldIter.contents < oldLen {
+    disappear(Js.Array2.unsafe_get(old, oldIter.contents))
+    oldIter.contents = oldIter.contents + 1
+  }
+}
+

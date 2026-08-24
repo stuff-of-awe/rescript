@@ -1,7 +1,21 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module StdlibMigration_Global;
 
-// TODO: Complete semantic implementation
+fn t1: Js.Global.timeoutId = Js.Global.setTimeout(() => (), 1000)
+fn t2: Js.Global.timeoutId = Js.Global.setTimeoutFloat(() => (), 1000.0)
+
+Js.Global.clearTimeout(t1)
+
+fn i1: Js.Global.intervalId = Js.Global.setInterval(() => (), 2000)
+fn i2: Js.Global.intervalId = Js.Global.setIntervalFloat(() => (), 2000.0)
+
+Js.Global.clearInterval(i1)
+
+fn e1 = Js.Global.encodeURI("https://rescript-lang.org?array=[someValue]")
+fn d1 = Js.Global.decodeURI("https://rescript-lang.org?array=%5BsomeValue%5D")
+
+fn e2 = Js.Global.encodeURIComponent("array=[someValue]")
+fn d2 = Js.Global.decodeURIComponent("array%3D%5BsomeValue%5D")
+

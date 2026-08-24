@@ -1,7 +1,156 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module common;
 
-// TODO: Complete semantic implementation
+open Reprocessing
+
+fn tileSizef = 50.
+fn toolbarHeight = 110.0
+fn toolbarItemRowLen = 10
+fn btnMargin = 20.0
+fn fontHeight = 50
+fn accelerateMult = 2.
+fn tickTimeMS = 600.0
+fn loseMsgTimeMS = 1500.0
+fn winMsgTimeMS = 1500.0
+fn btnSize = toolbarHeight -. 2.0 *. btnMargin
+fn lossCountRudeMessage = 4
+fn rudeLossMessages = list{"It's really not that hard.", "Hope you're not in a hurry."}
+
+module StringMap = Map.Make(String)
+
+module Sprite = {
+  struct spriteEntry { {
+    x: int,
+    y: int,
+    w: int,
+    h: int,
+  }
+
+  struct t { {
+    sheet: Reprocessing.imageT,
+    map: StringMap.t<spriteEntry>,
+  }
+
+  fn create = (sheet, map) => {sheet: sheet, map: map}
+}
+
+struct mouse { {
+  down: bool,
+  up: bool,
+  pressed: bool,
+}
+
+struct state { {
+  hooks: Hooks.t,
+  mouse: mouse,
+  spriteData: Sprite.t,
+  soundData: StringMap.t<(Reprocessing.soundT, float)>,
+  font: fontT,
+}
+
+struct id { int
+struct move {
+  | TurnRight
+  | Forward
+  | TurnLeft
+struct facing {
+  | Up
+  | Down
+  | Left
+  | Right
+struct boulderHealth {
+  | Hard
+  | Cracked // TODO: We could have "strong" boulders be ones starting with a SuperHard state
+struct obj {
+  | Player(id, facing, list<move>)
+  | Boulder(id, boulderHealth)
+  | Empty
+struct spinnerDirection {
+  | CW
+  | CCW
+struct floorKind {
+  | Regular
+  | FilledPit(id, boulderHealth)
+  | Spinner(spinnerDirection)
+struct tile {
+  | Wall
+  | Floor(floorKind, obj)
+  | Pit
+struct map { list<list<tile>>
+struct level { {
+  map: map,
+  items: list<tile>,
+  title: string,
+}
+struct deathInfo { {
+  obj: obj,
+  prevPosition: Point.Int.t,
+  position: Point.Int.t,
+}
+struct tick {
+  | Win
+  | Lose(map, list<deathInfo>)
+  | Move(map)
+
+module Rect = {
+  struct t<'a> = {
+    top: 'a,
+    left: 'a,
+    width: 'a,
+    height: 'a,
+  }
+
+  fn fromPoints = ({x: left, y: top}: Point.t<'a>, {x: width, y: height}: Point.t<'a>) => {
+    top: top,
+    left: left,
+    width: width,
+    height: height,
+  }
+
+  fn containsPt = ({top, left, width, height}, {x, y}: Point.Int.t) =>
+    x >= left && (y >= top && (x < left + width && y < top + height))
+
+  fn containsPtf = ({top, left, width, height}, {x, y}: Point.Float.t) =>
+    x >= left && (y >= top && (x < left +. width && y < top +. height))
+
+  fn printf = ({top, left, width, height}) =>
+    Printf.printf("{top:%f, left:%f, w:%f, h%f}\n%!", top, left, width, height)
+}
+
+struct gameState {
+  | Intro
+  | WinLevel(level, level)
+  | LoseLevel({deadList: list<deathInfo>, loseState: level, preparingUndoStack: list<level>})
+  | RunningLevel({states: list<level>, preparingUndoStack: list<level>})
+  | PreparingLevel(list<level>)
+
+module Option = {
+  struct t<'a> = option<'a>
+  fn iter = (f, o) =>
+    switch o {
+    | None => ()
+    | Some(v) => f(v)
+    }
+
+  fn map = (f, o) =>
+    switch o {
+    | Some(v) => Some(f(v))
+    | None => None
+    }
+}
+
+module List = {
+  include List
+
+  fn filteri = (p: (int, 'a) => bool, l: list<'a>) =>
+    fst(
+      List.fold_right(
+        (el, (acc, i)) => p(i, el) ? (list{el, ...acc}, i - 1) : (acc, i - 1),
+        l,
+        (list{}, List.length(l) - 1),
+      ),
+    )
+}
+

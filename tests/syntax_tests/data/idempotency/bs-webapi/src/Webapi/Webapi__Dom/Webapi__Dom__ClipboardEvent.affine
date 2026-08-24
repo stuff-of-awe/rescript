@@ -1,7 +1,16 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Webapi__Dom__ClipboardEvent;
 
-// TODO: Complete semantic implementation
+struct t { Dom.clipboardEvent
+
+include Webapi__Dom__Event.Impl({
+  struct t { t
+})
+
+@new external make: string => t = "ClipboardEvent"
+@new external makeWithOptions: (string, {..}) => t = "ClipboardEvent"
+
+@get external clipboardData: t => Dom.dataTransfer = ""
+

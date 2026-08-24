@@ -1,7 +1,21 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Link;
 
-// TODO: Complete semantic implementation
+@react.component
+fn make = (~path, ~children, ~className=?, ~onClick=?, ()) =>
+  <a
+    href=path
+    onClick={e => {
+      switch onClick {
+      | Some(onClick) => onClick()
+      | None => ()
+      }
+      ReasonReactRouter.push(path)
+      ReactEvent.Mouse.preventDefault(e)
+    }}
+    ?className>
+    children
+  </a>
+

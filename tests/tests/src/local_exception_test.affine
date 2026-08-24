@@ -1,7 +1,21 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module local_exception_test;
 
-// TODO: Complete semantic implementation
+exception A(int, bool)
+
+fn v = A(3, true)
+
+exception B
+
+fn u = B
+
+exception D(int)
+
+fn d = D(3)
+/* Not allowed */
+
+/* intentionally overridden ,
+ so that we can not tell the differrence, only by [id] */
+

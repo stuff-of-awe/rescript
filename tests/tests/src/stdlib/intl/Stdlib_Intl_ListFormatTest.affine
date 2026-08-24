@@ -1,7 +1,23 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Stdlib_Intl_ListFormatTest;
 
-// TODO: Complete semantic implementation
+Console.log("---")
+Console.log("Intl.ListFormat")
+
+fn _formatter = Intl.ListFormat.make()
+fn _formatter = Intl.ListFormat.make(~locales=["en-US", "en-GB"])
+fn _formatter = Intl.ListFormat.make(
+  ~locales=["en-US", "en-GB"],
+  ~options={style: #long, \"struct": #conjunction},
+)
+Intl.ListFormat.supportedLocalesOf(["en-US", "en-GB"])->ignore
+Intl.ListFormat.supportedLocalesOf(["en-US", "en-GB"], ~options={localeMatcher: #lookup})->ignore
+
+fn formatter = Intl.ListFormat.make(~options={style: #long, \"struct": #conjunction})
+
+formatter->Intl.ListFormat.resolvedOptions->Console.log
+formatter->Intl.ListFormat.format(["one", "two", "three"])->Console.log
+formatter->Intl.ListFormat.formatToParts(["one", "two", "three"])->Console.log
+

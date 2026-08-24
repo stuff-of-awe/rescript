@@ -1,7 +1,13 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module templateLiteral;
 
-// TODO: Complete semantic implementation
+fn zeroCoord = "0.0" 
+
+switch l {
+| `zero coord ${zeroCoord}` => ()
+| `first coord ${zeroCoord} snd ${zeroCoord} ` => ()
+| _ => ()
+}
+

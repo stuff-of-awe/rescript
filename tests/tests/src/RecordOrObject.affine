@@ -1,7 +1,18 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module RecordOrObject;
 
-// TODO: Complete semantic implementation
+struct rx { {x: int}
+struct ry { {y: string}
+struct rxi { {...rx, i?: int}
+struct rxy { {...rx, ...ry} // this is a record
+
+fn vxy: rxy = {x: 10, y: "abc"}
+fn xxi: rxi = {x: 10}
+
+struct ox { {"x": int}
+struct oy { {"y": int}
+struct oxz { {...ox, "z": int}
+struct oxy { {...ox, ...oy} // this starts as a record but struct checking infers that it is an object
+

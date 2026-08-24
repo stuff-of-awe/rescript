@@ -1,7 +1,16 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module EmptyRecord;
 
-// TODO: Complete semantic implementation
+struct allOptRec { {n?: int, s?: string}
+
+fn construct = b => b ? {n: 0} : {}
+
+// fn z = {}
+// Error: Empty record literal {} should be struct annotated or used in a record context.
+
+struct emptyrec { {}
+
+fn er: emptyrec = {}
+

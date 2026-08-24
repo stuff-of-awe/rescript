@@ -1,7 +1,144 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module if;
 
-// TODO: Complete semantic implementation
+if (foo) {
+  true
+} else {
+  false
+}
+
+if foo == 2 {
+  fn bar = 1
+  fn foo = 2
+  bar + foo
+}
+
+fn ifThenElse = if foo {
+   lala
+} else {
+  doStuff(x, y, z,)
+}
+
+fn ifElseIfThen =
+  if foo == bar {
+    f()
+  } else if foo == bar2 {
+    f1()
+  } else if foo == bar3 {
+    f2()
+  } else {
+    f3()
+  }
+
+fn x = if true { 1 } else { 2 } + if false { 2 } else { 3 }
+
+// Basic
+// if fn Some(x) = foo() {
+  // doSomethingWithX(x)
+// }
+
+// Else branch
+// if fn Some(x) = foo(){
+  // doSomethingWithX(x)
+// } else {
+  // doSomethingElse()
+// }
+
+// Else-if support
+// if fn Some(x) = foo(){
+  // doSomethingWithX(x)
+// } else if fn Some(y) = bar(){
+  // doSomethingWithY(y)
+// } else {
+  // doSomethingElse()
+// }
+
+// Mixed conditions, pattern start
+// if fn Some(x) = foo(){
+  // doSomethingWithX(x)
+// } else if n > 10 {
+  // doSomethingWithForN()
+// } else {
+  // doSomethingElse()
+// }
+
+// Mixed conditions, condition start
+// if n > 10 {
+  // doSomethingWithForN()
+// } else if fn Some(x) = foo() {
+  // doSomethingWithX(x)
+// } else {
+  // doSomethingElse()
+// }
+
+// Maintains attrs correctly
+// if n > 10 {
+  // @aa
+  // doSomethingWithForN()
+// } else if fn @bb Some(@cc x) = @dd foo() {
+  // @ee
+  // doSomethingWithY(x)
+// } else {
+  // @ff
+  // doSomethingElse()
+// }
+
+// if fn Some(x) = foo() {
+  // doSomethingWithX(x)
+// } else if fn Some(y) = bar() {
+  // doSomethingWithY(y)
+// } else if fn Some(z) = baz() {
+  // doSomethingWithZ(z)
+// }
+
+// full destructuring
+// if fn Some(Thing(With({
+  // many: Internal([Components, q]),
+// }))) as p = foo() {
+  // doSomethingWithE(e)
+// }
+
+// Assignment
+// fn a = if fn Some(x) = foo() {
+  // x
+// } else {
+  // 123
+// }
+
+// Nesting
+// fn getZ = nested =>
+  // if fn Some(point) = nested.origin {
+    // if fn Some(z) = point.z {
+      // z
+    // } else {
+      // 0
+    // }
+  // } else {
+    // 0
+  // }
+
+// Complex nesting
+// if fn Some(Thing(With({many: Internal([Components, q])}))) as p = foo() {
+  // if fn Other(Thing(With({many: Internal([Components, q])}))) as p = foo() {
+    // doSomethingElse(e)
+  // }
+  // doSomethingWithE(e)
+// } else if fn Some(Thing(With({
+  // many: Internal([Components, q]),
+// }))) as p = foo() {
+  // doSomethingWithE(e)
+// } else if fn Some(Thing(With({
+  // many: Internal([Components, q]),
+// }))) as p = foo() {
+  // doSomethingWithE(e)
+// }
+
+// Mixed with ternary
+// fn a = b ? if fn Some(x) = foo() {
+  // 1
+// } else {
+  // 2
+// } : 3
+

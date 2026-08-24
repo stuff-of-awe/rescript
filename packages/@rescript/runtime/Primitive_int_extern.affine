@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Primitive_int_extern;
 
-// TODO: Complete semantic implementation
+external div: (int, int) => int = "%divint"
+
+external mod_: (int, int) => int = "%modint"
+

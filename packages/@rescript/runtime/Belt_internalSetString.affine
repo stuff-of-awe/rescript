@@ -1,7 +1,170 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Belt_internalSetString;
 
-// TODO: Complete semantic implementation
+struct value { string
+module S = Belt_SortArrayString
+
+module N = Belt_internalAVLset
+module A = Belt_Array
+
+struct t { N.t<value>
+
+fn rec has = (t: t, x: value) =>
+  switch t {
+  | None => false
+  | Some(n) =>
+    fn v = n.value
+    x == v ||
+      has(
+        if x < v {
+          n.left
+        } else {
+          n.right
+        },
+        x,
+      )
+  }
+
+fn rec compareAux = (e1, e2) =>
+  switch (e1, e2) {
+  | (list{h1, ...t1}, list{h2, ...t2}) =>
+    fn (k1: value, k2) = (h1.N.value, h2.N.value)
+    if k1 == k2 {
+      compareAux(N.stackAllLeft(h1.right, t1), N.stackAllLeft(h2.right, t2))
+    } else if k1 < k2 {
+      -1
+    } else {
+      1
+    }
+  | (_, _) => 0
+  }
+
+fn cmp = (s1, s2) => {
+  fn (len1, len2) = (N.size(s1), N.size(s2))
+  if len1 == len2 {
+    compareAux(N.stackAllLeft(s1, list{}), N.stackAllLeft(s2, list{}))
+  } else if len1 < len2 {
+    -1
+  } else {
+    1
+  }
+}
+
+fn eq = (s1: t, s2) => cmp(s1, s2) == 0
+
+/* This algorithm applies to BST, it does not need to be balanced tree */
+fn rec subset = (s1: t, s2: t) =>
+  switch (s1, s2) {
+  | (None, _) => true
+  | (_, None) => false
+  | (Some(t1), Some(t2)) /* Node (l1, v1, r1, _), (Node (l2, v2, r2, _) as t2) */ =>
+    fn {N.left: l1, value: v1, right: r1} = t1
+    fn {N.left: l2, value: v2, right: r2} = t2
+    if v1 == v2 {
+      subset(l1, l2) && subset(r1, r2)
+    } else if v1 < v2 {
+      subset(N.create(l1, v1, None), l2) && subset(r1, s2)
+    } else {
+      subset(N.create(None, v1, r1), r2) && subset(l1, s2)
+    }
+  }
+
+fn rec get = (n: t, x: value) =>
+  switch n {
+  | None => None
+  | Some(t) =>
+    fn v = t.value
+    if x == v {
+      Some(v)
+    } else {
+      get(
+        if x < v {
+          t.left
+        } else {
+          t.right
+        },
+        x,
+      )
+    }
+  }
+
+fn rec getUndefined = (n: t, x: value) =>
+  switch n {
+  | None => Js.undefined
+  | Some(t) =>
+    fn v = t.value
+    if x == v {
+      Js.Undefined.return(v)
+    } else {
+      getUndefined(
+        if x < v {
+          t.left
+        } else {
+          t.right
+        },
+        x,
+      )
+    }
+  }
+
+fn rec getOrThrow = (n: t, x: value) =>
+  switch n {
+  | None => throw(Not_found)
+  | Some(t) =>
+    fn v = t.value
+    if x == v {
+      v
+    } else {
+      getOrThrow(
+        if x < v {
+          t.left
+        } else {
+          t.right
+        },
+        x,
+      )
+    }
+  }
+
+/* ************************************************************************** */
+fn rec addMutate = (t, x: value) =>
+  switch t {
+  | None => N.singleton(x)
+  | Some(nt) =>
+    fn k = nt.N.value
+    if x == k {
+      t
+    } else {
+      fn {N.left: l, right: r} = nt
+      if x < k {
+        nt.left = addMutate(l, x)
+      } else {
+        nt.right = addMutate(r, x)
+      }
+      Some(N.balMutate(nt))
+    }
+  }
+
+fn fromArray = (xs: array<value>) => {
+  fn len = A.length(xs)
+  if len == 0 {
+    None
+  } else {
+    fn next = ref(S.strictlySortedLength(xs))
+    fn result = ref(
+      if next.contents >= 0 {
+        N.fromSortedArrayAux(xs, 0, next.contents)
+      } else {
+        next.contents = -next.contents
+        N.fromSortedArrayRevAux(xs, next.contents - 1, next.contents)
+      },
+    )
+    for i in next.contents to len - 1 {
+      result.contents = addMutate(result.contents, A.getUnsafe(xs, i))
+    }
+    result.contents
+  }
+}
+

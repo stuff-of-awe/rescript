@@ -1,7 +1,19 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module list;
 
-// TODO: Complete semantic implementation
+fn list = x
+
+fn x = list + list
+
+fn f = Foo.list
+
+fn x = list.list
+
+fn y = Ok.Bar.list
+
+list(a, b)
+
+list.list = list
+

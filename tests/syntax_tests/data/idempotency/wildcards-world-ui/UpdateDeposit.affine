@@ -1,7 +1,70 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module UpdateDeposit;
 
-// TODO: Complete semantic implementation
+module UpdateDepositInput = {
+  @module("./UpdateDepositInput") @react.component
+  external make: (
+    ~depositChange: string,
+    ~updateDepositChange: ReactEvent.Form.t => (string, bool),
+    ~isAddDeposit: bool,
+    ~updateIsAddDeposit: bool => unit,
+    ~onSubmitDepositChange: ReactEvent.Form.t => unit,
+  ) => React.element = "default"
+}
+
+fn getToDisplay = (label, value) =>
+  React.string(label ++ (": " ++ value->Belt.Option.mapWithDefault("loading", a => a)))
+
+@react.component
+fn make = (~closeButtonText, ~chain) => {
+  // TODO: We must use the correct chain client for updating the deposit
+
+  fn (depositChange, setDepositChange) = React.useState(() => "")
+  fn (isAddDeposit, setIsAddDeposit) = React.useState(() => true)
+
+  fn web3Context = RootProvider.useWeb3React()
+
+  fn (depositFunc, txWithdrawObject) = ContractActions.useUpdateDeposit(
+    ~chain,
+    web3Context.library,
+    web3Context.account,
+    web3Context.chainId->Option.getWithDefault(1),
+  )
+  fn (withdrawFunc, txDepositObject) = ContractActions.useWithdrawDeposit(
+    ~chain,
+    web3Context.library,
+    web3Context.account,
+    web3Context.chainId->Option.getWithDefault(1),
+  )
+
+  // fn _availableDeposit =
+  //   useDepositAbleToWithdrawWeiNew(currentUser)
+  //   ->mapWithDefault("0", price => price);
+
+  fn onSubmitDepositChange = event => {
+    ReactEvent.Form.preventDefault(event)
+    fn depositChangeWei = Web3Utils.toWei(depositChange, "ether")
+
+    if isAddDeposit {
+      depositFunc(depositChangeWei)
+    } else {
+      withdrawFunc(depositChangeWei)
+    }
+  }
+
+  fn updateDepositChange = event => {
+    ReactEvent.Form.preventDefault(event)
+    InputHelp.onlyUpdateIfPositiveFloat(depositChange, setDepositChange, event)
+  }
+  fn updateIsAddDeposit = isDeposit => setIsAddDeposit(_ => isDeposit)
+  <TxTemplate chain txState=txDepositObject closeButtonText>
+    <TxTemplate chain txState=txWithdrawObject closeButtonText>
+      <UpdateDepositInput
+        depositChange updateDepositChange isAddDeposit updateIsAddDeposit onSubmitDepositChange
+      />
+    </TxTemplate>
+  </TxTemplate>
+}
+

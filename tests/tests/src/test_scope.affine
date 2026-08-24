@@ -1,7 +1,12 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module test_scope;
 
-// TODO: Complete semantic implementation
+@val("x") external f: int => int = ""
+/* [@@scope "u"] [@@scope "uuu"] */
+@val("x") external ff: int => int = ""
+fn h = f(3)
+fn hh = ff(3)
+fn f = (x, y) => x ++ y
+

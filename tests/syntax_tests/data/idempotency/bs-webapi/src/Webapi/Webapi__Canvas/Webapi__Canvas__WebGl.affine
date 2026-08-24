@@ -1,7 +1,113 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Webapi__Canvas__WebGl;
 
-// TODO: Complete semantic implementation
+struct glT
+struct programT
+struct shaderT
+struct bufferT
+
+/* ClearBufferMask */
+fn _DEPTH_BUFFER_BIT: int = 256
+fn _STENCIL_BUFFER_BIT: int = 1024
+fn _COLOR_BUFFER_BIT: int = 16384
+
+/* BeginMode */
+fn _POINTS: int = 0
+fn _LINES: int = 1
+fn _LINE_LOOP: int = 2
+fn _LINE_STRIP: int = 3
+fn _TRIANGLES: int = 4
+fn _TRIANGLE_STRIP: int = 5
+fn _TRIANGLE_FAN: int = 6
+
+/* TEXTURE_2D */
+fn _CULL_FACE: int = 2884
+fn _BLEND: int = 3042
+fn _DITHER: int = 3024
+fn _STENCIL_TEST: int = 2960
+fn _DEPTH_TEST: int = 2929
+fn _SCISSOR_TEST: int = 3089
+fn _POLYGON_OFFSET_FILL: int = 32823
+fn _SAMPLE_ALPHA_TO_COVERAGE: int = 32926
+fn _SAMPLE_COVERAGE: int = 32928
+
+/* BlendingFactorDest */
+fn _ZERO: int = 0
+fn _ONE: int = 1
+fn _SRC_COLOR: int = 768
+fn _ONE_MINUS_SRC_COLOR: int = 769
+fn _SRC_ALPHA: int = 770
+fn _ONE_MINUS_SRC_ALPHA: int = 771
+fn _DST_ALPHA: int = 772
+fn _ONE_MINUS_DST_ALPHA: int = 773
+
+/* DataType */
+fn _BYTE: int = 5120
+fn _UNSIGNED_BYTE: int = 5121
+fn _SHORT: int = 5122
+fn _UNSIGNED_SHORT: int = 5123
+fn _INT: int = 5124
+fn _UNSIGNED_INT: int = 5125
+fn _FLOAT: int = 5126
+
+/* CullFaceMode */
+fn _FRONT: int = 1028
+fn _BACK: int = 1029
+fn _FRONT_AND_BACK: int = 1032
+
+/* Shaders */
+fn _FRAGMENT_SHADER: int = 35632
+fn _VERTEX_SHADER: int = 35633
+
+/* Buffer Objects */
+fn _ARRAY_BUFFER: int = 34962
+fn _ELEMENT_ARRAY_BUFFER: int = 34963
+fn _ARRAY_BUFFER_BINDING: int = 34964
+fn _ELEMENT_ARRAY_BUFFER_BINDING: int = 34965
+fn _STREAM_DRAW: int = 35040
+fn _STATIC_DRAW: int = 35044
+fn _DYNAMIC_DRAW: int = 35048
+
+/* void clear(GLbitfield mask); */
+@send external clear: (glT, int) => unit = "clear"
+/* void clearColor(GLfloat red, GLfloat green, GLfloat blue, GLfloat alpha); */
+@send external clearColor: (glT, float, float, float, float) => unit = "clearColor"
+/* void enable(GLenum cap); */
+@send external enable: (glT, int) => unit = "enable"
+/* void disable(GLenum cap); */
+@send external disable: (glT, int) => unit = "disable"
+/* void blendFunc(GLenum sfactor, GLenum dfactor); */
+@send external blendFunc: (glT, int, int) => unit = "blendFunc"
+/* void cullFace(GLenum mode); */
+@send external cullFace: (glT, int) => unit = "cullFace"
+@send external createBuffer: glT => bufferT = "createBuffer"
+@send external deleteBuffer: (glT, bufferT) => unit = "deleteBuffer"
+@send external bindBuffer: (glT, int, bufferT) => unit = "bindBuffer"
+@send external bufferData: (glT, int, Js.Typed_array.Uint16Array.t, int) => unit = "bufferData"
+@send
+external bufferFloatData: (glT, int, Js.Typed_array.Float32Array.t, int) => unit = "bufferData"
+@send external createProgram: glT => programT = "createProgram"
+@send external linkProgram: (glT, programT) => unit = "linkProgram"
+@send external useProgram: (glT, programT) => unit = "useProgram"
+@send external getProgramInfoLog: (glT, programT) => string = "getProgramInfoLog"
+@send external bindAttribLocation: (glT, programT, int, string) => unit = "bindAttribLocation"
+@send external createShader: (glT, int) => shaderT = "createShader"
+@send external shaderSource: (glT, shaderT, string) => unit = "shaderSource"
+@send external compileShader: (glT, shaderT) => unit = "compileShader"
+@send external attachShader: (glT, programT, shaderT) => unit = "attachShader"
+@send external getShaderInfoLog: (glT, shaderT) => string = "getShaderInfoLog"
+/* void drawElements(GLenum mode, GLsizei count, GLenum struct, GLintptr offset); */
+@send external drawElements: (glT, int, int, int, int) => unit = "drawElements"
+/* void enableVertexAttribArray(GLuint index); */
+@send external enableVertexAttribArray: (glT, int) => unit = "enableVertexAttribArray"
+/* void vertexAttribPointer(GLuint indx, GLint size, GLenum struct,
+ GLboolean normalized, GLsizei stride, GLintptr offset); */
+@send
+external vertexAttribPointer: (glT, int, int, int, bool, int, int) => unit = "vertexAttribPointer"
+/* GLint gl.getAttribLocation(program, name); */
+@send external getAttribLocation: (glT, programT, string) => int = "getAttribLocation"
+/* void gl.drawArrays(mode, first, count); */
+@send external drawArrays: (glT, int, int, int) => unit = "drawArrays"
+

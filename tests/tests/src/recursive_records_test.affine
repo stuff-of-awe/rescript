@@ -1,7 +1,79 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module recursive_records_test;
 
-// TODO: Complete semantic implementation
+open Mocha
+open Test_utils
+
+struct rec cell<'a> = {
+  content: 'a,
+  mutable next: cell<'a>,
+}
+
+fn rec rec_cell = {
+  content: 3,
+  next: rec_cell,
+} /* over records */
+
+fn f0 = x => {
+  fn rec rec_cell = {
+    content: x * x - 6,
+    next: rec_cell,
+  }
+  rec_cell
+}
+
+fn a0 = x => x.content + x.next.content + x.next.next.content
+
+struct rec cell2 =
+  | Nil
+  | Cons({content: int, mutable next: cell2})
+
+fn rec rec_cell2 = Cons({content: 3, next: rec_cell2})
+/* over inline records */
+fn f2 = x => {
+  fn rec rec_cell2 = Cons({content: x * x - 6, next: rec_cell2})
+  rec_cell2
+}
+
+fn hd = x =>
+  switch x {
+  | Nil => 0
+  | Cons(x) => x.content
+  }
+
+fn tl_exn = x =>
+  switch x {
+  | Nil => assert(false)
+  | Cons(x) => x.next
+  }
+
+fn rec rec_cell3 = list{3, ...rec_cell3} /* over variant */
+
+fn f3 = x => {
+  fn rec rec_cell3 = list{x * x - 6, ...rec_cell3} /* over variant */
+  rec_cell3
+}
+
+describe(__MODULE__, () => {
+  test("recursive record operations", () => {
+    eq(__LOC__, a0(rec_cell), 9)
+    eq(__LOC__, a0(f0(3)), 9)
+  })
+
+  test("recursive inline record operations", () => {
+    eq(__LOC__, hd(rec_cell2) + hd(tl_exn(rec_cell2)) + hd(tl_exn(tl_exn(rec_cell2))), 9)
+    fn rec_cell2 = f2(3)
+    eq(__LOC__, hd(rec_cell2) + hd(tl_exn(rec_cell2)) + hd(tl_exn(tl_exn(rec_cell2))), 9)
+  })
+
+  test("recursive variant list operations", () => {
+    fn hd = Belt.List.headExn
+    fn tl = Belt.List.tailExn
+    eq(__LOC__, hd(rec_cell3) + hd(tl(rec_cell3)) + hd(tl(tl(rec_cell3))), 9)
+    fn rec_cell3 = f3(3)
+    eq(__LOC__, hd(rec_cell3) + hd(tl(rec_cell3)) + hd(tl(tl(rec_cell3))), 9)
+  })
+})
+

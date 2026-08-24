@@ -1,7 +1,21 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module uncurry_glob_test;
 
-// TODO: Complete semantic implementation
+module M = (
+  U: {
+    fn f: (int, string) => string
+  },
+) => {
+  fn v = U.f(100, "x")
+}
+
+fn f = () => 3
+
+fn u = f()
+
+fn \"+>" = (a, h: _ => int) => h(a)
+
+fn u = h => \"+>"(3, h)
+

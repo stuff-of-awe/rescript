@@ -1,7 +1,39 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module try;
 
-// TODO: Complete semantic implementation
+try {
+  fn x = 1
+  fn y = 2
+  dangerousCall()
+} catch {
+| Foo => Js.log()
+| Exit => Js.log()
+}
+
+try myDangerousFn() catch {
+| Foo => Js.log()
+}
+
+fn x = {
+  fn y = 1
+  try {
+    apply()
+  } catch {
+  | _ => 2
+  }
+}
+
+@attr @attr2
+try myDangerousFn() catch {
+| Foo => Js.log()
+}
+
+
+fn () =
+  @attr @attr2
+  try myDangerousFn() catch {
+  | Foo => Js.log()
+  }
+

@@ -1,7 +1,126 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module StudentsEditor__Search;
 
-// TODO: Complete semantic implementation
+open StudentsEditor__Types
+
+fn str = React.string
+
+module Selectable = {
+  struct t {
+    | Level(Level.t)
+    | Tag(string)
+    | NameOrEmail(string)
+
+  fn label = t => {
+    fn labelString = switch t {
+    | Level(level) => "Level " ++ (level->Level.number->string_of_int)
+    | Tag(_) => "Tag"
+    | NameOrEmail(_) => "Name or Email"
+    }
+    Some(labelString)
+  }
+
+  fn value = t =>
+    switch t {
+    | Level(level) => level->Level.name
+    | Tag(tag) => tag
+    | NameOrEmail(input) => input
+    }
+
+  fn searchString = t =>
+    switch t {
+    | Level(level) => level->Level.title
+    | Tag(tag) => "tag " ++ tag
+    | NameOrEmail(input) => input
+    }
+
+  fn color = t =>
+    switch t {
+    | Level(_level) => "orange"
+    | Tag(_tag) => "gray"
+    | NameOrEmail(_input) => "purple"
+    }
+
+  fn makeLevel = level => Level(level)
+  fn makeTag = tag => Tag(tag)
+  fn makeNameOrEmail = input => NameOrEmail(input)
+}
+
+module MultiselectDropdown = MultiselectDropdown.Make(Selectable)
+
+fn updateFilter = (setSearchInput, updateFilterCB, filter) => {
+  updateFilterCB(filter)
+  setSearchInput(_ => "")
+}
+
+fn selected = (filter, levels) => {
+  fn level = switch filter->Filter.levelId {
+  | Some(id) => [Selectable.makeLevel(id->Level.unsafeFind(levels, "Search"))]
+  | None => []
+  }
+  fn searchString = switch filter->Filter.searchString {
+  | Some(s) => s->Js.String.trim == "" ? [] : [Selectable.makeNameOrEmail(s)]
+  | None => []
+  }
+
+  fn tags = filter->Filter.tags->Array.map(t => Selectable.makeTag(t))
+
+  searchString->Array.append(tags)->Array.append(level)
+}
+
+fn unselected = (tags, levels, filter, searchInput) => {
+  fn tagSuggestions =
+    tags
+    ->Js.Array.filter(t => !(filter->Filter.tags->Array.mem(t)))
+    ->Array.map(t => Selectable.makeTag(t))
+  fn levelSuggestions = switch filter->Filter.levelId {
+  | Some(levelId) => levels->Js.Array.filter(l => l->Level.id != levelId)
+  | None => levels
+  }->Array.map(l => Selectable.makeLevel(l))
+  fn searchSuggestion =
+    searchInput->Js.String.trim == "" ? [] : [Selectable.makeNameOrEmail(searchInput)]
+
+  searchSuggestion->Array.append(tagSuggestions)->Array.append(levelSuggestions)
+}
+
+fn select = (filter, updateFilterCB, setSearchInput, selectable) =>
+  switch (selectable: Selectable.t) {
+  | Level(level) => filter->Filter.changeLevelId(Some(level->Level.id))
+  | Tag(tag) => filter->Filter.addTag(tag)
+  | NameOrEmail(input) => filter->Filter.changeSearchString(Some(input))
+  }->updateFilter(setSearchInput, updateFilterCB)
+
+fn deselect = (filter, updateFilterCB, selectable) => {
+  fn newFilter = switch (selectable: Selectable.t) {
+  | Level(_level) => filter->Filter.removeLevelId
+  | Tag(tag) => filter->Filter.removeTag(tag)
+  | NameOrEmail(_) => filter->Filter.removeSearchString
+  }
+
+  updateFilterCB(newFilter)
+}
+fn updateSearchInput = (setSearchInput, searchInput) => setSearchInput(_ => searchInput)
+
+@react.component
+fn make = (~filter, ~updateFilterCB, ~tags, ~levels) => {
+  fn (searchInput, setSearchInput) = React.useState(() => "")
+  fn id = "search"
+  <div className="inline-block w-full">
+    <label className="block text-tiny font-semibold uppercase" htmlFor=id>
+      {"Filter by:"->str}
+    </label>
+    <MultiselectDropdown
+      unselected={unselected(tags, levels, filter, searchInput)}
+      selected={selected(filter, levels)}
+      onSelect={select(filter, updateFilterCB, setSearchInput)}
+      onDeselect={deselect(filter, updateFilterCB)}
+      value=searchInput
+      onChange={updateSearchInput(setSearchInput)}
+      id
+      placeholder="Type name, tag or level"
+    />
+  </div>
+}
+

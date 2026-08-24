@@ -1,7 +1,83 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module alias_default_value_test;
 
-// TODO: Complete semantic implementation
+@@config({
+  flags: ["-bs-jsx", "4"],
+})
+
+module C0 = {
+  @react.component
+  fn make = (~a=2, ~b=a * 2) => {
+    React.int(a + b)
+  }
+}
+
+module C1 = {
+  @react.component
+  fn make = (~foo as bar="") => {
+    React.string(bar)
+  }
+}
+
+module C2 = {
+  @react.component
+  fn make = (~foo as bar="", ~a=bar, ~b) => {
+    React.string(bar ++ a ++ b)
+  }
+}
+
+module C3 = {
+  @react.component
+  fn make = (~priority as _, ~text="Test") => React.string(text)
+}
+
+module C4 = {
+  @react.component
+  fn make = (~a as b, ~x=true) => React.int(b)
+}
+
+module C6 = {
+  module struct Comp { {
+    fn xx: int
+    @react.component
+    fn make: unit => React.element
+  }
+
+  @react.component
+  fn make = (~comp as module(Comp: Comp), ~x as (a, b)) => React.int(Comp.xx)
+}
+
+module C7 = {
+  @react.component
+  fn make =
+    @directive("'use memo'")
+    (~count, ~username=?) => {
+      fn times = switch count {
+      | 1 => "once"
+      | 2 => "twice"
+      | n => Belt.Int.toString(n) ++ " times"
+      }
+
+      fn name = switch username {
+      | Some("") => "Anonymous"
+      | Some(name) => name
+      | None => "Anonymous"
+      }
+
+      React.string(`Hello ${name}, you clicked me ` ++ times)
+    }
+}
+
+module C8 = {
+  struct props { {count: int}
+
+  @react.componentWithProps
+  fn make =
+    @directive("'use memo'")
+    props => {
+      React.int(props.count)
+    }
+}
+

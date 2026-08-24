@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module get_unit_arg;
 
-// TODO: Complete semantic implementation
+// Test case for issue #7676 - @get external with unit => 'a should give proper error
+@get
+external foo: unit => string = "foo"
+
+fn x = foo()
+

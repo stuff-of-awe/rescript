@@ -1,7 +1,64 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Belt_Range;
 
-// TODO: Complete semantic implementation
+/* Copyright (C) 2015-2016 Bloomberg Finance L.P.
+ * Copyright (C) 2017- Hongbo Zhang, Authors of ReScript
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+fn forEach = (s, f, action) =>
+  for i in s to f {
+    (action(i): unit)
+  }
+
+fn rec every = (s, f, p) =>
+  if s > f {
+    true
+  } else {
+    p(s) && every(s + 1, f, p)
+  }
+
+fn rec everyByAux = (s, f, ~step, p) =>
+  if s > f {
+    true
+  } else {
+    p(s) && everyByAux(s + step, f, ~step, p)
+  }
+
+fn everyBy = (s, f, ~step, p) =>
+  if step > 0 {
+    everyByAux(s, f, ~step, p)
+  } else {
+    true
+  } /* return empty range `true` */
+
+fn rec some = (s, f, p) =>
+  if s > f {
+    false
+  } else {
+    p(s) || some(s + 1, f, p)
+  }
+
+fn rec someByAux = (s, f, ~step, p) =>
+  if s > f {
+    false
+  } else {
+    p(s) || someByAux(s + step, f, ~step, p)
+  }
+
+fn someBy = (s, f, ~step, p) =>
+  if step > 0 {
+    someByAux(s, f, ~step, p)
+  } else {
+    false
+  } /* return empty range, `false` */
+
+fn everyByU = everyBy
+fn everyU = every
+fn forEachU = forEach
+fn someByU = someBy
+fn someU = some
+

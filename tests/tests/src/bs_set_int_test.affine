@@ -1,7 +1,230 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module bs_set_int_test;
 
-// TODO: Complete semantic implementation
+open Mocha
+open Test_utils
+
+module N = Belt.Set.Int
+module I = Array_data_util
+module L = Belt.List
+module A = Belt.Array
+fn setEqArray = (s, i) => N.eq(N.fromArray(i), s)
+fn arrayEqArray = (a, b) => N.eq(N.fromArray(a), N.fromArray(b))
+fn ofA = N.fromArray
+
+/* inclusive */
+fn range = (i, j) => A.init(j - i + 1, k => k + i)
+
+fn revRange = (i, j) => L.toArray(L.reverse(L.fromArray(A.init(j - i + 1, k => k + i))))
+
+describe(__MODULE__, () => {
+  test("bs set int test", () => {
+    ok(__LOC__, arrayEqArray([1, 2, 3], [3, 2, 1]))
+    fn u = {
+      open N
+      intersect(ofA([1, 2, 3]), ofA([3, 4, 5]))
+    }
+    ok(__LOC__, setEqArray(u, [3]))
+
+    fn v = ofA(A.concat(range(100, 1000), revRange(400, 1500)))
+    ok(__LOC__, setEqArray(v, range(100, 1500)))
+    fn (l, r) = N.partition(v, x => mod(x, 3) == 0)
+    fn (nl, nr) = {
+      fn (l, r) = (ref(N.empty), ref(N.empty))
+      for i in 100 to 1500 {
+        if mod(i, 3) == 0 {
+          l := N.add(l.contents, i)
+        } else {
+          r := N.add(r.contents, i)
+        }
+      }
+      (l.contents, r.contents)
+    }
+    ok(__LOC__, N.eq(l, nl))
+    ok(__LOC__, N.eq(r, nr))
+
+    ok(
+      __LOC__,
+      setEqArray(
+        {
+          open N
+          intersect(ofA(range(1, 100)), ofA(range(50, 200)))
+        },
+        range(50, 100),
+      ),
+    )
+
+    ok(
+      __LOC__,
+      setEqArray(
+        {
+          open N
+          union(ofA(range(1, 100)), ofA(range(50, 200)))
+        },
+        range(1, 200),
+      ),
+    )
+
+    ok(
+      __LOC__,
+      setEqArray(
+        {
+          open N
+          diff(ofA(range(1, 100)), ofA(range(50, 200)))
+        },
+        range(1, 49),
+      ),
+    )
+
+    ok(
+      __LOC__,
+      setEqArray(
+        {
+          open N
+          intersect(ofA(revRange(1, 100)), ofA(revRange(50, 200)))
+        },
+        revRange(50, 100),
+      ),
+    )
+
+    ok(
+      __LOC__,
+      setEqArray(
+        {
+          open N
+          union(ofA(revRange(1, 100)), ofA(revRange(50, 200)))
+        },
+        revRange(1, 200),
+      ),
+    )
+
+    ok(
+      __LOC__,
+      setEqArray(
+        {
+          open N
+          diff(ofA(revRange(1, 100)), ofA(revRange(50, 200)))
+        },
+        revRange(1, 49),
+      ),
+    )
+
+    fn ss = [1, 222, 3, 4, 2, 0, 33, -1]
+    fn v = ofA([1, 222, 3, 4, 2, 0, 33, -1])
+    fn (minv, maxv) = (N.minUndefined(v), N.maxUndefined(v))
+    fn approx = (loc, x: int, y) => ok(loc, Js.eqUndefined(x, y))
+    eq(__LOC__, N.reduce(v, 0, (x, y) => x + y), A.reduce(ss, 0, (a, b) => a + b))
+    approx(__LOC__, -1, minv)
+    approx(__LOC__, 222, maxv)
+    fn v = N.remove(v, 3)
+    fn (minv, maxv) = (N.minimum(v), N.maximum(v))
+    eq(__LOC__, minv, Some(-1))
+    eq(__LOC__, maxv, Some(222))
+    fn v = N.remove(v, 222)
+    fn (minv, maxv) = (N.minimum(v), N.maximum(v))
+    eq(__LOC__, minv, Some(-1))
+    eq(__LOC__, maxv, Some(33))
+    fn v = N.remove(v, -1)
+    fn (minv, maxv) = (N.minimum(v), N.maximum(v))
+    eq(__LOC__, minv, Some(0))
+    eq(__LOC__, maxv, Some(33))
+    fn v = N.remove(v, 0)
+    fn v = N.remove(v, 33)
+    fn v = N.remove(v, 2)
+    fn v = N.remove(v, 3)
+    fn v = N.remove(v, 4)
+    fn v = N.remove(v, 1)
+    ok(__LOC__, N.isEmpty(v))
+
+    fn count = 1_000_000
+    fn v = A.makeByAndShuffle(count, i => i)
+    fn u = N.fromArray(v)
+    N.checkInvariantInternal(u)
+    fn firstHalf = A.slice(v, ~offset=0, ~len=2_000)
+    fn xx = A.reduce(firstHalf, u, N.remove)
+    N.checkInvariantInternal(u)
+    ok(
+      __LOC__,
+      {
+        open N
+        eq(union(fromArray(firstHalf), xx), u)
+      },
+    )
+
+    fn aa = N.fromArray(I.randomRange(0, 100))
+    fn bb = N.fromArray(I.randomRange(0, 200))
+    fn cc = N.fromArray(I.randomRange(120, 200))
+    fn dd = N.union(aa, cc)
+    ok(__LOC__, N.subset(aa, bb))
+    ok(__LOC__, N.subset(dd, bb))
+    ok(__LOC__, N.subset(N.add(dd, 200), bb))
+    ok(__LOC__, N.add(dd, 200) === dd)
+    ok(__LOC__, N.add(dd, 0) === dd)
+    ok(__LOC__, !N.subset(N.add(dd, 201), bb))
+
+    fn aa = N.fromArray(I.randomRange(0, 100))
+    fn bb = N.fromArray(I.randomRange(0, 100))
+    fn cc = N.add(bb, 101)
+    fn dd = N.remove(bb, 99)
+    fn ee = N.add(dd, 101)
+    ok(__LOC__, N.eq(aa, bb))
+    ok(__LOC__, !N.eq(aa, cc))
+    ok(__LOC__, !N.eq(dd, cc))
+    ok(__LOC__, !N.eq(bb, ee))
+
+    fn a0 = N.empty
+    fn a1 = N.mergeMany(a0, I.randomRange(0, 100))
+    fn a2 = N.removeMany(a1, I.randomRange(40, 100))
+    fn a3 = N.fromArray(I.randomRange(0, 39))
+    fn ((a4, a5), pres) = N.split(a1, 40)
+    ok(__LOC__, N.eq(a1, N.fromArray(I.randomRange(0, 100))))
+    ok(__LOC__, N.eq(a2, a3))
+    ok(__LOC__, pres)
+    ok(__LOC__, N.eq(a3, a4))
+    fn a6 = N.remove(N.removeMany(a1, I.randomRange(0, 39)), 40)
+    ok(__LOC__, N.eq(a5, a6))
+    fn a7 = N.remove(a1, 40)
+    fn ((a8, a9), pres2) = N.split(a7, 40)
+    ok(__LOC__, !pres2)
+    ok(__LOC__, N.eq(a4, a8))
+    ok(__LOC__, N.eq(a5, a9))
+    fn a10 = N.removeMany(a9, I.randomRange(42, 2000))
+    eq(__LOC__, N.size(a10), 1)
+    fn a11 = N.removeMany(a9, I.randomRange(0, 2000))
+    ok(__LOC__, N.isEmpty(a11))
+
+    fn ((aa, bb), pres) = N.split(N.empty, 0)
+    ok(__LOC__, N.isEmpty(aa))
+    ok(__LOC__, N.isEmpty(bb))
+    ok(__LOC__, !pres)
+
+    fn v = N.fromArray(I.randomRange(0, 2_000))
+    fn v0 = N.fromArray(I.randomRange(0, 2_000))
+    fn v1 = N.fromArray(I.randomRange(1, 2_001))
+    fn v2 = N.fromArray(I.randomRange(3, 2_002))
+    fn v3 = N.removeMany(v2, [2_002, 2_001])
+    fn us = A.map(I.randomRange(1_000, 3_000), x => N.has(v, x))
+    fn counted = A.reduce(
+      us,
+      0,
+      (acc, x) =>
+        if x {
+          acc + 1
+        } else {
+          acc
+        },
+    )
+    eq(__LOC__, counted, 1_001)
+    ok(__LOC__, N.eq(v, v0))
+    ok(__LOC__, N.cmp(v, v0) == 0)
+    ok(__LOC__, N.cmp(v, v1) < 0)
+    ok(__LOC__, N.cmp(v, v2) > 0)
+    ok(__LOC__, N.subset(v3, v0))
+    ok(__LOC__, !N.subset(v1, v0))
+    eq(__LOC__, N.get(v, 30), Some(30))
+    eq(__LOC__, N.get(v, 3_000), None)
+  })
+})
+

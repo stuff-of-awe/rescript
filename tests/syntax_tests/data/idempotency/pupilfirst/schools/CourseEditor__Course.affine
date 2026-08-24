@@ -1,7 +1,119 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module CourseEditor__Course;
 
-// TODO: Complete semantic implementation
+module Image = {
+  struct t { {
+    url: string,
+    filename: string,
+  }
+
+  fn url = t => t.url
+  fn filename = t => t.filename
+
+  fn make = (url, filename) => {url: url, filename: filename}
+}
+
+struct t { {
+  id: string,
+  name: string,
+  description: string,
+  endsAt: option<Js.Date.t>,
+  about: option<string>,
+  publicSignup: bool,
+  thumbnail: option<Image.t>,
+  cover: option<Image.t>,
+  featured: bool,
+}
+
+fn name = t => t.name
+
+fn id = t => t.id
+
+fn endsAt = t => t.endsAt
+
+fn about = t => t.about
+
+fn publicSignup = t => t.publicSignup
+
+fn description = t => t.description
+
+fn featured = t => t.featured
+
+fn cover = t => t.cover
+
+fn thumbnail = t => t.thumbnail
+
+fn imageUrl = image => image->Image.url
+
+fn filename = image => image->Image.filename
+
+fn sort = courses =>
+  courses->List.sort((x, y) => (x.id->int_of_string) - (y.id->int_of_string))
+
+fn updateList = (courses, course) => {
+  fn oldCourses = courses->List.filter(c => c.id !== course.id)
+  oldCourses->List.rev->List.append(list{course})->List.rev
+}
+
+fn makeImageFromJs = data =>
+  switch data {
+  | Some(image) => Some(Image.make(image["url"], image["filename"]))
+  | None => None
+  }
+
+fn addImages = (~coverUrl, ~thumbnailUrl, ~coverFilename, ~thumbnailFilename, t) => {
+  ...t,
+  cover: switch coverUrl {
+  | Some(coverUrl) => Some(Image.make(coverUrl, coverFilename))
+  | None => None
+  },
+  thumbnail: switch thumbnailUrl {
+  | Some(thumbnailUrl) => Some(Image.make(thumbnailUrl, thumbnailFilename))
+  | None => None
+  },
+}
+
+fn create = (
+  ~id,
+  ~name,
+  ~description,
+  ~endsAt,
+  ~about,
+  ~publicSignup,
+  ~cover,
+  ~thumbnail,
+  ~featured,
+) => {
+  id: id,
+  name: name,
+  description: description,
+  endsAt: endsAt,
+  about: about,
+  publicSignup: publicSignup,
+  cover: cover,
+  thumbnail: thumbnail,
+  featured: featured,
+}
+
+fn replaceImages = (cover, thumbnail, t) => {...t, cover: cover, thumbnail: thumbnail}
+
+fn makeFromJs = rawCourse => {
+  fn endsAt = switch rawCourse["endsAt"] {
+  | Some(endsAt) => Some(endsAt->Json.Decode.string)->OptionUtils.map(DateFns.parseString)
+  | None => None
+  }
+  create(
+    ~id=rawCourse["id"],
+    ~name=rawCourse["name"],
+    ~description=rawCourse["description"],
+    ~endsAt,
+    ~about=rawCourse["about"],
+    ~publicSignup=rawCourse["publicSignup"],
+    ~thumbnail=makeImageFromJs(rawCourse["thumbnail"]),
+    ~cover=makeImageFromJs(rawCourse["cover"]),
+    ~featured=rawCourse["featured"],
+  )
+}
+

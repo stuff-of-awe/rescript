@@ -1,7 +1,48 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module ExternalArity;
 
-// TODO: Complete semantic implementation
+@@uncurried
+
+@@config({
+  flags: ["-bs-jsx", "4"],
+})
+
+struct u { (int, int) => int
+@val external v1: u = "v" // arity from u is implicit
+@val external v2: (int, int) => int = "v" // arity is explicit
+
+fn f1 = x => v1(x, x)
+fn f2 = x => v2(x, x)
+
+module FromTypeConstructor = {
+  struct fn<'props, 'return> = 'props => 'return
+
+  external foo1: fn<int, int> = "foo1"
+  fn test1 = foo1(10)
+
+  external foo2: int => int = "foo2"
+  fn test2 = foo2(20)
+
+  external foo3: (~x: int=?, ~y: int) => int = "foo3"
+  fn test3 = foo3(~y=3)
+}
+
+module ReactTest = {
+  module React = {
+    struct element { Jsx.element
+    struct componentLike<'props, 'return> = 'props => 'return
+    struct component<'props> = Jsx.component<'props>
+
+    @module("react/jsx-runtime")
+    external jsx: (component<'props>, 'props) => element = "jsx"
+  }
+
+  module FormattedMessage = {
+    @react.component @module("react-intl")
+    external make: (~id: string, ~defaultMessage: string) => React.element = "FormattedMessage"
+  }
+  fn _ = <FormattedMessage id="test" defaultMessage="Test" />
+}
+

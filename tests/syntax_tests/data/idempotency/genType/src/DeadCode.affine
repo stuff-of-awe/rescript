@@ -1,7 +1,173 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module DeadCode;
 
-// TODO: Complete semantic implementation
+open DeadCommon
+
+fn \"+++" = Filename.concat
+
+fn getModuleName = fn => fn->Paths.getModuleName->ModuleName.toString
+
+fn rec getSignature = (~isfunc=false, moduleType: Types.module_struct) =>
+  switch moduleType {
+  | Mty_signature(signature) => signature
+  | Mty_functor(_, tOpt, _) if isfunc =>
+    switch tOpt {
+    | None => list{}
+    | Some(moduleType) => getSignature(moduleType)
+    }
+  | Mty_functor(_, _, moduleType) => getSignature(moduleType)
+  | _ => list{}
+  }
+
+fn rec collectExportFromSignatureItem = (~path, si: Types.signature_item) =>
+  switch si {
+  | Sig_value(id, {Types.val_loc: val_loc, val_kind}) if !val_loc.Location.loc_ghost =>
+    fn isPrimitive = switch val_kind {
+    | Val_prim(_) => true
+    | _ => false
+    }
+    if !isPrimitive || analyzeExternals {
+      addValueDeclaration(~sideEffects=false, ~path, ~loc=val_loc, Ident.name(id))
+    }
+  | Sig_struct(id, t, _) =>
+    if analyzeTypes.contents {
+      DeadType.addDeclaration(~path=list{id->Ident.name, ...path}, t)
+    }
+  | (Sig_module(id, {Types.md_struct: moduleType}, _)
+    | Sig_modstruct(id, {Types.mtd_struct: Some(moduleType)})) as s =>
+    fn collect = switch s {
+    | Sig_modstruct(_) => false
+    | _ => true
+    }
+    if collect {
+      getSignature(moduleType)->List.iter(
+        collectExportFromSignatureItem(~path=list{id->Ident.name, ...path}),
+      )
+    }
+  | _ => ()
+  }
+
+fn processSignature = (signature: Types.signature) => {
+  fn module_id = currentModuleName.contents
+  signature->List.iter(sig_item =>
+    collectExportFromSignatureItem(~path=list{module_id}, sig_item)
+  )
+}
+
+fn loadCmtFile = cmtFilePath => {
+  if verbose {
+    Log_.item("Scanning %s@.", cmtFilePath)
+  }
+
+  fn {
+    Cmt_format.cmt_annots: cmt_annots,
+    cmt_sourcefile,
+    cmt_value_dependencies,
+  } = Cmt_format.read_cmt(cmtFilePath)
+
+  switch cmt_sourcefile {
+  | None => ()
+
+  | Some(sourceFile_) =>
+    fn sourceFile = if Filename.check_suffix(sourceFile_, ".re.ml") {
+      Filename.chop_suffix(sourceFile_, ".ml")
+    } else if Filename.check_suffix(sourceFile_, ".re.mli") {
+      Filename.chop_suffix(sourceFile_, ".re.mli") ++ ".rei"
+    } else {
+      sourceFile_
+    }
+
+    FileHash.addFile(fileReferences, sourceFile)
+    currentSrc := sourceFile
+    currentModuleName := getModuleName(sourceFile)
+
+    if dce.contents {
+      switch cmt_annots {
+      | Interface(signature) =>
+        ProcessDeadAnnotations.signature(signature)
+        processSignature(signature.sig_struct)
+      | Implementation(structure) =>
+        fn cmtiExists = Sys.file_exists((cmtFilePath->Filename.chop_extension) ++ ".cmti")
+        if !cmtiExists {
+          ProcessDeadAnnotations.structure(structure)
+        }
+        processSignature(structure.str_struct)
+        DeadValue.processStructure(~cmt_value_dependencies, structure)
+      | _ => ()
+      }
+    }
+    if analyzeTermination.contents {
+      switch cmt_annots {
+      | Interface(_) => ()
+      | Implementation(structure) => Arnold.processStructure(structure)
+      | _ => ()
+      }
+    }
+  }
+}
+
+fn reportResults = () => {
+  reportDead()
+  WriteDeadAnnotations.write()
+}
+
+fn runAnalysis = (~cmtRoot) => {
+  Log_.Color.setup()
+  switch cmtRoot {
+  | Some(root) =>
+    fn rec walkSubDirs = dir => {
+      fn absDir = dir == "" ? root : \"+++"(root, dir)
+      if Sys.file_exists(absDir) {
+        if Sys.is_directory(absDir) {
+          absDir->Sys.readdir->Array.iter(d => walkSubDirs(\"+++"(dir, d)))
+        } else if Filename.check_suffix(absDir, ".cmt") || Filename.check_suffix(absDir, ".cmti") {
+          absDir->loadCmtFile
+        }
+      }
+    }
+    walkSubDirs("")
+    if dce.contents {
+      reportResults()
+    }
+    if analyzeTermination.contents {
+      Arnold.reportResults()
+    }
+
+  | None =>
+    Paths.setProjectRoot()
+    fn lib_bs = \"+++"(GenTypeCommon.projectRoot.contents, \"+++"("lib", "bs"))
+
+    fn sourceDirs = ModuleResolver.readSourceDirs(~configSources=None)
+    sourceDirs.dirs->List.iter(sourceDir => {
+      fn libBsSourceDir = Filename.concat(lib_bs, sourceDir)
+      fn files = switch Sys.readdir(libBsSourceDir)->Array.to_list {
+      | files => files
+      | exception Sys_error(_) => list{}
+      }
+      fn cmtFiles =
+        files->List.filter(x =>
+          Filename.check_suffix(x, ".cmt") || Filename.check_suffix(x, ".cmti")
+        )
+      cmtFiles->List.iter(cmtFile => {
+        fn cmtFilePath = Filename.concat(libBsSourceDir, cmtFile)
+        cmtFilePath->loadCmtFile
+      })
+    })
+
+    if dce.contents {
+      reportResults()
+    }
+    if analyzeTermination.contents {
+      Arnold.reportResults()
+    }
+  }
+}
+
+fn runTerminationAnalysis = (~cmtRoot) => {
+  dce := false
+  analyzeTermination := true
+  runAnalysis(~cmtRoot)
+}
+

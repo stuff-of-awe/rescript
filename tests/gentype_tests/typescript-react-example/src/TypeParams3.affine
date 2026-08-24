@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module TypeParams3;
 
-// TODO: Complete semantic implementation
+@genType fn test = (x: TypeParams2.items) => x
+
+@genType fn test2 = (x: TypeParams2.items2) => x
+

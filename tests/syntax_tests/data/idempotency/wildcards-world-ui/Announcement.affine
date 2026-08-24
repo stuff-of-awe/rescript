@@ -1,7 +1,36 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Announcement;
 
-// TODO: Complete semantic implementation
+open Globals
+open Css
+
+fn announcementStyle = (displayVal, announcementBannerColor) =>
+  style(list{
+    display(displayVal),
+    position(relative),
+    padding2(~v=rem(0.4), ~h=rem(1.)),
+    color(white),
+    backgroundColor(hex(announcementBannerColor)),
+    textAlign(#center),
+    zIndex(2),
+    fontSize(px(14)),
+    // textTransform(uppercase),
+    letterSpacing(px(2)),
+  })
+
+@react.component
+fn make = (~announcementBannerColor: string, ~children) => {
+  fn closeButton = style(list{position(absolute), right(px(10))})
+
+  fn (showAnnouncement, setShowAnnouncement) = React.useState(() => #block)
+
+  <div className={announcementStyle(showAnnouncement, announcementBannerColor)}>
+    children
+    <span className=closeButton onClick={_ => setShowAnnouncement(_ => #none)}>
+      {`×`->restr}
+    </span>
+  </div>
+}
+

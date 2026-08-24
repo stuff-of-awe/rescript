@@ -1,7 +1,165 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module SignatureHelp;
 
-// TODO: Complete semantic implementation
+struct someVariant { One | Two | Three
+
+/** Does stuff. */
+fn someFunc = (one: int, ~two: option<string>=?, ~three: unit => unit, ~four: someVariant, ()) => {
+  ignore(one)
+  ignore(two)
+  ignore(three())
+  ignore(four)
+}
+
+fn otherFunc = (first: string, second: int, third: float) => {
+  ignore(first)
+  ignore(second)
+  ignore(third)
+}
+
+// fn _ = someFunc(
+//                  ^she
+
+// fn _ = someFunc(1
+//                   ^she
+
+// fn _ = someFunc(123, ~two
+//                           ^she
+
+// fn _ = someFunc(123, ~two="123"
+//                               ^she
+
+// fn _ = someFunc(123, ~two="123", ~four
+//                                    ^she
+
+// fn _ = someFunc(123, ~two="123", ~four=O
+//                                        ^she
+
+// fn _ = otherFunc(
+//                   ^she
+
+// fn _ = otherFunc("123"
+//                      ^she
+
+// fn _ = otherFunc("123", 123, 123.0)
+//                                 ^she
+
+// fn _ = Completion.Lib.foo(~age
+//                               ^she
+
+fn iAmSoSpecial = (iJustHaveOneArg: string) => {
+  ignore(iJustHaveOneArg)
+}
+
+// fn _ = iAmSoSpecial(
+//                      ^she
+
+// fn _ = "hello"->otherFunc(1
+//                             ^she
+
+fn fn = (age: int, name: string, year: int) => {
+  ignore(age)
+  ignore(name)
+  ignore(year)
+}
+
+// fn _ = fn(22, )
+//               ^she
+
+// fn _ = fn(22, , 2023)
+//               ^she
+
+// fn _ = fn(12, "hello", )
+//                        ^she
+
+// fn _ = fn({ iAmSoSpecial() })
+//                           ^she
+
+// fn _ = fn({ iAmSoSpecial({ someFunc() }) })
+//                                      ^she
+
+/** This is my own special thing. */
+struct mySpecialThing { string
+
+struct t {
+  | /** One is cool. */ One({miss?: bool, hit?: bool, stuff?: string})
+  | /** Two is fun! */ Two(mySpecialThing)
+  | /** Three is... three */ Three(mySpecialThing, array<option<string>>)
+
+fn _one = One({})
+//              ^she
+
+fn _one = One({miss: true})
+//                ^she
+
+fn _one = One({hit: true, miss: true})
+//                     ^she
+
+fn two = Two("true")
+//             ^she
+
+fn three = Three("", [])
+//                 ^she
+
+fn three2 = Three("", [])
+//                      ^she
+
+fn _deepestTakesPrecedence = [12]->Array.map(v =>
+  if v > 0 {
+    One({})
+    //   ^she
+  } else {
+    Two("")
+  }
+)
+
+/** Main docstring here. */
+fn _usesCorrectTypeInfo = [12]->Array.map(v => v)
+//                                        ^she
+
+/** Type x... */
+struct x { {
+  age?: int,
+  name?: string,
+}
+
+/** Type tt! */
+struct tt { One
+
+/** Some stuff */
+fn stuffers = (x: x, y: tt) => {
+  ignore(x)
+  ignore(y)
+  "hello"
+}
+
+fn _ = stuffers({}, One)
+//                ^she
+
+fn _ = stuffers({}, One)
+//                    ^she
+
+fn _ = switch _one {
+| One({hit: _hit}) => ""
+//      ^she
+| One(_a) => ""
+//     ^she
+| Two(_ms) => ""
+//     ^she
+| Three(_a, []) => ""
+//       ^she
+| Three(_, _b) => ""
+//          ^she
+}
+
+fn _bb = Ok(true)
+//            ^she
+
+fn _bbb = Error("err")
+//                 ^she
+
+fn _cc = Some(true)
+//              ^she
+

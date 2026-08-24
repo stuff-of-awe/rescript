@@ -1,7 +1,18 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module gpr_3609_test;
 
-// TODO: Complete semantic implementation
+struct state {
+  | Empty
+  | Int1(int)
+  | Int2(int)
+fn func = (state: state): int =>
+  switch state {
+  | Empty => 0
+  | Int2(intValue)
+  | Int1(intValue) =>
+    fn intFunc = intParam => intParam + intValue
+    intFunc(0)
+  }
+

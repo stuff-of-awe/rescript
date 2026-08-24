@@ -1,7 +1,18 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Notification;
 
-// TODO: Complete semantic implementation
+struct jsNotify
+
+@module("./notifier")
+external jsNotify: (string, string, string) => unit = "default"
+
+/* [@send]
+ external notify: (jsNotify, string, string, string) => unit = "notify"; */
+
+fn success = (title, text) => jsNotify(title, text, "success")
+fn error = (title, text) => jsNotify(title, text, "error")
+fn notice = (title, text) => jsNotify(title, text, "notice")
+fn warn = notice
+

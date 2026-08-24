@@ -1,7 +1,27 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module CompletionMultipleEditorCompleteFrom;
 
-// TODO: Complete semantic implementation
+@@warning("-26")
+@@warning("-27")
+@@warning("-110")
+
+module A = {
+  @editor.completeFrom(B) @editor.completeFrom(C)
+  struct a
+}
+
+module B = {
+  fn b = (a: A.a) => 1
+}
+
+module C = {
+  open A
+  fn c = (a: a) => {'c'}
+}
+
+fn a : A.a = %todo
+// a.
+//   ^com
+// B.b and C.c should be completed

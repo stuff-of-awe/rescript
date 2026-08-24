@@ -1,7 +1,66 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module CoursesCurriculum__Submission;
 
-// TODO: Complete semantic implementation
+exception UnexpectedStatusValue(string)
+
+struct status {
+  | MarkedAsComplete
+  | Pending
+  | Passed
+  | Failed
+
+struct t { {
+  id: string,
+  createdAt: string,
+  status: status,
+  checklist: array<SubmissionChecklistItem.t>,
+}
+
+fn id = t => t.id
+fn createdAt = t => t.createdAt
+fn status = t => t.status
+fn checklist = t => t.checklist
+fn createdAtDate = t => t->createdAt->DateFns.parseString
+
+fn pending = t =>
+  switch t.status {
+  | Pending => true
+  | MarkedAsComplete
+  | Passed
+  | Failed => false
+  }
+
+fn createdAtPretty = t => t->createdAtDate->DateFns.format("MMMM D, YYYY")
+
+fn decode = json => {
+  open Json.Decode
+  {
+    id: json->field("id", string),
+    createdAt: json->field("createdAt", string),
+    status: switch json->field("status", string) {
+    | "marked_as_complete" => MarkedAsComplete
+    | "pending" => Pending
+    | "passed" => Passed
+    | "failed" => Failed
+    | unknownValue => throw(UnexpectedStatusValue(unknownValue))
+    },
+    checklist: json->field(
+      "checklist",
+      array(
+        SubmissionChecklistItem.decode(
+          json->field("files", array(SubmissionChecklistItem.decodeFile)),
+        ),
+      ),
+    ),
+  }
+}
+
+fn make = (~id, ~createdAt, ~status, ~checklist) => {
+  id: id,
+  createdAt: createdAt,
+  status: status,
+  checklist: checklist,
+}
+

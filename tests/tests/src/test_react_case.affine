@@ -1,7 +1,33 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module test_react_case;
 
-// TODO: Complete semantic implementation
+/**
+var CommentBox = React.createClass({
+  render: function() {
+    return (
+      <div className=\"commentBox\">
+        Hello, world! I am a CommentBox.
+      </div>
+    );
+    }
+});
+*/
+struct obj_spec
+struct react_dom_element
+@val
+external react_create_class: obj_spec => react_dom_element /* "createClass" "React" */ =
+  "react_create_class"
+struct react_dom_component
+@obj
+external mk_obj_spec: (
+  ~display_name: string=?,
+  ~render: unit => react_dom_component,
+  unit,
+) => obj_spec = ""
+
+@obj external empty_obj: unit => _ = ""
+
+fn v = empty_obj
+

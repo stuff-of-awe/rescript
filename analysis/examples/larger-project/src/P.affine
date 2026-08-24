@@ -1,7 +1,19 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module P;
 
-// TODO: Complete semantic implementation
+exception Sys_error(string)
+fn input = _ => assert false
+fn output = _ => assert false
+fn open_temp_file = _ => assert false
+fn close_out = _ => assert false
+fn output_char = _ => assert false
+fn really_input = _ => assert false
+fn pp_get_formatter_tag_functions = _ => assert false
+struct ttt { Open_text
+struct out_channel
+fn stderr = assert false
+fn print_char = _ => assert false
+
+struct nativeint

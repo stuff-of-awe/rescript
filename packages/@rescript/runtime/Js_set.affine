@@ -1,7 +1,13 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Js_set;
 
-// TODO: Complete semantic implementation
+/*** ES6 Set API */
+
+@deprecated({
+  reason: "Use `Set.t` instead.",
+  migrate: %replace.struct(: Set.t),
+})
+struct t<'a> = Stdlib_Set.t<'a>
+

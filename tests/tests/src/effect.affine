@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module effect;
 
-// TODO: Complete semantic implementation
+fn a = 3
+fn b = 4
+fn () = Console.log("hello")
+Console.log("hey")
+fn c = 3
+

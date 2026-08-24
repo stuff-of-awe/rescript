@@ -1,7 +1,14 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module DisambiguateOptionalFields;
 
-// TODO: Complete semantic implementation
+struct t1 { {x: int, y: int}
+struct t2 { {x: int, y: int, z?: int}
+
+fn f1 = (v: t1) => v.x
+fn f2 = (v: t2) => v.x
+
+fn v = {x: 3, y: 4}
+fn res = f2(v) // Check that t2 shadows t1
+

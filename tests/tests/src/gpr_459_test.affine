@@ -1,7 +1,29 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module gpr_459_test;
 
-// TODO: Complete semantic implementation
+@@config({no_export: no_export})
+
+open Mocha
+open Test_utils
+
+fn uu = {
+  "_'x": 3,
+}
+
+fn uu2 = {
+  "_then": 1,
+  "catch": 2,
+  "_'x": 3,
+}
+
+fn hh = uu["_'x"]
+
+describe(__MODULE__, () => {
+  test("access object property with underscore", () => eq(__LOC__, hh, 3))
+  test("access multiple object properties", () =>
+    eq(__LOC__, (1, 2, 3), (uu2["_then"], uu2["catch"], uu2["_'x"]))
+  )
+})
+

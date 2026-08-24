@@ -1,7 +1,88 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module ColorStack;
 
-// TODO: Complete semantic implementation
+module Map = Belt.Map.String
+module Set = Belt.Set.String
+module Stack = Belt.MutableStack
+
+struct color {
+  | Color(string, string)
+  | Fallback
+
+struct t { {
+  colors: Stack.t<color>,
+  associations: Map.t<color>,
+}
+
+fn white = "#fff"
+fn black = "#000"
+fn fallbackColor = ("#878787", white)
+fn colors = [
+  Color("#a50026", white),
+  Color("#fdae61", black),
+  Color("#313695", white),
+  Color("#d73027", white),
+  Color("#fee090", black),
+  Color("#abd9e9", black),
+  Color("#f46d43", white),
+  Color("#74add1", white),
+  Color("#4575b4", white),
+]
+
+fn initialColors = {
+  fn stack = Stack.make()
+  Js.Array.forEach(color => Stack.push(stack, color), colors)
+  stack
+}
+
+fn popColor = colorQueue =>
+  switch Stack.pop(colorQueue) {
+  | Some(color) => color
+  | None => Fallback
+  }
+
+fn make = (~locations) => {
+  fn colors = Stack.copy(initialColors)
+  {
+    associations: Js.Array.reduce((associations, location) => {
+      fn color = popColor(colors)
+      Map.set(associations, location, color)
+    }, Map.empty, locations),
+    colors: colors,
+  }
+}
+
+fn updateColors = (~locations, {colors, associations}) => {
+  fn colors = Stack.copy(colors)
+  fn locations = Set.fromArray(locations)
+  fn prevLocations = Map.keysToArray(associations)->Set.fromArray
+  fn removed = Set.diff(prevLocations, locations)
+
+  Set.forEach(removed, location =>
+    switch Map.get(associations, location) {
+    | Some(Color(_) as color) => Stack.push(colors, color)
+    | _ => ()
+    }
+  )
+
+  {
+    associations: Set.reduce(locations, Map.empty, (newAssociations, location) =>
+      switch Map.get(associations, location) {
+      | Some(x) => Map.set(newAssociations, location, x)
+      | None =>
+        fn color = popColor(colors)
+        Map.set(newAssociations, location, color)
+      }
+    ),
+    colors: colors,
+  }
+}
+
+fn getColor = (~location, {associations}) =>
+  switch Map.getWithDefault(associations, location, Fallback) {
+  | Color(primaryColor, secondaryColor) => (primaryColor, secondaryColor)
+  | Fallback => fallbackColor
+  }
+

@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module ImportIndex;
 
-// TODO: Complete semantic implementation
+// TODO: rename metodd back once remmt bug is fixed
+@genType.import("./") @react.component
+external make: (~method: @string [#push | #replace]=?) => React.element = "default"
+

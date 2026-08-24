@@ -1,7 +1,12 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module gpr_1759_test;
 
-// TODO: Complete semantic implementation
+/* ;; fn i:int =
+    (compare (print_string "") ())
+  in print_int i
+
+;; print_string 
+(if (<>) () (print_string "") then "true" else "false") */
+

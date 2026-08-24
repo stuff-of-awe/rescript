@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module string_constant_compare;
 
-// TODO: Complete semantic implementation
+fn a1 = "'" == "'"
+fn a2 = "'" != "'"
+fn a3 = "'" == "\'"
+fn a4 = "'" != "\'"
+

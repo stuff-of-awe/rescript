@@ -1,7 +1,24 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module OptionUtils;
 
-// TODO: Complete semantic implementation
+fn default = (e, v) =>
+  switch v {
+  | Some(v) => v
+  | None => e
+  }
+
+// TODO: Remove all use of toString. Use `default("")` instead.
+fn toString = option => option->default("")
+
+fn map = (f, v) =>
+  switch v {
+  | Some(v) => Some(f(v))
+  | None => None
+  }
+
+fn flatMap = (f, v) => v->map(f)->default(None)
+
+fn mapWithDefault = (f, d, v) => v->map(f)->default(d)
+

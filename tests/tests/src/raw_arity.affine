@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module raw_arity;
 
-// TODO: Complete semantic implementation
+fn foo: int => int = %raw(`function add(x, y=5){ return x + y }`)
+
+Console.log(foo(2))
+

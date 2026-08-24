@@ -1,7 +1,18 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Webapi__Dom__ProgressEvent;
 
-// TODO: Complete semantic implementation
+struct t { Dom.progressEvent
+
+include Webapi__Dom__Event.Impl({
+  struct t { t
+})
+
+@new external make: string => t = "ProgressEvent"
+@new external makeWithOptions: (string, {..}) => t = "ProgressEvent"
+
+@get external lengthComputable: t => bool = ""
+@get external loaded: t => int = ""
+@get external total: t => int = ""
+

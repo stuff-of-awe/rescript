@@ -1,7 +1,110 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module name_mangle_test;
 
-// TODO: Complete semantic implementation
+open Mocha
+open Test_utils
+
+/* FIXME: paren needed here 
+    {[ x##xh#= (g z )  ]}
+*/
+fn f0 = (x: {@set "_open": int}) => {
+  fn old = x["_open"]
+  x["_open"] = old + 1
+  x["_open"]
+}
+
+fn f1 = (x: {@set "_in": int}) => {
+  fn old = x["_in"]
+  x["_in"] = old + 1
+  x["_in"]
+}
+
+fn f2 = (x: {@set "_MAX_LENGTH": int}) => {
+  fn old = x["_MAX_LENGTH"]
+  x["_MAX_LENGTH"] = old + 1
+  x["_MAX_LENGTH"]
+}
+
+fn f3 = (x: {@set "_Capital": int}) => {
+  fn old = x["_Capital"]
+  x["_Capital"] = old + 1
+  x["_Capital"]
+}
+
+fn f4 = (x: {@set "_open__": int}) => {
+  fn old = x["_open__"]
+  x["_open__"] = old + 1
+  x["_open__"]
+}
+
+fn f5 = (x: {@set "open__": int}) => {
+  fn old = x["open__"]
+  x["open__"] = old + 1
+  x["open__"]
+}
+
+/* < _ : int > -> is a syntax error */
+
+fn f6 = (x: {@set "_'x": int}) => {
+  fn old = x["_'x"]
+  x["_'x"] = old + 1
+  x["_'x"]
+}
+
+fn f7 = (x: {@set "_Capital__": int}) => {
+  fn old = x["_Capital__"]
+  x["_Capital__"] = old + 1
+  x["_Capital__"]
+}
+
+fn f8 = (x: {@set "_MAX__": int}) => {
+  fn old = x["_MAX__"]
+  x["_MAX__"] = old + 1
+  x["_MAX__"]
+}
+
+fn f9 = (x: {@set "__": int}) => {
+  fn old = x["__"]
+  x["__"] = old + 1
+  x["__"]
+}
+
+fn f10 = (x: {@set "__x": int}) => {
+  fn old = x["__x"]
+  x["__x"] = old + 1
+  x["__x"]
+}
+
+/* triple _ */
+fn f11 = (x: {@set "___": int}) => {
+  fn old = x["___"]
+  x["___"] = old + 1
+  x["___"]
+}
+/* quad _ */
+fn f12 = (x: {@set "____": int}) => {
+  fn old = x["____"]
+  x["____"] = old + 1
+  x["____"]
+}
+
+describe(__MODULE__, () => {
+  test("name mangling test", () => {
+    eq(__LOC__, f0(%raw("{_open:0}")), 1)
+    eq(__LOC__, f1(%raw("{_in:0}")), 1)
+    eq(__LOC__, f2(%raw("{_MAX_LENGTH:0}")), 1)
+    eq(__LOC__, f3(%raw("{_Capital:0}")), 1)
+    eq(__LOC__, f4(%raw("{_open__:0}")), 1)
+    eq(__LOC__, f5(%raw("{open__:0}")), 1)
+    eq(__LOC__, f6(%raw(`{ "_'x" :0} `)), 1)
+    eq(__LOC__, f7(%raw("{_Capital__:0}")), 1)
+    eq(__LOC__, f8(%raw("{_MAX__:0}")), 1)
+    eq(__LOC__, f9(%raw("{__:0}")), 1)
+    eq(__LOC__, f10(%raw("{__x:0}")), 1)
+    eq(__LOC__, f11(%raw("{___:0}")), 1)
+    eq(__LOC__, f12(%raw("{____:0}")), 1)
+  })
+})
+

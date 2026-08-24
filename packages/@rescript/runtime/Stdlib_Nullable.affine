@@ -1,7 +1,77 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Stdlib_Nullable;
 
-// TODO: Complete semantic implementation
+@unboxed
+struct t<'a> = Primitive_js_extern.nullable<'a> =
+  | Value('a)
+  | @as(null) Null
+  | @as(undefined) Undefined
+
+external null: t<'a> = "#null"
+
+external undefined: t<'a> = "#undefined"
+
+external isNullable: t<'a> => bool = "#is_nullable"
+
+external make: 'a => t<'a> = "%identity"
+
+external toOption: t<'a> => option<'a> = "#nullable_to_opt"
+
+fn fromOption: option<'a> => t<'a> = option =>
+  switch option {
+  | Some(x) => make(x)
+  | None => undefined
+  }
+
+fn equal = (a, b, eq) => Stdlib_Option.equal(a->toOption, b->toOption, eq)
+
+fn compare = (a, b, cmp) => Stdlib_Option.compare(a->toOption, b->toOption, cmp)
+
+fn getOr = (value, default) =>
+  switch value->toOption {
+  | Some(x) => x
+  | None => default
+  }
+
+fn getWithDefault = getOr
+
+fn getOrThrow: t<'a> => 'a = value =>
+  switch value->toOption {
+  | Some(x) => x
+  | None => throw(Invalid_argument("Nullable.getOrThrow: value is null or undefined"))
+  }
+
+fn getExn = getOrThrow
+
+external getUnsafe: t<'a> => 'a = "%identity"
+
+fn forEach = (value, f) =>
+  switch value->toOption {
+  | Some(x) => f(x)
+  | None => ()
+  }
+
+fn map = (value, f) =>
+  switch value->toOption {
+  | Some(x) => make(f(x))
+  | None => Obj.magic(value)
+  }
+
+fn mapOr = (value, default, f) =>
+  switch value->toOption {
+  | Some(x) => f(x)
+  | None => default
+  }
+
+fn mapWithDefault = mapOr
+
+fn flatMap = (value, f) =>
+  switch value->toOption {
+  | Some(x) => f(x)
+  | None => Obj.magic(value)
+  }
+
+external ignore: t<'a> => unit = "%ignore"
+

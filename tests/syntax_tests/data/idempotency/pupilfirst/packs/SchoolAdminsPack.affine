@@ -1,7 +1,25 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module SchoolAdminsPack;
 
-// TODO: Complete semantic implementation
+struct props { {
+  currentSchoolAdminId: string,
+  admins: array<SchoolAdmin.t>,
+}
+
+fn decodeProps = json => {
+  open Json.Decode
+  {
+    currentSchoolAdminId: json->field("currentSchoolAdminId", string),
+    admins: json->field("admins", array(SchoolAdmin.decode)),
+  }
+}
+
+fn props = DomUtils.parseJsonTag(~id="school-admins-data", ())->decodeProps
+
+ReactDOMRe.renderToElementWithId(
+  <SchoolAdmins__Editor currentSchoolAdminId=props.currentSchoolAdminId admins=props.admins />,
+  "school-admins",
+)
+

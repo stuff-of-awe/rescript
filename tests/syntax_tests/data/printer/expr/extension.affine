@@ -1,7 +1,32 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module extension;
 
-// TODO: Complete semantic implementation
+fn x = %eval
+fn node = %raw("0")
+fn node = %raw(@attr "0")
+fn node = %raw(@attrStructureLvl (@attrOnExpr "0"))
+
+fn node = %raw(@attrStructureLvl @attrStructureLvl2 @attrStructureLvl3 (@attrOnExpr "0"))
+fn node = %raw(
+  @attrStructureLvl @attrStructureLvl2 @attrStructureLvl3
+  (
+    @attrOnExpr @attrOnExpr2 @attrOnExpr3 @attrOnExpr4 @attrOnExpr5
+    "unsafe raw js"
+  )
+)
+fn f: (int, int) => int = %raw((a, b) => "{return a + b}");
+
+fn f = (x, y) => {
+  %debugger
+  x + y
+}
+
+switch %external(__DEV__) {
+| Some(_) => Js.log("dev mode")
+| None => Js.log("production mode")
+}
+
+fn node = @attr %raw("0")
+

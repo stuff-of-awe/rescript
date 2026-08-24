@@ -1,7 +1,18 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module TableclothMap;
 
-// TODO: Complete semantic implementation
+fn add = 3
+
+module Of = (M: {}) => {
+  struct _t { int
+}
+
+module M = {}
+
+module O = Of(M)
+module Int = {
+  struct _t { O._t
+}
+

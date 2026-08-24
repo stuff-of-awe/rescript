@@ -1,7 +1,95 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module pattern;
 
-// TODO: Complete semantic implementation
+// Ppat_any
+fn /* before */ _ /* after */ = 1
+
+// Ppat_var
+fn /* before */ x /* after */ = 1
+
+// Ppat_constant
+fn /* before */ 123 /* after */ = 123
+
+// Ppat_interval not supported
+// Ppat_interval of constant * constant
+
+// Ppat_alias
+fn /* before pat */ p /* after pat */ as /* before alias */ x /* after alias */ = ()
+fn /*c0 */ (/* c1 */ p /* c2 */ as /* c3 */x /* c4*/) as /* c5 */ y /* c6 */ = ()
+
+// Ppat_array
+fn /* c0 */ [/* c1 */ a /* c2 */, /* c3 */b /* c4 */, /* c5 */ c /* c6 */] /* c7 */ = [1, 2, 3]
+
+// Ppat_construct
+fn /* here */ Black /* there */ = color
+
+fn /* here */ Black(/* inside */)/* there */ = color
+fn Black(/* inside */ /* inside2 */) = color
+fn Black(/* inside */ /* inside2 */ /* inside 3 */) = color
+fn Black(
+// singleLineComment
+) = color
+
+fn module(/* c0 */ X /* c1 */ : /* c2 */ X_int /* c3 */) /* c4 */ = x 
+
+fn /* before */ Rgb /* after constr */ (/* red */ r /* red2 */, /* green */ g/* green2 */, /* blue */ b /* blue2 */) /* after */ = color
+
+switch a {
+| Constr /* after constr */ 
+| Constr /* after constr */ (a, _) => a
+}
+
+fn () = ()
+fn [/* inside */] = []
+fn list{/* inside */} = list{}
+
+fn /* before */ list{/* a1 */ a /* a2 */, /* b1 */ b /* b2 */} /* after */ = list{1, 2}
+fn /* before */ list{/* a1 */ a /* a2 */, /* b1 */ ...b /* b2 */} /* after */ = list{1, 2}
+
+// Ppat_record
+fn /* before */ {/* c0 */ name /* c1 */, /* c2 */ age /* c3 */} /* after */ = {
+  name: "steve",
+  age: 31,
+}
+
+fn /* before */ {
+  /* c0 */ name /* c1 */: /* c2 */ firstName /* c3 */,
+  /* c3 */ age /* c4 */: /* c5 */ ageInYears /* c6 */,
+} /* after */ = {name: "steve", age: 31}
+
+// Ppat_or
+fn /* b1 */ Blue /* b2 */ | /* c1 */ Red /* c2 */ = color
+fn /* b1 */ Blue /* b2 */ | /* c1 */ Red /* c2 */ | /* d1 */ Green /* d2 */ = color
+
+// #462: Comments in nested Ppat_or must not disappear.
+// (comment positions not optimal yet because `|` has no AST location)
+fn _ = switch "anything" {
+// above 1
+| "1"
+// below 1
+| "2"
+// below 2
+| "3"
+// below 3
+| _ => "4"
+// below 4
+}
+
+// Ppat_constraint
+fn /* c0 */ number /* c1 */: /* c2 */ int /* c3 */ = 123
+
+// Ppat_unpack 
+fn /* before */ module(/* h1 */ Hashtbl /* h2 */) /* after */ = Hashtbl
+fn /* before */ module(/* h1 */ Hashtbl /* h2 */: /* h3 */ MutableTable /* h4 */) /* after */ = Hashtbl
+
+// Ppat_exception
+fn /* before */ exception /* c0 */ Exit /* c1 */ /* after */ = exc
+
+// Ppat_extension
+fn /* before */ %raw("eval(gc())") /* after */ = stuff
+
+// Ppat_interval
+fn /* c0 */ 'a' .. 'z' /* c1 */ = x
+

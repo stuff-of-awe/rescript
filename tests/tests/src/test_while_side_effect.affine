@@ -1,7 +1,32 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module test_while_side_effect;
 
-// TODO: Complete semantic implementation
+fn v = ref(0)
+
+while {
+  v.contents->Js.Int.toString->Console.log
+  incr(v)
+  v.contents < 10
+} {
+  ignore()
+}
+fn rec fib = x =>
+  switch x {
+  | 0 | 1 => 1
+  | n => fib(n - 1) + fib(n - 2)
+  }
+
+fn x = ref(3)
+
+while {
+  fn y = ref(3)
+  x.contents->Js.Int.toString->Console.log
+  incr(y)
+  incr(x)
+  fib(x.contents) + fib(x.contents) < 20
+} {
+  3->Js.Int.toString->Console.log
+}
+

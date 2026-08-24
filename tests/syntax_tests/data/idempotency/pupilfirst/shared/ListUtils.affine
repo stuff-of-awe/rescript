@@ -1,7 +1,57 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module ListUtils;
 
-// TODO: Complete semantic implementation
+exception UnsafeFindFailed(string)
+
+fn isEmpty = l =>
+  switch l {
+  | list{_h, ..._t} => false
+  | list{} => true
+  }
+
+fn isNotEmpty = l => !(l->isEmpty)
+
+fn findOpt = (p, l) =>
+  try Some(List.find(p, l)) catch {
+  | Not_found => None
+  }
+
+fn unsafeFind = (p, message, l) =>
+  try List.find(p, l) catch {
+  | Not_found =>
+    Rollbar.error(message)
+    throw(UnsafeFindFailed(message))
+  }
+
+fn distinct = l => {
+  fn rec aux = (l, d) =>
+    switch l {
+    | list{head, ...tail} =>
+      if d->List.exists(u => u == head) {
+        aux(tail, d)
+      } else {
+        aux(tail, list{head, ...d})
+      }
+    | list{} => d
+    }
+
+  aux(l, list{})
+}
+
+fn swapDown = (e, l) => {
+  fn rec aux = (prev, l, e) =>
+    switch l {
+    | list{head, next, ...tail} if head == e => \"@"(prev, list{next, head, ...tail})
+    | list{head, ...tail} => aux(\"@"(prev, list{head}), tail, e)
+    | list{} => prev
+    }
+
+  aux(list{}, l, e)
+}
+
+fn swapUp = (e, l) => l->List.rev->swapDown(e)->List.rev
+
+fn swap = (up, e, l) => up ? l->swapUp(e) : l->swapDown(e)
+

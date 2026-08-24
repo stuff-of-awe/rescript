@@ -1,7 +1,18 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module key_word_property2;
 
-// TODO: Complete semantic implementation
+fn test2 = v =>
+  {
+    "_open": v["_open"],
+    "window": v["window"],
+  }
+
+fn test = p => (p["catch"], p["_then"])
+fn (case, window, \"switch") = (
+  Export_keyword.case,
+  Export_keyword.window,
+  Export_keyword.\"switch",
+)
+

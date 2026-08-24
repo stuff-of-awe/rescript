@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module tuple;
 
-// TODO: Complete semantic implementation
+struct t { (string, int)
+struct t { (option<int>, option<string>)
+
+fn t: (string, int) = x
+fn t: (option<int>, option<string>) = x
+

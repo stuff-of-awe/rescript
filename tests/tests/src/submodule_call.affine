@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module submodule_call;
 
-// TODO: Complete semantic implementation
+fn a0 = Submodule.A0.a0(1, 2)
+fn a1 = Submodule.A0.A1.a1(1, 2)
+fn a2 = Submodule.A0.A1.A2.a2(1, 2)
+fn a3 = Submodule.A0.A1.A2.A3.a3(1, 2)
+fn a4 = Submodule.A0.A1.A2.A3.A4.a4(1, 2)
+

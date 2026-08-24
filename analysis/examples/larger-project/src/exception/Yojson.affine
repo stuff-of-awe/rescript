@@ -1,7 +1,25 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Yojson;
 
-// TODO: Complete semantic implementation
+exception Json_error(string)
+
+module Basic = {
+  struct t
+
+  @raises(Json_error)
+  fn from_string: string => t = _ => throw(Json_error("Basic.from_string"))
+
+  module Util = {
+    exception Type_error(string, t)
+
+    @raises(Type_error)
+    fn member: (string, t) => t = (_s, j) => throw(Type_error("Basic.Util.member", j))
+
+    fn to_int: t => int = _ => 34
+
+    fn to_string: t => string = _ => ""
+  }
+}
+

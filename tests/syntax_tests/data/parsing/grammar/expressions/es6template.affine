@@ -1,7 +1,60 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module es6template;
 
-// TODO: Complete semantic implementation
+fn s = `foo`
+
+fn s = `multi
+  line
+
+string
+`
+
+fn s = `${foo}`
+
+fn s = `before${foo}`
+fn s = `before ${foo}`
+fn s = `before  ${foo}`
+
+fn s = `${foo}after`
+fn s = `${foo} after`
+fn s = `${foo}  after`
+
+fn s = `${foo}${bar}`
+fn s = `${foo}${bar}${baz}`
+
+fn s = `${foo} ${bar}`
+fn s = `${foo} ${bar} ${baz}`
+
+fn s = ` before ${foo} ${bar} after `
+fn s = `before ${foo} middle ${bar} ${baz} wow `
+
+fn s = `
+  multiline
+
+  es6
+
+  template
+
+  expression
+
+  so convenient
+
+  :)
+`
+
+fn s = `$dollar without $braces $interpolation`
+
+fn s = json`null`
+
+fn x = `foo\`bar\$\\foo`
+fn x = `foo\`bar\$\\foo${a} \` ${b} \` xx`
+
+fn thisIsFine = `$something`
+fn thisIsAlsoFine = `fine\$`
+fn isThisFine = `shouldBeFine$`
+
+`$${dollarAmountInt}`
+`\$${dollarAmountInt}`
+

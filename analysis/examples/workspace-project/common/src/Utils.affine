@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Utils;
 
-// TODO: Complete semantic implementation
+fn printError = error => {
+  fn errorMessage = `\u001b[31m${error}`
+  Js.log(errorMessage)
+}
+

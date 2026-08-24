@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module test_nested_print;
 
-// TODO: Complete semantic implementation
+fn u = (x, x) => x + x
+fn f = (g, x) => {
+  fn u = g(x)
+  u + u
+}
+

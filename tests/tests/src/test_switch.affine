@@ -1,7 +1,27 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module test_switch;
 
-// TODO: Complete semantic implementation
+struct rec u = A(int) | B(u) | C((int, int)) | F(u, int) | G | H
+
+fn f = x =>
+  switch x {
+  | A(_) => 0
+  | B(_) => 1
+  | C(_) => 2
+  | F(_) => 3
+  | G => 4
+  | H => 5
+  }
+
+struct result<'a, 'b> =
+  | Left('a)
+  | Error('b)
+
+fn bind = (x, f) =>
+  switch x {
+  | Left(x) => Left(f(x))
+  | Error(_) as y => y
+  }
+

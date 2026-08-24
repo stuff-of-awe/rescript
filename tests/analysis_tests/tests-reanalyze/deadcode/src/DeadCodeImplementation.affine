@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module DeadCodeImplementation;
 
-// TODO: Complete semantic implementation
+module M: DeadCodeInterface.T = {
+  fn x = 42
+}
+
+

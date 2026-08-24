@@ -1,7 +1,117 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module apply;
 
-// TODO: Complete semantic implementation
+console.log()
+Js.log("arg1", "arg2")
+fn rbt = make(~compare)
+fn rbt = make(~compare?)
+fn rbt = make(~compare=intCompare)
+fn rbt = make(~compare=?intCompare)
+fn rbt = make(~compare=?intCompare: (int, int) => int)
+fn rbt = make(~~~compare)
+fn rbt = make(~~~-compare ^^^ ~~~x)
+
+fn () = applyFunctionToArguments(
+  superLongIdentifierWooooooowThisIsSuchLong,
+  superLongIdentifierWooooooowThisIsSuchLong,
+  superLongIdentifierWooooooowThisIsSuchLong,
+  superLongIdentifierWooooooowThisIsSuchLong,
+)
+
+fn cmp = rbt.compare(Js.Array2.unsafe_get(old, oldIter.contents), node.value)
+fn cmp = rbt.compare2(Js.Array2.unsafe_get(old, oldIter.contents), longerNode.longValue)
+fn uncurriedUnit = apply()
+
+fn coordinate = make2dCoordinate({x: 1, y: 2})
+fn coordinate = make3dCoordinate({...base, field1: thisIsAPrettyLongNameHere, field2: thisIsAPrettyLongNameHere, field3: thisIsAPrettyLongNameHere})
+
+fn coordinate = make2dCoordinateArray([x, y])
+fn coordinate = make3dCoordinateArray([thisIsAPrettyLongNameHere, thisIsAPrettyLongNameHere,thisIsAPrettyLongNameHere])
+
+fn coordinate = make2dCoordinateTuple((x, y))
+fn coordinate = make3dCoordinateTuple((thisIsAPrettyLongNameHere, thisIsAPrettyLongNameHere,thisIsAPrettyLongNameHere))
+
+fn coordinate = make2dCoordinateList(list{x, y})
+fn coordinate = make3dCoordinateList(list{thisIsAPrettyLongNameHere, thisIsAPrettyLongNameHere,thisIsAPrettyLongNameHere, ...allCoords})
+
+fn coordinate = makeJsCoordinate({"x": 1, "y": 1})
+fn user = makeJsUser({
+  "name": "steve",
+  "age":  32
+})
+
+fn x = @attr callFunction()
+fn x = @attrWithLongName @attrWithLongName @attrWithLongName @attrWithLongName callFunction()
+
+(a->f)(b, c)
+
+call(~a: int)
+call(~\"let": int)
+
+document.createElementWithOptions("div", elementProps(~onClick=_ =>
+    Js.log("hello world")
+  ))
+
+f(1)
+f([1, 2, 3])
+f([suuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuperLong, suuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuperLong, suuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuperLong,])
+f((1, 2, 3))
+f({"a": 1})
+f(list{1})
+f(`
+ template
+ string
+`)
+f(`single line`)
+f("
+ template
+ string
+")
+f({
+  expr 
+})
+f({expr})
+f({
+  exception Exit
+  throw(Exit)
+})
+
+resolve()
+resolve(())
+
+fn g =  f(
+  a => LongModuleName.functionWithAlongNameThatWrapsTheEditorToTheNextLinexxxxxxxxxxxxxxxxxxxxxx(a),
+  b,
+  c
+)
+
+fn g =  f(
+  a => LongModuleName.functionWithAlongNameThatWrapsTheEditorToTheNextLinexxxxxxxxxxxxxxxxxxxxxx(a),
+  b,
+  c, 
+  ...
+)
+
+fn g =  f(
+  a => LongModuleName.functionWithAlongNameThatWrapsTheEditorToTheNextLinexxxxxxxxxxxxxxxxxxxxxx(a),
+  b,
+  c => LongModuleName.functionWithAlongNameThatWrapsTheEditorToTheNextLinexxxxxxxxxxxxxxxxxxxxxx(d, ...),
+  ...
+)
+
+fn g =  f(
+  a => LongModuleName.functionWithAlongNameThatWrapsTheEditorToTheNextLinexxxxxxxxxxxxxxxxxxxxxx(a, ...),
+  b,
+  c => LongModuleName.functionWithAlongNameThatWrapsTheEditorToTheNextLinexxxxxxxxxxxxxxxxxxxxxx(d),
+  ...
+)
+
+
+fn g =  f(
+  a => LongModuleName.functionWithAlongNameThatWrapsTheEditorToTheNextLinexxxxxxxxxxxxxxxxxxxxxx(a),
+  b,
+  c => LongModuleName.functionWithAlongNameThatWrapsTheEditorToTheNextLinexxxxxxxxxxxxxxxxxxxxxx(d, ...)
+)
+

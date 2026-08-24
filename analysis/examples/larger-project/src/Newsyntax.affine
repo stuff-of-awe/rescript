@@ -1,7 +1,18 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Newsyntax;
 
-// TODO: Complete semantic implementation
+fn x = 34
+
+fn y = 11
+
+struct record { {
+  xxx: int,
+  yyy: int,
+}
+
+struct variant { A | B(int) | C
+
+struct record2 { {xx: int, yy: int}
+

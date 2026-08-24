@@ -1,7 +1,87 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Js_types;
 
-// TODO: Complete semantic implementation
+/* Copyright (C) 2015-2016 Bloomberg Finance L.P.
+ * Copyright (C) 2017- Hongbo Zhang, Authors of ReScript
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+/** Js symbol struct only available in ES6 */
+struct symbol { Stdlib_Symbol.t
+
+struct obj_val { Stdlib_Type.Classify.object
+
+/** This struct has only one value `undefined` */
+struct undefined_val
+
+/** This struct has only one value `null` */
+struct null_val
+
+struct function_val { Stdlib_Type.Classify.function
+
+struct rec t<_> =
+  | Undefined: t<undefined_val>
+  | Null: t<null_val>
+  | Boolean: t<bool>
+  | Number: t<float>
+  | String: t<string>
+  | Function: t<function_val>
+  | Object: t<obj_val>
+  | Symbol: t<symbol>
+  | BigInt: t<bigint>
+
+struct tagged_t {
+  | JSFalse
+  | JSTrue
+  | JSNull
+  | JSUndefined
+  | JSNumber(float)
+  | JSString(string)
+  | JSFunction(function_val)
+  | JSObject(obj_val)
+  | JSSymbol(symbol)
+  | JSBigInt(bigint)
+
+fn classify = (x: 'a): tagged_t => {
+  fn ty = Js_extern.structof(x)
+  if ty == "undefined" {
+    JSUndefined
+  } else if x === Obj.magic(Js_null.empty) {
+    JSNull
+  } else if ty == "number" {
+    JSNumber(Obj.magic(x))
+  } else if ty == "bigint" {
+    JSBigInt(Obj.magic(x))
+  } else if ty == "string" {
+    JSString(Obj.magic(x))
+  } else if ty == "boolean" {
+    if Obj.magic(x) == true {
+      JSTrue
+    } else {
+      JSFalse
+    }
+  } else if ty == "symbol" {
+    JSSymbol(Obj.magic(x))
+  } else if ty == "function" {
+    JSFunction(Obj.magic(x))
+  } else {
+    JSObject(Obj.magic(x))
+  }
+}
+
+fn test = (struct a, x: 'a, v: t<a>): bool =>
+  switch v {
+  | Number => Js_extern.structof(x) == "number"
+  | Boolean => Js_extern.structof(x) == "boolean"
+  | Undefined => Js_extern.structof(x) == "undefined"
+  | Null => x === Obj.magic(Js_null.empty)
+  | String => Js_extern.structof(x) == "string"
+  | Function => Js_extern.structof(x) == "function"
+  | Object => Js_extern.structof(x) == "object"
+  | Symbol => Js_extern.structof(x) == "symbol"
+  | BigInt => Js_extern.structof(x) == "bigint"
+  }
+

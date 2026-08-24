@@ -1,7 +1,31 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module GenericJsxCompletion;
 
-// TODO: Complete semantic implementation
+// <div
+//      ^com
+
+// <div testing={}
+//               ^com
+
+module SomeComponent = {
+  @jsx.component
+  fn make = (~someProp) => {
+    fn someString = ""
+    fn someInt = 12
+    fn someArr = [GenericJsx.null]
+    ignore(someInt)
+    ignore(someArr)
+    // someString->st
+    //               ^com
+    open GenericJsx
+    <div>
+      {GenericJsx.string(someProp ++ someString)}
+      <div> {GenericJsx.null} </div>
+      // {someString->st}
+      //                ^com
+    </div>
+  }
+}
+

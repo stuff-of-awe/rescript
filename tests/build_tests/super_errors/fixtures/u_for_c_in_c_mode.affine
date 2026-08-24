@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module u_for_c_in_c_mode;
 
-// TODO: Complete semantic implementation
+module Foo: {
+  fn add: (int, int) => int
+} = {
+  fn add = (a, b) => a + b
+}
+

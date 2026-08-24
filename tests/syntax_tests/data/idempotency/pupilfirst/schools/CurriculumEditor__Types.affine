@@ -1,7 +1,16 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module CurriculumEditor__Types;
 
-// TODO: Complete semantic implementation
+module Course = CurriculumEditor__Course
+module EvaluationCriteria = CurriculumEditor__EvaluationCriteria
+module Level = CurriculumEditor__Level
+module TargetGroup = CurriculumEditor__TargetGroup
+module Target = CurriculumEditor__Target
+module AnswerOption = CurriculumEditor__AnswerOption
+module QuizQuestion = CurriculumEditor__QuizQuestion
+module TargetDetails = CurriculumEditor__TargetDetails
+module Version = CurriculumEditor__Version
+module ChecklistItem = TargetChecklistItem
+

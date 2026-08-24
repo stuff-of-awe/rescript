@@ -1,7 +1,21 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module polyvariant;
 
-// TODO: Complete semantic implementation
+fn x = #Red
+
+// sugar for Rgb(())
+fn z = #Rgb()
+
+fn v = #Vertex(1., 2., 3., 4.)
+
+fn animation = #"ease-in"
+
+fn one = #1
+fn fortyTwo = #42
+fn long = #42444
+
+fn oneString = #1("payload")
+fn twoIntString = #2(3, "payload")
+

@@ -1,7 +1,14 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module optional_record_field_missing_case_inline;
 
-// TODO: Complete semantic implementation
+struct t { A({b?: option<int>})
+
+fn v: t = Obj.magic()
+
+fn _ = switch v {
+| A({b: None}) => ()
+| A({b: Some(_)}) => ()
+}
+

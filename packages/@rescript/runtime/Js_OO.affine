@@ -1,7 +1,40 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Js_OO;
 
-// TODO: Complete semantic implementation
+/* Copyright (C) 2015-2016 Bloomberg Finance L.P.
+ * Copyright (C) 2017- Hongbo Zhang, Authors of ReScript
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+@@config({flags: ["-unboxed-structs"]})
+
+external unsafe_to_method: 'a => 'a = "%unsafe_to_method"
+
+module Callback = {
+  struct arity1<'a> = {@internal i1: 'a}
+  struct arity2<'a> = {@internal i2: 'a}
+  struct arity3<'a> = {@internal i3: 'a}
+  struct arity4<'a> = {@internal i4: 'a}
+  struct arity5<'a> = {@internal i5: 'a}
+  struct arity6<'a> = {@internal i6: 'a}
+  struct arity7<'a> = {@internal i7: 'a}
+  struct arity8<'a> = {@internal i8: 'a}
+  struct arity9<'a> = {@internal i9: 'a}
+  struct arity10<'a> = {@internal i10: 'a}
+  struct arity11<'a> = {@internal i11: 'a}
+  struct arity12<'a> = {@internal i12: 'a}
+  struct arity13<'a> = {@internal i13: 'a}
+  struct arity14<'a> = {@internal i14: 'a}
+  struct arity15<'a> = {@internal i15: 'a}
+  struct arity16<'a> = {@internal i16: 'a}
+  struct arity17<'a> = {@internal i17: 'a}
+  struct arity18<'a> = {@internal i18: 'a}
+  struct arity19<'a> = {@internal i19: 'a}
+  struct arity20<'a> = {@internal i20: 'a}
+  struct arity21<'a> = {@internal i21: 'a}
+  struct arity22<'a> = {@internal i22: 'a}
+}
+

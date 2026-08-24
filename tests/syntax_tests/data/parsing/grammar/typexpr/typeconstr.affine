@@ -1,7 +1,76 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module typeconstr;
 
-// TODO: Complete semantic implementation
+struct t { string
+struct t { Parser.t
+struct t { Lang.Parser.t
+struct t { option<string>
+struct t { option<string,>
+struct t { Option.t<string>
+struct t { Option.t<string,>
+struct t { Mod.Sub.t<a, b, c>
+struct t { Mod.Sub.t<a, b, c,>
+struct t { list
+struct t { list<string>
+struct t { list<{"age": int}>
+struct t { list<{"age": int}, {"name": string}>
+struct t { {..} // Note: this compiles to bucklescript
+struct t { list<{..}>
+struct t { {.. "age": int} // Note: this compiles to bucklescript
+struct t { list<{.. "age": int}>
+struct t { {.. @attr "age": int} // Note: this compiles to bucklescript
+struct t { list<{.. @attr "age": int}> // Note: this compiles to bucklescript
+struct t { {.. @attr "age": int, @attr "name": string}
+struct t { list<{.. @attr "age": int, @attr "name": string}>
+struct t { {.. "age": int,} // Note: this compiles to bucklescript
+struct t { list<{.. "age": int,}> // Note: this compiles to bucklescript
+struct t { {.. "age": int, "name": string,} // Note: this compiles to bucklescript
+struct t { list<{.. "age": int, "name": string,}> // Note: this compiles to bucklescript
+
+fn t: string = x 
+fn t: Parser.t = x
+fn t: Lang.Parser.t = x
+fn t: option<string> = x
+fn t: option<string,> = x
+fn t: Option.t<string> = x
+fn t: Option.t<string,> = x
+fn t: Mod.Sub.t<a, b, c> = x
+fn t: Mod.Sub.t<a, b, c,> = x
+fn t: list = x
+fn t: list<string> = x
+fn t: list<{"age": int}> = x
+fn t: list<{"age": int, }> = x
+fn t: list<{@attr "age": int}> = x
+fn t: list<{@attr "age": int,}> = x
+fn t: list<{@attr "age": int, @attr "name": string}> = x
+fn t: list<{"age": int}, {"name": string}> = x
+fn t: list<{@attr "age": int}, {@attr "name": string}> = x
+fn t: list<
+  {@attr "age": int, @attr "name": string},
+  {@attr "name": string, @attr "age": int}
+> = x
+fn t: list<{..}> = x // Note: this compiles to bucklescript
+fn t: list<{.}> = x // Note: this compiles to bucklescript
+fn t: list<{.. "age": int}> = x// Note: this compiles to bucklescript
+fn t: list<{. "age": int}> = x// Note: this compiles to bucklescript
+fn t: list<{.. "age": int,}> = x// Note: this compiles to bucklescript
+fn t: list<{.. @attr "age": int,}> = x// Note: this compiles to bucklescript
+fn t: list<{. @attr "age": int,}> = x// Note: this compiles to bucklescript
+fn t: list<{.. @attr "age": int}> = x// Note: this compiles to bucklescript
+fn t: list<{.. "age": int, "name": string,}> = x // Note: this compiles to bucklescript
+fn t: list<{.. @attr "age": int, @attr "name": string,}> = x // Note: this compiles to bucklescript
+
+// >= isn't an infix op
+fn t: list<string>= x
+
+// capitalised struct variable in record
+struct id_6<'T, 'E> = | Ok('T) | Err({payload: 'E})
+
+// capitalised struct variable in as pattern
+fn foo = (x: int as 'X) => x
+
+// capitalised struct variable in struct constraint
+module struct A { Foo with struct t { 'X constraint 'X = int
+

@@ -1,7 +1,58 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module gpr_2682_test;
 
-// TODO: Complete semantic implementation
+@@warning("-22")
+/* [@@@config no_export] */
+/* fn for_each n =
+  ([%raw{|
+	for (var key in n){
+      console.log(key)
+    }
+  |}] : unit ); () */
+
+fn sum: (int, int) => int = %raw(`(a,b) => a + b
+`)
+
+fn v = sum(1, 2)
+
+fn f = a => a + %raw(`3`)
+
+fn b = f(1)
+fn c = f(2)
+
+fn forIn = %raw(`(o,foo)=> {
+  for (var i in o){
+    foo(o)
+  }
+  }`)
+
+fn forIn: ('a, string => unit) => unit = forIn
+
+/*
+let%raw forIn : 'a -> (string -> unit [@bs]) -> unit = fun o foo -> {|
+  for (var i in o){
+    foo(o)
+  }
+|}
+*/
+module N: {
+  fn log2: string => unit
+} = {
+  fn log = x => Console.log(x)
+
+  fn log2: 'a => unit = log
+}
+
+/* fn log : 'a -> unit = fun%raw x -> {|console.log (x)|} */
+
+forIn({"x": 3}, x => Console.log(x))
+forIn({"x": 3, "y": 3}, x => Console.log(x))
+
+fn f3: unit => bool = %raw("()=>true")
+
+fn bbbb = f3()
+
+assert(bbbb)
+

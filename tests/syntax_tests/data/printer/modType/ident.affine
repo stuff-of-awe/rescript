@@ -1,7 +1,12 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module ident;
 
-// TODO: Complete semantic implementation
+module struct T { Tree
+
+module struct T { @attr Tree
+
+module struct list { list
+module struct t { s
+

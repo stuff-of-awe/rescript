@@ -1,7 +1,16 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Webapi__Dom__DomStringMap;
 
-// TODO: Complete semantic implementation
+struct t { Dom.domStringMap
+
+struct key { string
+
+@get_index @return(nullable)
+external get: (t, key) => option<string> = ""
+fn get = (key, map) => get(map, key)
+@set_index external set: (t, key, string) => unit = ""
+fn set = (key, value, map) => set(map, key, value)
+fn unsafeDeleteKey: (key, t) => unit = %raw((key, map) => "delete map[key];")
+

@@ -1,7 +1,180 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Jsx2;
 
-// TODO: Complete semantic implementation
+module M = {
+  @react.component
+  fn make = (~first, ~fun="", ~second="") => React.string(first ++ fun ++ second)
+}
+
+fn _ = <M first="abc" />
+//       ^def
+
+// <M second=fi
+//             ^com
+
+// <M second="abc" f
+//                  ^com
+
+// fn e = <M
+//           ^com
+
+@react.component
+fn make = (~first) => React.string(first)
+
+fn y = 44
+
+// <M prop={A(3)} k
+//                 ^com
+
+// <M prop=A(3) k
+//               ^com
+
+// <M prop=foo(1+2) k
+//                   ^com
+
+// <M prop=list{1,2,3} k
+//                      ^com
+
+// <M prop=<N /> k
+//                ^com
+
+// <M prop=1.5 k
+//              ^com
+
+// <M prop=0X33 k
+//               ^com
+
+// <M prop=12e+3 k
+//                ^com
+
+// <M prop='z' k
+//              ^com
+
+// <M prop=`before${foo}` k
+//                         ^com
+
+// <M prop=module(@foo Three: X_int) k
+//                                    ^com
+
+// <M prop=%bs.raw("1") k
+//                       ^com
+
+fn _ = <Component />
+//         ^def
+
+module Ext = {
+  @react.component @module("@material-ui/core")
+  external make: (~align: string=?) => React.element = "Typography"
+}
+
+fn _ = Ext.make
+
+// <Ext al
+//        ^com
+
+// <M first
+//         ^com
+
+// <M first=#a k
+//              ^com
+
+// <M first =  ?   #a k
+//                     ^com
+
+// <M>
+//    ^com
+
+module WithChildren = {
+  @react.component
+  fn make = (~name as _: string, ~children) => <jsx> children </jsx>
+}
+
+fn _ = <WithChildren name=""> <div /> </WithChildren>
+// <WithChildren
+//              ^com
+// <WithChildren n
+//                ^com
+
+// fn c : React.e
+//                ^com
+// fn c : ReactDOMR
+//                  ^com
+
+module DefineSomeFields = {
+  struct r { {thisField: int, thatField: string}
+  fn thisValue = 10
+  // fn foo x = x.th
+  //                 ^com
+}
+
+// fn q = DefineSomeFields.
+//                          ^com
+// fn foo x = x.DefineSomeFields.th
+//                                  ^com
+
+fn _ = x => x.DefineSomeFields.thisField + DefineSomeFields.thisValue
+
+module Outer = {
+  module Inner = {
+    fn hello = 3
+  }
+}
+fn _ = Outer.Inner.hello
+
+fn _ =
+  <div
+  // x=Outer.Inner.h
+  //                ^com
+    name=""
+  />
+
+fn _ =
+  <div
+  // x=Outer.Inner.
+  //               ^com
+    name=""
+  />
+
+fn _ =
+  <div
+  // x=
+  //   ^com
+    name=""
+  />
+
+module Nested = {
+  module Comp = {
+    @react.component
+    fn make = (~name) => React.string(name)
+  }
+}
+
+fn _ = <Nested.Comp name="" />
+
+// fn _ = <Nested.Co name="" />
+//                   ^com
+
+// fn _ = <Nested. name="" />
+//                 ^com
+
+module Comp = {
+  @react.component
+  fn make = (~age) => React.int(age)
+}
+
+fn _ = {
+  <> <Comp age=34 /> </>
+  //        ^hov
+}
+
+fn _ = {
+  <> {<> <Comp age=34 /> </>} </>
+  //            ^hov
+}
+
+module struct ExtT { module struct of Ext
+
+fn _ = module(Ext: ExtT)
+

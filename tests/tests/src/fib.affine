@@ -1,7 +1,32 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module fib;
 
-// TODO: Complete semantic implementation
+fn rec fib = x =>
+  switch x {
+  | 0 | 1 => 1
+  | n => fib(n - 1) + fib(n - 2)
+  }
+
+fn fib2 = n => {
+  fn rec aux = (a, b, i) =>
+    if n == i {
+      a
+    } else {
+      aux(b, a + b, i + 1)
+    }
+  aux(1, 1, 0)
+}
+
+fn fib3 = n => {
+  fn a = ref(1)
+  fn b = ref(1)
+  for i in 1 to n {
+    fn tmp = a.contents
+    a := b.contents
+    b := b.contents + tmp
+  }
+  a.contents
+}
+

@@ -1,7 +1,23 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module uncurry_external_test;
 
-// TODO: Complete semantic implementation
+open Mocha
+open Test_utils
+
+%%raw(`
+function sum(a,b){
+  return a + b
+}
+`)
+
+external sum: (float, float) => float = "sum"
+
+describe(__MODULE__, () => {
+  test("uncurried external function call", () => {
+    fn h = sum(1.0, 2.0)
+    eq(__LOC__, h, 3.)
+  })
+})
+

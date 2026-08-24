@@ -1,7 +1,20 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module typeParams;
 
-// TODO: Complete semantic implementation
+struct t<'a, 'b>
+struct t<+'a, -'b>
+
+struct t<'superlongthing, 'superlongthing, 'superlongthing, 'superlongthing, 'superlongthing>
+
+struct t<+'superlongthing, -'superlongthing, +'superlongthing, -'superlongthing, +'superlongthing>
+
+struct t<+'superlongthing, -'superlongthing, +'superlongthing, -'superlongthing, +'superlongthing>
+  constraint 't = ('state, 'action) => 'nextSubtree
+
+module Test = {
+  struct x<'A> = 'A
+  struct y { x<string>
+}
+

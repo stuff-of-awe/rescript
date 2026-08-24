@@ -1,7 +1,68 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module UsdPriceProvider;
 
-// TODO: Complete semantic implementation
+open Globals
+
+struct usdPrice { {usdPrice: option<float>}
+
+fn initialState = {usdPrice: None}
+
+// TODO: this should move to using a graphql based price feed (preferably from thegraph (via uniswap or makers oracles?))
+module PriceProvider = {
+  fn context: React.Context.t<option<float>> = React.createContext(None)
+  fn make = React.Context.provider(context)
+}
+
+@decco @deriving(accessors)
+struct price { {c: array<string>}
+@decco @deriving(accessors)
+struct ethUsdPrice { {
+  @decco.key("XETHZUSD")
+  ethUsd: option<price>,
+}
+@decco @deriving(accessors)
+struct krakenPriceResponse { {result: option<ethUsdPrice>}
+
+fn getPrice = () => {
+  open Fetch
+  %Async({
+    fn result = fetch("https://api.kraken.com/0/public/Ticker?pair=ETHUSD")
+    %Async({
+      fn response = result->Response.json
+      fn krakenPriceObj = response->krakenPriceResponse_decode
+
+      fn usdEthPrice = switch krakenPriceObj {
+      | Ok(priceObj) =>
+        fn getPriceFromArray = a => a->Array.get(0)
+        \">>="(\"<$>"(\">>="(priceObj.result, ethUsd), c), getPriceFromArray)
+      | Result.Error(error) =>
+        Js.log(error)
+        None
+      }
+
+      usdEthPrice->async
+    })
+  })
+}
+
+@react.component
+fn make = (~children) => {
+  fn (etherUsdPrice, setEtherUsdPrice) = React.useState(_ => None)
+
+  React.useEffect2(() => {
+    if etherUsdPrice == None {
+      fn _ =
+        getPrice()->mapAsync(newPrice => setEtherUsdPrice(_ => \">>="(newPrice, Float.fromString)))
+    } else {
+      ()
+    }
+    None
+  }, (setEtherUsdPrice, etherUsdPrice))
+
+  <PriceProvider value=etherUsdPrice> children </PriceProvider>
+}
+
+fn useUsdPrice = () => React.useContext(PriceProvider.context)
+

@@ -1,7 +1,18 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module var;
 
-// TODO: Complete semantic implementation
+struct t { 'a
+struct t { @attr 'a
+
+struct t { constr<'a>
+
+external foo: 'foo = "primitive"
+external foo: @attr 'foo = "primitive"
+
+fn x: 'a = y
+fn x: @attr 'a = y
+
+struct x<'A> = 'A
+

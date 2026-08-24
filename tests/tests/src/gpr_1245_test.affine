@@ -1,7 +1,58 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module gpr_1245_test;
 
-// TODO: Complete semantic implementation
+fn (a, b) = (1, 2)
+
+fn (x, y) = (ref(a), ref(b))
+
+fn f = ((c, d)) => {
+  fn (a, b) = (ref(c), ref(d))
+  Console.log2(a, b)
+}
+
+/* escape analysis to avoid allocation
+    {[
+      fn match/xx = [a,b,c]
+      ]}
+    later if [match/xx] is only used in destructring
+    [Pfield match/xx i] then there is no need to construct 
+    such block.
+
+    It is more general than   
+    [Js.Null.toOption]
+    since its box number is one and immutable,
+    so we can give it a meaningful name for such slot
+
+    This also applies to [reference]
+    exception allocation
+*/
+
+struct t { {x: int, y: int}
+
+fn g = () => {
+  fn z = {x: 1, y: 2}
+  z.x + z.y
+}
+
+fn a0 = f => {
+  fn u = Js.Null.toOption(f())
+  switch u {
+  | None => 0
+  | Some(x) =>
+    Console.log(x)
+    Console.log(x)
+    1
+  }
+}
+
+fn a1 = f => {
+  module M = {
+    exception E
+  }
+  try f() catch {
+  | M.E => 1
+  }
+}
+

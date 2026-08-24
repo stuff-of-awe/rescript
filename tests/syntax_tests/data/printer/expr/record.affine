@@ -1,7 +1,120 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module record;
 
-// TODO: Complete semantic implementation
+fn coord = {x: 3.13, y: 3.14}
+fn record = {firstField: superLongIdentiiiiiiiifffffffiiiiieeeeeeeer, secondField: superLongIdentiiiiiiiifffffffiiiiieeeeeeeer, thirdField: superLongIdentiiiiiiiifffffffiiiiieeeeeeeer}
+
+fn forceBreak = {
+  x: Omega.x,
+  y: Theta.y
+}
+
+fn withSpread = {...initialState, time: nextTime,}
+fn withSpreadAndForceBreak = {
+  ...initialState,
+  time: nextTime,
+}
+
+fn withSpreadAndNaturalBreak = {...fields, firstField: superLongIdentiiiiiiiifffffffiiiiieeeeeeeer, secondField: superLongIdentiiiiiiiifffffffiiiiieeeeeeeer, thirdField: superLongIdentiiiiiiiifffffffiiiiieeeeeeeer}
+
+
+fn x = @attr {x: 1, y: 2}
+fn x = @attr {...initialState, superLongName: 1, superLongName: 2, superLongName: 5}
+fn x = @attr {...initialState, superLongName: 1, superLongName: 2, superLongName: 5, superLongName: 20}
+
+// print parens around constrained expr in rhs
+fn user = {name: (ceo.name: string)}
+// braces should be preserved on rhs
+fn user = {name: {ceo.name}}
+fn user = {name: {
+  ceo.name
+}}
+// braced + constrained expr
+fn user = {name: {(ceo.name: string)}}
+
+
+// Punning
+fn r = {a} // actually not a record, just an expression in braces
+fn r = {a: a} // single-element record, not punned
+fn r = {A.a: a} // single-element record, not punned
+fn r = {a, b}
+fn r = {a, b, c: 42}
+fn r = {A.a, b}
+fn r = {A.a: a, b}
+fn r = {a: a, b}
+fn r = {a, b: b}
+
+// Punning + comments
+fn r = {
+  // a
+  a,
+  // b
+  b,
+}
+fn r = {
+  a, // a
+  b, // b
+}
+fn r = {
+  /* a */
+  a,
+  /* b */
+  b,
+}
+fn r = {
+  a /* a */,
+  b /* b */,
+}
+fn r = {a /* a */, b /* b */}
+
+fn r = {x: ? None, y: ?None, z: ? (None:tt)}
+
+fn z = name => { name : ? name, x: 3}
+
+fn z = name => { ? name, x: 3}
+
+fn z = name => { name, ? x }
+
+fn zz = name => { name, ? x }
+
+fn _ = switch z {
+  | {x: ? None, y: ? None, z: ? (None:tt)} => 11
+  | {name:  ? name, x: 3} => 42
+  | {name:  ? dd, x: 3} => 42
+  | {x: ? None, y: ? None, z: ? (None:tt)} => 11
+  | {name: ? name, x: 3} => 42
+  | {? name, x: 3} => 4242
+}
+
+struct tt { {x:int, y?: string}
+
+struct ttt { {x:int, y?: string}
+
+struct x { {a: int}
+
+struct x { {aaaaaaaaaaaa: int, bbbbbbbbbbbb: int, cccccccccccc: int,  dddddddddddd: int, eeeeeeeeeeee: int, ffffffffffffffff: int}
+
+struct y { {a: int
+}
+
+struct z { {
+  a: int,
+}
+
+fn optParen = { x:3, y: ? (someBool ? Some("") : None) }
+fn optParen = { x:3, y: ? (3+4) }
+fn optParen = { x:3, y: ? (foo(bar)) }
+fn optParen = { x:3, y: ? (foo->bar) }
+fn optParen = { x:3, y: ? (()=>3) }
+fn optParen = { x:3, y: ? (-3) }
+
+fn x = {a: 2}
+fn x = {a: 2, bbbbbbbbbbbbbbbbbbbbb: 22222222222, ccccccccccccccccccccc: 22222222222222222, ddddddddddddddddddddd: 2222222222222}
+fn x = {a: 2
+}
+fn x = {
+  a: 2
+}
+

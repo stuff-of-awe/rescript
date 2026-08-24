@@ -1,7 +1,193 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module RGLConstants;
 
-// TODO: Complete semantic implementation
+fn triangles = 4
+
+fn triangle_strip = 5
+
+fn texture0 = 33984
+
+fn texture1 = 33985
+
+fn texture2 = 33986
+
+fn texture_2d = 3553
+
+fn blend = 3042
+
+fn texture_wrap_s = 10242
+
+fn texture_wrap_t = 10243
+
+fn clamp_to_edge = 33071
+
+fn src_alpha = 770
+
+fn one_minus_src_alpha = 771
+
+fn dst_alpha = 772
+
+fn depth_test = 2929
+
+fn cull_face = 2884
+
+fn rgb = 6407
+
+fn rgba = 6408
+
+fn triangle_fan = 6
+
+fn array_buffer = 34962
+
+fn element_array_buffer = 34963
+
+fn array_buffer_binding = 34964
+
+fn element_array_buffer_binding = 34965
+
+fn stream_draw = 35040
+
+fn static_draw = 35044
+
+fn dynamic_draw = 35048
+
+fn buffer_size = 34660
+
+fn buffer_usage = 34661
+
+fn float_ = 5126
+
+fn unsigned_int = 5125
+
+fn current_vertex_attrib = 34342
+
+fn fragment_shader = 35632
+
+fn vertex_shader = 35633
+
+fn max_vertex_attribs = 34921
+
+fn max_vertex_uniform_vectors = 36347
+
+fn max_varying_vectors = 36348
+
+fn max_combined_texture_image_units = 35661
+
+fn max_vertex_texture_image_units = 35660
+
+fn max_texture_image_units = 34930
+
+fn max_fragment_uniform_vectors = 36349
+
+fn shader_struct = 35663
+
+fn delete_status = 35712
+
+fn link_status = 35714
+
+fn validate_status = 35715
+
+fn attached_shaders = 35717
+
+fn active_uniforms = 35718
+
+fn active_attributes = 35721
+
+fn shading_language_version = 35724
+
+fn current_program = 35725
+
+fn compile_status = 35713
+
+fn vendor = 7936
+
+fn renderer = 7937
+
+fn version = 7938
+
+fn float_vec2 = 35664
+
+fn float_vec3 = 35665
+
+fn float_vec4 = 35666
+
+fn int_vec2 = 35667
+
+fn int_vec3 = 35668
+
+fn int_vec4 = 35669
+
+fn bool_ = 35670
+
+fn bool_vec2 = 35671
+
+fn bool_vec3 = 35672
+
+fn bool_vec4 = 35673
+
+fn float_mat2 = 35674
+
+fn float_mat3 = 35675
+
+fn float_mat4 = 35676
+
+fn sampler_2d = 35678
+
+fn sampler_cube = 35680
+
+fn unpack_flip_y_webgl = 37440
+
+fn unpack_premultiply_alpha_webgl = 37441
+
+fn context_lost_webgl = 37442
+
+fn unpack_colorspace_conversion_webgl = 37443
+
+fn browser_default_webgl = 37444
+
+fn vertex_attrib_array_enabled = 34338
+
+fn vertex_attrib_array_size = 34339
+
+fn vertex_attrib_array_stride = 34340
+
+fn vertex_attrib_array_struct = 34341
+
+fn vertex_attrib_array_normalized = 34922
+
+fn vertex_attrib_array_pointer = 34373
+
+fn vertex_attrib_array_buffer_binding = 34975
+
+fn depth_buffer_bit = 256
+
+fn stencil_buffer_bit = 1024
+
+fn color_buffer_bit = 16384
+
+fn unsigned_short = 5123
+
+fn unsigned_byte = 5121
+
+fn texture_mag_filter = 10240
+
+fn texture_min_filter = 10241
+
+fn nearest = 9728
+
+fn linear = 9729
+
+fn nearest_mipmap_nearest = 9984
+
+fn linear_mipmap_nearest = 9985
+
+fn nearest_mipmap_linear = 9986
+
+fn linear_mipmap_linear = 9987
+
+fn framebuffer = 36160
+
+fn color_attachment0 = 36064
+

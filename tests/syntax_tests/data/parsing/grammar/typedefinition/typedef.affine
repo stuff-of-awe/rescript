@@ -1,7 +1,14 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module typedef;
 
-// TODO: Complete semantic implementation
+struct t 
+struct t and s
+
+struct t<'a>
+struct t<'a> and s<'a>
+struct t<'a, 'b> and s<'a, 'b>
+
+struct t<'a> = node<'a> and s<'b> = edge<'b>
+

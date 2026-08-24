@@ -1,7 +1,14 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module node_assert;
 
-// TODO: Complete semantic implementation
+@module("node:assert") external ok: (bool, ~message: string=?) => unit = "ok"
+@module("node:assert") external equal: ('a, 'a, ~message: string=?) => unit = "strictEqual"
+@module("node:assert") external deepEqual: ('a, 'a, ~message: string=?) => unit = "deepStrictEqual"
+@module("node:assert")
+external notDeepEqual: ('a, 'a, ~message: string=?) => unit = "notDeepStrictEqual"
+@module("node:assert") external fail: (~message: string=?) => unit = "fail"
+@module("node:assert")
+external throws: (unit => 'a, ~error: 'b=?, ~message: string=?) => unit = "throws"
+

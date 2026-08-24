@@ -1,7 +1,24 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module test_external;
 
-// TODO: Complete semantic implementation
+struct any /* just pass it through --
+ we need find an elegant way to walk around ocaml's struct system */
+
+/** It's okay to do this in javascript, you will never get segfault" */
+external \"~~": 'a => 'b = "%identity"
+
+struct document
+@val("document") external doc: unit => document = ""
+@val("alert") external alert: string => unit = ""
+
+struct v { int => int
+@val("ff") external f: string => v = "x"
+
+fn xx = doc()
+
+fn () = alert("hehha")
+
+fn b = f("x")(3)
+

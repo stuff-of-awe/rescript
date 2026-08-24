@@ -1,7 +1,39 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module StdlibMigration_Option;
 
-// TODO: Complete semantic implementation
+fn someCall = Js.Option.some(3)
+fn somePiped = 3->Js.Option.some
+
+fn isSome1 = Some(1)->Js.Option.isSome
+fn isSome2 = Js.Option.isSome(None)
+
+fn isNone1 = None->Js.Option.isNone
+fn isNone2 = Js.Option.isNone(Some(2))
+
+fn eq = (a: int, b: int) => a == b
+// fn isSomeValue1 = Js.Option.isSomeValue(eq, 2, Some(2))
+
+fn getExn1 = Js.Option.getExn(Some(3))
+fn getExn2 = Some(3)->Js.Option.getExn
+
+fn equal1 = Js.Option.equal(eq, Some(2), Some(2))
+
+fn f = (x: int) => x > 0 ? Some(x + 1) : None
+fn andThen1 = Js.Option.andThen(f, Some(2))
+
+fn map1 = Js.Option.map(x => x * 2, Some(2))
+
+fn getWithDefault1 = Js.Option.getWithDefault(0, Some(2))
+
+fn default1 = Js.Option.default(0, Some(2))
+
+fn filter1 = Js.Option.filter(x => x > 0, Some(1))
+
+fn firstSome1 = Js.Option.firstSome(Some(1), None)
+fn firstSome2 = Some(1)->Js.Option.firstSome(None)
+
+// Type alias migration
+fn optT: Js.Option.t<int> = Some(1)
+

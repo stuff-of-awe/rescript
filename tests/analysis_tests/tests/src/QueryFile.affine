@@ -1,7 +1,12 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module QueryFile;
 
-// TODO: Complete semantic implementation
+module Types = {
+  struct byAddress { SchemaAssets.input_ByAddress
+  struct location { SchemaAssets.input_Location
+
+  struct variables { {location: location}
+}
+

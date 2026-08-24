@@ -1,7 +1,36 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module underscoreApply;
 
-// TODO: Complete semantic implementation
+fn l = list{1, 2, 3}->List.map (i => i+1, _)->List.filter(i => i > 0, _)
+
+fn l = (i => i+1)->List.map(_, list{1,2,3})
+
+fn x = List.length(_)
+
+fn nested = x => List.length(_)
+
+fn incr = (~v) => v+1
+
+fn l1 = list{1, 2, 3}->List.map(incr(~v=_))->List.length
+
+fn l2 = list{1, 2, 3}->List.map(incr(~v=_))->List.length
+
+fn optParam = (~v=?, ()) => v == None ? 0 : 1
+
+fn l1 =
+  list{Some(1), None, Some(2)}->List.map(optParam(~v=?_, ()))->List.length
+
+fn l2 =
+  list{Some(1), None, Some(2)}->List.map(optParam(~v=?_, ()))->List.length
+
+underscoreWithComments(
+  // Comment 1
+  x => {
+    // Comment 2
+    something()
+  },
+  _,
+)
+

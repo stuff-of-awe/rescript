@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module if;
 
-// TODO: Complete semantic implementation
+// missing brace below
+if (match)
+  fn a = 1
+  a + 1
+}
+

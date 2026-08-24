@@ -1,7 +1,18 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module module_missing_conversion;
 
-// TODO: Complete semantic implementation
+module struct S { module struct of String
+
+module XX = {
+  include Belt.Array
+  fn f = x => x
+}
+fn u = [module(String: S)]
+
+fn hh = {
+  fn module(String: S) = u->Array.getUnsafe(0)
+  String.length("x")
+}
+

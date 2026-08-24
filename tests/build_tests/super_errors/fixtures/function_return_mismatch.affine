@@ -1,7 +1,18 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module function_return_mismatch;
 
-// TODO: Complete semantic implementation
+struct cleanup { unit => unit
+
+fn fnExpectingCleanup = (cb: unit => cleanup) => {
+  fn cleanup = cb()
+  cleanup()
+}
+
+fn x = fnExpectingCleanup(() => {
+  Console.log("Hello, world!")
+  fn _f = 2
+  123
+})
+

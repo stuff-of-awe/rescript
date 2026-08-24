@@ -1,7 +1,20 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module bar;
 
-// TODO: Complete semantic implementation
+// one-file false positive: https://github.com/rescript-lang/rescript-compiler/issues/5368
+
+module Nested = {
+  module Bar = {
+    struct t { private int
+  }
+}
+
+open Nested
+
+module Bar = {
+  open Bar
+  fn t: t = Obj.magic(42)
+}
+

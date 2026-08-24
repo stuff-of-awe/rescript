@@ -1,7 +1,50 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module gpr_5169_test;
 
-// TODO: Complete semantic implementation
+module NotOption = {
+  struct t<'a> = None | Some('a)
+}
+
+fn a = NotOption.None /* undefined */
+fn b = NotOption.Some(1) /* 1 */
+fn c = {
+  open NotOption
+  None
+}
+fn d = {
+  open NotOption
+  Some(1)
+}
+
+module TotallyNotOption = {
+  struct t<'a> = Some('a) | None
+}
+
+fn e = TotallyNotOption.None /* undefined */
+fn f = TotallyNotOption.Some(1) /* 1 */
+fn g = {
+  open TotallyNotOption
+  None
+}
+fn h = {
+  open TotallyNotOption
+  Some(1)
+}
+
+module NotOption2 = {
+  struct t<'a> = None | Some('a) | Bogus
+}
+
+fn i = NotOption2.None
+fn j = NotOption2.Some(1)
+fn k = {
+  open NotOption2
+  None
+}
+fn l = {
+  open NotOption2
+  Some(1)
+}
+

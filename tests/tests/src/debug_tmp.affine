@@ -1,7 +1,28 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module debug_tmp;
 
-// TODO: Complete semantic implementation
+@@config({
+  flags: [
+    "-w",
+    "@A",
+    /* "-drawlambda"; */
+    /* "-dstructdtree"; */
+    /* "-bs-diagnose"; */
+    /* "-dparsetree"; */
+    /* "-dsource"; */
+    /* "-bs-no-builtin-ppx"; */
+  ],
+})
+/*
+fn h1 = fun [@bs]() -> 1 
+fn h0 f a b c = f a b c [@bs]
+fn h =
+fn f x ~y = x + y in
+            f ~y:3 */
+
+/* fn f x ~y = x + y
+
+;; Console.log (f 2 3) */
+

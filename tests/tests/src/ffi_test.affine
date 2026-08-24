@@ -1,7 +1,48 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module ffi_test;
 
-// TODO: Complete semantic implementation
+@val external f: int => int = "xx"
+
+fn u = () => f(3)
+fn v = Js.Null.empty
+
+fn (a, b, c, d) = (true, false, Js.Null.empty, Js.Undefined.empty)
+
+module Textarea = {
+  struct t
+  @new external create: unit => t = "TextArea"
+  /* TODO: */
+  @set external set_minHeight: (t, int) => unit = "minHeight"
+  @get external get_minHeight: t => int = "minHeight"
+  @send external draw: (t, string) => unit = "string"
+}
+
+/*
+external never_used : Textarea.t ->  int -> int  = "minHeight" [@@get]
+
+fn v = never_used (Textarea.create ()) 3 
+*/
+module Int32Array = {
+  struct t
+  @new external create: int => t = "Int32Array"
+  @get_index external get: (t, int) => int = ""
+  @set_index external set: (t, int, int) => unit = ""
+}
+
+fn v = () => {
+  fn u = Textarea.create()
+  Textarea.set_minHeight(u, 3)
+  Textarea.get_minHeight(u)
+}
+/* Textarea.set_minHeight_x */
+
+fn f = () => {
+  module Array = Int32Array
+  fn v = Array.create(32)
+
+  Int32Array.set(v, 0, 3)
+  Int32Array.get(v, 0)
+}
+

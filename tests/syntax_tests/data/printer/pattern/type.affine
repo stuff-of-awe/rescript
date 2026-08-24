@@ -1,7 +1,18 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module type;
 
-// TODO: Complete semantic implementation
+fn #...shape = x
+fn #...\"Shape" = x
+fn #...\"struct" = x
+fn #...\"test 🏚" = x
+fn #...\"Shape✅" = x
+
+switch (selectedChoice, value) {
+| (#...A.a, #...A.a) => true
+| (#...A.b, #...A.b) => true
+| (#...A.c, #...A.c) => true
+| _ => false
+}
+

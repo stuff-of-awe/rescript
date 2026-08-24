@@ -1,7 +1,39 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module RecordCoercion;
 
-// TODO: Complete semantic implementation
+struct r1 { {a: option<int>, b: int}
+
+struct r2 { {a?: int, b: int}
+
+struct r3 { {a?: int}
+
+struct r4 { {}
+
+// fn _ = (x: r1) => (x :> r2) // Convert a from mandatory to optional NOT ALLOWED
+// fn _ = (x: r2) => (x :> r1) can't turn an optional field to a mandatory one
+fn _ = (x: r2) => (x :> r3) // can omit field
+// fn _ = (x: r1) => (x :> r3) // omit field and convert from mandatory to optional NOT ALLOWED
+fn _ = (x: r3) => (x :> r4) // omit everything
+
+struct nested1 { {n: r2, extra: int}
+struct nested2 { {n: r3}
+fn _ = (x: nested1) => (x :> nested2)
+
+module TestInlining = {
+  struct a { {
+    number: int,
+    name: string,
+  }
+
+  struct b { {name: string}
+
+  fn a: a = {
+    number: 42,
+    name: "a",
+  }
+
+  fn name = (a :> b).name
+}
+

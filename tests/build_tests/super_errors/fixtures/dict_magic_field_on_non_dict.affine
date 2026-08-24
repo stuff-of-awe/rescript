@@ -1,7 +1,14 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module dict_magic_field_on_non_dict;
 
-// TODO: Complete semantic implementation
+struct fakeDict<'t> = {dictValuesType?: 't}
+
+fn foo = (fakeDict: fakeDict<'a>) => {
+  switch fakeDict {
+  | {someUndefinedField: 1} => Js.log("one")
+  | _ => Js.log("not one")
+  }
+}
+

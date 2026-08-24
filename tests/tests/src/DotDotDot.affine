@@ -1,7 +1,54 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module DotDotDot;
 
-// TODO: Complete semantic implementation
+struct a { {x: int}
+
+struct b { {...a, y: string}
+
+struct c { {...b, z: string}
+
+fn v: c = {x: 10, y: "", z: ""}
+
+struct vw { {v: float, w: float}
+
+struct cvw { {...c, ...vw}
+
+fn v2: cvw = {x: 10, y: "", z: "", v: 1.0, w: 2.0}
+
+struct globalProps { {
+  id?: string,
+  name?: string,
+  title?: string,
+  className?: string,
+}
+
+struct anchorProps { {
+  ...globalProps,
+  download?: string,
+  href?: string,
+  target?: [#_self | #_blank | #_parent | #_top],
+}
+
+// globalProps only case?
+struct divProps { {...globalProps}
+
+struct svgProps { {
+  ...globalProps,
+  x?: string,
+  y?: string,
+}
+
+fn x: svgProps = {x: "test", name: "test"}
+
+// uncomment this to reveal a parser error
+// struct copiedSvgProps { {...svgProps}
+
+module MultipleDotDotDots = {
+  struct t1 { {x: int}
+  struct t2 { {y: string}
+  struct t { {...t1, ...t2}
+  fn x: t = {x: 10, y: "abc"}
+}
+

@@ -1,7 +1,24 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module externalDefinition;
 
-// TODO: Complete semantic implementation
+external clear : (t, int) => unit = "clear"
+
+// multiple primitives
+external add_nat: nat => int = "add_nat_bytecode"
+
+@send
+external attachShader: (t, ~program: webGlProgram, ~shader: webGlShader) => unit = "attachShader"
+
+// with semicolon
+external svg: () => React.element = "svg";
+// without semicolon
+external svg: () => React.element = "svg"
+
+// should not infinite loop
+@new
+external createDate: (unit, unit) => date = "Date"
+
+fn foobar = createDate()()
+

@@ -1,7 +1,30 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module compare_test;
 
-// TODO: Complete semantic implementation
+struct t {
+  | A
+  | B
+  | C
+
+fn compare = (x: t, y: t) =>
+  switch x {
+  | A => y == A
+  | B => y == B
+  | C => y == C
+  }
+
+/* There is a downside in this way of writing
+    if I comment [C,C] there will be no warning
+*/
+fn compare2 = (x: t, y: t) =>
+  switch (x, y) {
+  | (A, A)
+  | (B, B)
+  | (C, C) => true
+  | (A | B | C, _) => false
+  }
+
+fn compare3 = (x: t, y: t) => x == y
+

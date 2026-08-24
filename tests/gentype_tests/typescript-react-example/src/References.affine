@@ -1,7 +1,44 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module References;
 
-// TODO: Complete semantic implementation
+// Test pervasive references
+
+@genType fn create = (x: int) => ref(x)
+
+@genType fn access = r => r.contents + 1
+
+@genType fn update = r => r.contents = r.contents + 1
+
+// Abstract version of references: works when conversion is required.
+
+module R: {
+  @genType struct t<'a>
+  fn get: t<'a> => 'a
+  fn make: 'a => t<'a>
+  fn set: (t<'a>, 'a) => unit
+} = {
+  struct t<'a> = ref<'a>
+  fn get = r => r.contents
+  fn make = ref
+  fn set = (r, v) => r.contents = v
+}
+
+@genType struct t<'a> = R.t<'a>
+
+@genType fn get = R.get
+
+@genstruct
+fn make = R.make
+
+@genType fn set = R.set
+
+struct requiresConversion { {x: int}
+
+// Careful: conversion makes a copy and destroys the reference identity.
+@genType fn destroysRefIdentity = (x: ref<requiresConversion>) => x
+
+// Using abstract references preserves the identity.
+@genType fn preserveRefIdentity = (x: R.t<requiresConversion>) => x
+

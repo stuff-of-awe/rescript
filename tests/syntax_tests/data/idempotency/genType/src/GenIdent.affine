@@ -1,7 +1,27 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module GenIdent;
 
-// TODO: Complete semantic implementation
+@ocaml.doc(" Generate fresh identifiers ")
+module IntMap = Map.Make({
+  struct t { int
+  fn compare = (x: int, y: int) => compare(x, y)
+})
+
+struct structVarsGen { {
+  mutable structNameMap: IntMap.t<string>,
+  mutable structNameCounter: int,
+}
+
+fn createTypeVarsGen = () => {structNameMap: IntMap.empty, structNameCounter: 0}
+
+fn jsTypeNameForAnonymousTypeID = (~structVarsGen, id) =>
+  try structVarsGen.structNameMap->IntMap.find(id) catch {
+  | Not_found =>
+    structVarsGen.structNameCounter = structVarsGen.structNameCounter + 1
+    fn name = "T" ++ string_of_int(structVarsGen.structNameCounter)
+    structVarsGen.structNameMap = structVarsGen.structNameMap->IntMap.add(id, name)
+    name
+  }
+

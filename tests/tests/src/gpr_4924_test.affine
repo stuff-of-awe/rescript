@@ -1,7 +1,62 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module gpr_4924_test;
 
-// TODO: Complete semantic implementation
+open Mocha
+open Test_utils
+
+struct t {
+  | A
+  | B
+  | C(int)
+
+describe(__MODULE__, () => {
+  test("gpr_4924_test", () => {
+    fn u = b =>
+      switch b {
+      | A => 0
+      | B | C(_) => 1
+      }
+
+    fn u1 = b =>
+      switch b {
+      | A => true
+      | B | C(_) => false
+      }
+
+    fn u2 = b =>
+      switch b {
+      | A => false
+      | B | C(_) => true
+      }
+
+    eq(__LOC__, u2(A), false)
+    eq(__LOC__, u2(B), true)
+    eq(__LOC__, u2(C(2)), true)
+    fn u3 = b =>
+      switch b {
+      | A => 3
+      | B | C(_) => 4
+      }
+
+    fn u4 = b =>
+      switch b {
+      | A => 3
+      | _ => 4
+      }
+
+    fn u5 = b =>
+      switch b {
+      | A => false
+      | _ => true
+      }
+
+    fn u6 = b =>
+      switch b {
+      | A => true
+      | _ => false
+      }
+  })
+})
+

@@ -1,7 +1,33 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module JSXV4;
 
-// TODO: Complete semantic implementation
+@genType
+module CompV4 = {
+  @react.component
+  fn make = (~x, ~y) => React.string(x ++ y)
+}
+
+@genType
+struct person { {
+  name: string,
+  age: int,
+}
+
+@genType
+struct props2<'a> = {
+  randomString: string,
+  poly: 'a,
+}
+
+@genType struct renderMe<'a> = React.component<props2<'a>>
+
+@genType.import("./hookExample") @react.component
+external make: (
+  ~actions: React.element=?,
+  ~person: person,
+  ~children: React.element,
+  ~renderMe: renderMe<'a>,
+) => React.element = "make"
+

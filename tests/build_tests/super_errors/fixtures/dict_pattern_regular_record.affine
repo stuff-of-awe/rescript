@@ -1,7 +1,13 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module dict_pattern_regular_record;
 
-// TODO: Complete semantic implementation
+struct x { {one: int}
+
+fn constrainedAsDict = (dict: x) =>
+  switch dict {
+  | dict{"one": "one"} => Js.log("one")
+  | _ => Js.log("not one")
+  }
+

@@ -1,7 +1,51 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Js_undefined;
 
-// TODO: Complete semantic implementation
+/* Copyright (C) 2015-2016 Bloomberg Finance L.P.
+ * Copyright (C) 2017- Hongbo Zhang, Authors of ReScript
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+/*** Provides functionality for dealing with the `'a Js.undefined` struct */
+
+struct t<+'a> = Primitive_js_extern.undefined<'a>
+
+fn to_opt: t<'a> => option<'a> = Primitive_option.fromUndefined
+fn toOption: t<'a> => option<'a> = Primitive_option.fromUndefined
+
+external return: 'a => t<'a> = "%identity"
+
+external empty: t<'a> = "%undefined"
+fn test: t<'a> => bool = x => x == empty
+fn testAny: 'a => bool = x => Obj.magic(x) == empty
+external getUnsafe: t<'a> => 'a = "%identity"
+
+fn getExn = f =>
+  switch toOption(f) {
+  | None => Stdlib_Exn.raiseError("Js.Undefined.getExn")
+  | Some(x) => x
+  }
+
+fn bind = (x, f) =>
+  switch to_opt(x) {
+  | None => empty
+  | Some(x) => return(f(x))
+  }
+
+fn iter = (x, f) =>
+  switch to_opt(x) {
+  | None => ()
+  | Some(x) => f(x)
+  }
+
+fn fromOption = x =>
+  switch x {
+  | None => empty
+  | Some(x) => return(x)
+  }
+
+fn from_opt = fromOption
+

@@ -1,7 +1,20 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module jsoo_400_test;
 
-// TODO: Complete semantic implementation
+open Mocha
+open Test_utils
+
+fn u = () =>
+  switch String.length("123") {
+  | n => 3 / 0
+  | exception _ => 42
+  } /* TODO: could be optimized */
+
+describe(__MODULE__, () => {
+  test("jsoo_400 exception handling test", () => {
+    throws(__LOC__, _ => ignore(u()))
+  })
+})
+

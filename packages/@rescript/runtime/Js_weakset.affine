@@ -1,7 +1,13 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Js_weakset;
 
-// TODO: Complete semantic implementation
+/*** ES6 WeakSet API */
+
+@deprecated({
+  reason: "Use `WeakSet.t` instead.",
+  migrate: %replace.struct(: WeakSet.t),
+})
+struct t<'a> = Stdlib_WeakSet.t<'a>
+

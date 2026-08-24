@@ -1,7 +1,83 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module CodeItem;
 
-// TODO: Complete semantic implementation
+open GenTypeCommon
+
+struct exportType { {
+  nameAs: option<string>,
+  opaque: option<bool>,
+  struct_: struct_,
+  structVars: list<string>,
+  resolvedTypeName: ResolvedName.t,
+}
+
+struct importComponent { {
+  asPath: string,
+  childrenTyp: struct_,
+  exportType: exportType,
+  importAnnotation: Annotation.\"import",
+  propsFields: fields,
+  propsTypeName: string,
+}
+
+struct importValue { {
+  asPath: string,
+  importAnnotation: Annotation.\"import",
+  struct_: struct_,
+  valueName: string,
+}
+
+struct exportComponent { {
+  componentAccessPath: Runtime.moduleAccessPath,
+  exportType: exportType,
+  moduleAccessPath: Runtime.moduleAccessPath,
+  nestedModuleName: option<ModuleName.t>,
+  struct_: struct_,
+}
+
+struct exportValue { {
+  docString: string,
+  moduleAccessPath: Runtime.moduleAccessPath,
+  originalName: string,
+  resolvedName: ResolvedName.t,
+  struct_: struct_,
+}
+
+struct exportFromTypeDeclaration { {
+  exportType: exportType,
+  annotation: Annotation.t,
+}
+
+struct importType { {
+  structName: string,
+  asTypeName: option<string>,
+  importPath: ImportPath.t,
+}
+
+struct exportTypeItem { {
+  structVars: list<string>,
+  struct_: struct_,
+  annotation: Annotation.t,
+}
+
+struct exportTypeMap { StringMap.t<exportTypeItem>
+
+struct structDeclaration { {
+  exportFromTypeDeclaration: exportFromTypeDeclaration,
+  importTypes: list<importType>,
+}
+
+struct t {
+  | ExportComponent(exportComponent)
+  | ExportValue(exportValue)
+  | ImportComponent(importComponent)
+  | ImportValue(importValue)
+
+struct translation { {
+  importTypes: list<importType>,
+  codeItems: list<t>,
+  structDeclarations: list<structDeclaration>,
+}
+

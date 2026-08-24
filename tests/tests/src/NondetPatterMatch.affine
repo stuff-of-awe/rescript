@@ -1,7 +1,39 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module NondetPatterMatch;
 
-// TODO: Complete semantic implementation
+struct action {
+  | WithoutPayload1
+  | WithoutPayload2
+  | WithPayload2({y: int})
+  | WithPayload3({y: int})
+  | WithPayload5({y: int})
+  | WithPayload6({x: int})
+  | WithPayload7({y: int})
+  | WithPayload8({x: int})
+
+fn f1 = (action: action) => {
+  switch action {
+  | WithPayload5(_)
+  | WithPayload6(_)
+  | WithPayload7(_)
+  | WithPayload8(_) =>
+    Console.log("hello")
+  | _ => ()
+  }
+  42
+}
+
+fn f2 = (action: action) => {
+  switch action {
+  | WithPayload5(_)
+  | WithPayload6(_)
+  | WithPayload7(_)
+  | WithPayload8(_) =>
+    Console.log("hello")
+  | _ => ()
+  }
+  42
+}
+

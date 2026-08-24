@@ -1,7 +1,40 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module CoursesCurriculum__LatestSubmission;
 
-// TODO: Complete semantic implementation
+struct t { {
+  targetId: string,
+  passedAt: option<string>,
+  evaluatorId: option<string>,
+}
+
+fn decode = json => {
+  open Json.Decode
+  {
+    targetId: json->field("targetId", string),
+    passedAt: json->field("passedAt", nullable(string))->Js.Null.toOption,
+    evaluatorId: json->field("evaluatorId", nullable(string))->Js.Null.toOption,
+  }
+}
+
+fn targetId = t => t.targetId
+
+fn hasPassed = t =>
+  switch t.passedAt {
+  | Some(_time) => true
+  | None => false
+  }
+
+fn hasBeenEvaluated = t =>
+  switch t.evaluatorId {
+  | Some(_evaluator) => true
+  | None => false
+  }
+
+fn make = (~pending, ~targetId) => {
+  targetId: targetId,
+  passedAt: pending ? None : Some(Js.Date.make()->Js.Date.toISOString),
+  evaluatorId: None,
+}
+

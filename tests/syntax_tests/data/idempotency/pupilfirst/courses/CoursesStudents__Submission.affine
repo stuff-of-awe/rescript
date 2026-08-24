@@ -1,7 +1,62 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module CoursesStudents__Submission;
 
-// TODO: Complete semantic implementation
+struct t { {
+  id: string,
+  title: string,
+  createdAt: Js.Date.t,
+  passedAt: option<Js.Date.t>,
+  levelId: string,
+}
+
+fn make = (~id, ~title, ~createdAt, ~passedAt, ~levelId) => {
+  id: id,
+  title: title,
+  createdAt: createdAt,
+  passedAt: passedAt,
+  levelId: levelId,
+}
+
+fn id = t => t.id
+
+fn levelId = t => t.levelId
+
+fn title = t => t.title
+
+fn sort = submissions =>
+  submissions->ArrayUtils.copyAndSort((x, y) =>
+    DateFns.differenceInSeconds(y.createdAt, x.createdAt)->int_of_float
+  )
+
+fn failed = t =>
+  switch t.passedAt {
+  | Some(_passedAt) => false
+  | None => true
+  }
+
+fn createdAtPretty = t => t.createdAt->DateFns.format("MMMM D, YYYY")
+
+fn makeFromJs = submissions =>
+  submissions->Js.Array.map(submission =>
+    switch submission {
+    | Some(submission) =>
+      fn createdAt = submission["createdAt"]->Json.Decode.string->DateFns.parseString
+      fn passedAt = switch submission["passedAt"] {
+      | Some(passedAt) => Some(passedAt->Json.Decode.string->DateFns.parseString)
+      | None => None
+      }
+      list{
+        make(
+          ~id=submission["id"],
+          ~title=submission["title"],
+          ~createdAt,
+          ~passedAt,
+          ~levelId=submission["levelId"],
+        ),
+      }
+    | None => list{}
+    }
+  )
+

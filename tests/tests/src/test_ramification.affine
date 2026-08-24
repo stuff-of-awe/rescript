@@ -1,7 +1,71 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module test_ramification;
 
-// TODO: Complete semantic implementation
+fn ff = x => {
+  fn a = switch x {
+  | "0"
+  | "1"
+  | "2" => 3
+  | "3" => 4
+  | "4" => 6
+  | "7" => 7
+  | _ => 8
+  }
+  a + 3
+}
+
+fn f2 = x =>
+  switch x {
+  | "0"
+  | "1"
+  | "2" => 3
+  | "3" => 4
+  | "4" => 6
+  | "7" => 7
+  | _ => 8
+  } + 3
+
+struct u { A(int, int) | B(int)
+
+fn f = (x: u) => {
+  fn y = switch x {
+  | A(_) => 3
+  | B(_) => 4
+  }
+  y + 32
+}
+
+fn f2 = (x: u) => {
+  fn v = ref(0)
+  fn y = switch x {
+  | A(_) =>
+    v := 1
+    fn z = 1
+    fn z = z + 32
+    z + 3
+  | B(_) =>
+    v := 1
+    fn z = 1
+    fn z = z + 32
+    z + 4
+  }
+
+  y + 32
+}
+
+fn f3 = (x: u) => {
+  fn v = ref(0)
+  fn y = switch x {
+  | A(_) =>
+    v := 1
+    3
+  | B(_) =>
+    v := 1
+    4
+  }
+
+  y + 32
+}
+

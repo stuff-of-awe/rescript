@@ -1,7 +1,21 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module CoursesCurriculum__Coach;
 
-// TODO: Complete semantic implementation
+struct t { {
+  id: string,
+  userId: string,
+}
+
+fn id = t => t.id
+fn userId = t => t.userId
+
+fn decode = json => {
+  open Json.Decode
+  {
+    id: json->field("id", string),
+    userId: json->field("userId", string),
+  }
+}
+

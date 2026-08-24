@@ -1,7 +1,13 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Webapi__Dom__History;
 
-// TODO: Complete semantic implementation
+struct t { Dom.history
+struct state /* TODO: should be "anything that can be serializable" apparently */
+
+@get external length: t => int = ""
+@get external scrollRestoration: t => bool = "" /* experimental */
+@set external setScrollRestoration: (t, bool) => unit = "scrollRestoration" /* experimental */
+@get external state: t => state = ""
+

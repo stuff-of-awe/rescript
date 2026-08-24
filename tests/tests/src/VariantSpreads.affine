@@ -1,7 +1,26 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module VariantSpreads;
 
-// TODO: Complete semantic implementation
+module S = {
+  struct x { Foo | Bar
+  struct s { Five(int) | Six
+}
+
+struct a { One(bool, S.x) | Two
+
+struct b { | ...a | Three | Four | ...S.s
+
+fn b1: b = Two
+fn b2: b = One(true, Bar)
+
+fn c: b = Five(2)
+
+fn ddd: b = Six
+
+struct f { One({name: string, age?: int}) | Two
+struct q { | ...f | Three
+
+fn q: q = One({name: "hello"})
+

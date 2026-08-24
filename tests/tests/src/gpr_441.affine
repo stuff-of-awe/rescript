@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module gpr_441;
 
-// TODO: Complete semantic implementation
+/* external new_rectangle : */
+/* unit -> int  = "" [@@new] [@@module "@Rectangle"] */
+
+/* fn rect = new_rectangle */
+

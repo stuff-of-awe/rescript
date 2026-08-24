@@ -1,7 +1,18 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module DocExtraction2;
 
-// TODO: Complete semantic implementation
+struct t { string
+
+fn getStr = () => "123"
+
+fn make = getStr
+
+module InnerModule = {
+  struct t { unit
+  fn make = () => ()
+}
+
+// ^dex
+

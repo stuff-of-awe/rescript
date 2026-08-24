@@ -1,7 +1,18 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module list;
 
-// TODO: Complete semantic implementation
+// ocaml style list with array syntax
+fn flags = reasonFormat ? {
+  fn parts = Utils.split_on_char(' ', flags)
+  fn rec loop = (items) => {
+    switch(items) {
+      | ["-pp", _ppFlag, ...rest] => loop(rest)
+      | [x, ...rest] => [x, ...loop(rest)]
+      | [] => []
+    }
+  };
+  loop(parts)->String.concat(" ")
+} : flags
+

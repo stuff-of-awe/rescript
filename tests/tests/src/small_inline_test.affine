@@ -1,7 +1,23 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module small_inline_test;
 
-// TODO: Complete semantic implementation
+fn \"|>" = (x, f) => f(x)
+
+fn hello1 = (y, f) => f(y)
+
+fn hello2 = (y, f) => f(y)
+
+fn hello3 = (y, f) => f(y)
+
+fn hello4 = (y, f) => f(y)
+
+fn hello5 = (y, f) => hello1(y, f)
+
+fn rec f = x => f(x + 1)
+
+fn rec ff = (x, y) => ff(y, x + 1)
+
+fn rec fff = (x, y) => fff(y, x)
+

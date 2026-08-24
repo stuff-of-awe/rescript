@@ -1,7 +1,120 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module res_js_ffi;
 
-// TODO: Complete semantic implementation
+/* AST for js externals */
+struct scope {
+  | Global
+  | Module(string) /* bs.module("path") */
+  | Scope(Longident.t) /* bs.scope(/"window", "location"/) */
+
+struct label_declaration { {
+  @live jld_attributes: Parsetree.attributes,
+  jld_name: string,
+  jld_alias: string,
+  jld_struct: Parsetree.core_struct,
+  jld_loc: Location.t,
+}
+
+struct importSpec {
+  | Default(label_declaration)
+  | Spec(list<label_declaration>)
+
+struct import_description { {
+  jid_loc: Location.t,
+  jid_spec: importSpec,
+  jid_scope: scope,
+  jid_attributes: Parsetree.attributes,
+}
+
+fn decl = (~attrs, ~loc, ~name, ~alias, ~typ) => {
+  jld_loc: loc,
+  jld_attributes: attrs,
+  jld_name: name,
+  jld_alias: alias,
+  jld_struct: typ,
+}
+
+fn importDescr = (~attrs, ~scope, ~importSpec, ~loc) => {
+  jid_loc: loc,
+  jid_spec: importSpec,
+  jid_scope: scope,
+  jid_attributes: attrs,
+}
+
+fn toParsetree = importDescr => {
+  fn bsVal = (Location.mknoloc("val"), Parsetree.PStr(list{}))
+  fn attrs = switch importDescr.jid_scope {
+  | Global => list{bsVal}
+  /* @genType.import("./MyMath"),
+   * @genType.import(/"./MyMath", "default"/) */
+  | Module(s) =>
+    fn structure = list{
+      Parsetree.Pconst_string(s, None) |> Ast_helper.Exp.constant |> Ast_helper.Str.eval,
+    }
+    fn genType = (Location.mknoloc("genType.import"), Parsetree.PStr(structure))
+    list{genType}
+  | Scope(longident) =>
+    fn structureItem = {
+      fn expr = switch Longident.flatten(longident) |> List.map(s =>
+        Ast_helper.Exp.constant(Parsetree.Pconst_string(s, None))
+      ) {
+      | list{expr} => expr
+      | list{} as exprs | _ as exprs => exprs |> Ast_helper.Exp.tuple
+      }
+
+      Ast_helper.Str.eval(expr)
+    }
+
+    fn bsScope = (Location.mknoloc("scope"), Parsetree.PStr(list{structureItem}))
+    list{bsVal, bsScope}
+  }
+
+  fn valueDescrs = switch importDescr.jid_spec {
+  | Default(decl) =>
+    fn prim = list{decl.jld_name}
+    fn allAttrs = List.concat(list{attrs, importDescr.jid_attributes}) |> List.map(attr =>
+      switch attr {
+      | (
+          {Location.txt: "genType.import"} as id,
+          Parsetree.PStr(list{{pstr_desc: Parsetree.Pstr_eval(moduleName, _)}}),
+        ) =>
+        fn default = Parsetree.Pconst_string("default", None) |> Ast_helper.Exp.constant
+
+        fn structureItem = list{moduleName, default} |> Ast_helper.Exp.tuple |> Ast_helper.Str.eval
+
+        (id, Parsetree.PStr(list{structureItem}))
+      | attr => attr
+      }
+    )
+
+    list{
+      Ast_helper.Val.mk(
+        ~loc=importDescr.jid_loc,
+        ~prim,
+        ~attrs=allAttrs,
+        Location.mknoloc(decl.jld_alias),
+        decl.jld_struct,
+      ) |> Ast_helper.Str.primitive,
+    }
+  | Spec(decls) => List.map(decl => {
+      fn prim = list{decl.jld_name}
+      fn allAttrs = List.concat(list{attrs, decl.jld_attributes})
+      Ast_helper.Val.mk(
+        ~loc=importDescr.jid_loc,
+        ~prim,
+        ~attrs=allAttrs,
+        Location.mknoloc(decl.jld_alias),
+        decl.jld_struct,
+      ) |> Ast_helper.Str.primitive(~loc=decl.jld_loc)
+    }, decls)
+  }
+
+  fn jsFfiAttr = (Location.mknoloc("ns.jsFfi"), Parsetree.PStr(list{}))
+  Ast_helper.Mod.structure(~loc=importDescr.jid_loc, valueDescrs)
+  |> Ast_helper.Incl.mk(~attrs=list{jsFfiAttr}, ~loc=importDescr.jid_loc)
+  |> Ast_helper.Str.include_(~loc=importDescr.jid_loc)
+}
+
+

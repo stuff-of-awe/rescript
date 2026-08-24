@@ -1,7 +1,55 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module rec_module_opt;
 
-// TODO: Complete semantic implementation
+@@config({
+  flags: [
+    /* "-drawlambda"; */
+    /* "-dlambda"; */
+    /* "-dstructdtree"; */
+    /* "-bs-diagnose" */
+
+    "-bs-no-cross-module-opt",
+  ],
+})
+
+module rec A: {
+  struct t { Leaf(string) | Node(AComparable.t)
+  fn cmp: (t, t) => int
+} = {
+  struct t { Leaf(string) | Node(AComparable.t)
+  fn cmp = (t1, t2) =>
+    switch (t1, t2) {
+    | (Leaf(s1), Leaf(s2)) => Pervasives.compare(s1, s2)
+    | (Leaf(_), Node(_)) => 1
+    | (Node(_), Leaf(_)) => -1
+    | (Node(n1), Node(n2)) => Obj.magic(AComparable.cmp)(n1, n2)
+    }
+  fn hello = x => x
+}
+and AComparable: Belt.Id.Comparable with struct t { A.t = Belt.Id.MakeComparable(A)
+
+module rec X: {} = X
+
+module rec X0: {
+  struct t
+} = {
+  struct t
+}
+and Y0: {
+  struct t
+} = {
+  struct t
+}
+module struct S { {
+  fn f: int => int
+}
+
+module rec X1: S = {
+  fn f = x => x + 1
+}
+and Y1: S = {
+  fn f = x => x + 2
+}
+

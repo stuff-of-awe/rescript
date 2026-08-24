@@ -1,7 +1,18 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module DeadRT;
 
-// TODO: Complete semantic implementation
+struct moduleAccessPath {
+  | Root(string)
+  | Kaboom
+
+fn rec emitModuleAccessPath = moduleAccessPath =>
+  switch moduleAccessPath {
+  | Root(s) => s
+  | Kaboom => ""
+  }
+
+fn () = Js.log(Kaboom)
+
+

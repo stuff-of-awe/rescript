@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module list;
 
-// TODO: Complete semantic implementation
+switch x {
+| list{} => ()
+| list{1, list{} => ()
+| list{}...1, ...list{3, 4} => ()
+}
+

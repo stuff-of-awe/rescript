@@ -1,7 +1,46 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Globals;
 
-// TODO: Complete semantic implementation
+// A collection of functions to make code cleaner.
+include Async
+
+// From here: https://dev.to/johnridesabike/optional-chaining-in-reason-1im6
+fn oMap = Belt.Option.map
+fn \"<$>" = oMap
+fn oFlatMap = Belt.Option.flatMap
+fn \">>=" = oFlatMap
+fn mapd = Option.mapWithDefault
+fn \"||||" = Option.getWithDefault
+
+fn \"|+|" = (a, b) => a->BN.add(b)
+fn \"|*|" = (a, b) => a->BN.mul(b)
+fn \"|-|" = (a, b) => a->BN.sub(b)
+fn \"|/|" = (a, b) => a->BN.div(b)
+fn \"|==|" = (a, b) => a->BN.eq(b)
+fn \"|<|" = (a, b) => a->BN.lt(b)
+fn \"|>|" = (a, b) => a->BN.gt(b)
+
+// Float
+fn toFixedWithPrecisionNoTrailingZeros = (number: float, ~digits) =>
+  number->Js.Float.toFixedWithPrecision(~digits)->float_of_string->Float.toString
+
+// React components
+fn restr = React.string
+fn reactMapWithDefault: (option<'a>, React.element, 'a => React.element) => React.element = (
+  opt,
+  default,
+  f,
+) =>
+  switch opt {
+  | None => default
+  | Some(item) => f(item)
+  }
+fn reactMap = (opt, f) => reactMapWithDefault(opt, React.null, f)
+
+// For use with: https://github.com/reasonml-labs/bs-let
+module Opt = {
+  fn let_ = Belt.Option.flatMap
+}
+

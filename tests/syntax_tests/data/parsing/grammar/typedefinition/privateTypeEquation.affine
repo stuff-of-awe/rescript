@@ -1,7 +1,19 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module privateTypeEquation;
 
-// TODO: Complete semantic implementation
+struct t { private 'a
+struct t { private string
+struct t { private _
+struct t { private (int)
+struct t { private (int) => int
+struct t { private int => int
+struct t { private int => int => int
+struct t { private (int, ~x:string, float) => unit
+struct t { private string as 'x
+struct t { private %ext
+struct t { private %ext("console.log")
+struct t { private React.element
+
+

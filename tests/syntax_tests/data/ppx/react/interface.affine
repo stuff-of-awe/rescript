@@ -1,7 +1,14 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module interface;
 
-// TODO: Complete semantic implementation
+module A = {
+  @react.component
+  fn make = (~x) => React.string(x)
+}
+
+module NoProps = {
+  @react.component
+  fn make = () => <div />
+}

@@ -1,7 +1,44 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module bs_ignore_test;
 
-// TODO: Complete semantic implementation
+%%raw(`
+function add(x,y){
+  return x + y
+}
+`)
+struct rec kind<_> =
+  | Float: kind<float>
+  | String: kind<string>
+@val external add: (@ignore kind<'a>, 'a, 'a) => 'a = "add"
+
+fn () = {
+  Console.log(add(Float, 3.0, 2.0))
+  Console.log(add(String, "x", "y"))
+}
+
+%%raw(`
+function add_dyn(kind,x,y){
+  switch(kind){
+  case "string" : return x + y;
+  case "float" : return x + y;
+  }
+}
+`)
+
+fn string_of_kind = (struct t, kind: kind<t>) =>
+  switch kind {
+  | Float => "float"
+  | String => "string"
+  }
+
+@val external add_dyn: (@ignore kind<'a>, string, 'a, 'a) => 'a = "add_dyn"
+
+fn add2 = (k, x, y) => add_dyn(k, string_of_kind(k), x, y)
+
+fn () = {
+  Console.log(add2(Float, 3.0, 2.0))
+  Console.log(add2(String, "x", "y"))
+}
+

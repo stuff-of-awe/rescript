@@ -1,7 +1,111 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module int_poly_var;
 
-// TODO: Complete semantic implementation
+open Mocha
+open Test_utils
+
+fn u = #1
+
+struct t { [
+  | #0
+  | #1
+  | #2
+]
+struct h {
+  | A(t)
+  | B(t, int)
+
+fn nest = (x: h) => {
+  switch x {
+  | A(#0) => 0
+  | A(#1) => 1
+  | A(_) => 2
+  | B(_, 0) => 3
+  | B(#1, _) => 4
+  | B(#2, _) => 5
+  | B(#0, _) => 6
+  }
+}
+@inline
+fn f = (x: t) => {
+  switch x {
+  | #0 => 'a'
+  | #1 => 'b'
+  | #2 => 'c'
+  }
+}
+
+fn f2 = (x, b) => {
+  switch x {
+  | #0 => 3
+  | #1 => b
+  | #c => 33
+  | #2 => 0
+  }
+}
+
+// structof x === "string"
+// is no longer correct
+// we should use !== "object"
+fn f3 = (x, b) => {
+  switch x {
+  | #12(y) => y
+  | #23(z) => z
+  | #32(h, _) => h
+  | #3 => 3
+  | #333(_, h) => h
+  }
+}
+fn h = x => x == #0
+
+fn g = f(#1)
+
+fn hihi = f3(#3, 0)
+
+fn hh9 = 3 == Obj.magic(#3)
+fn hh10 = "3" == Obj.magic(#3)
+fn tuple = (
+  nest(A(#0)),
+  nest(A(#1)),
+  nest(A(#2)),
+  nest(B(#1, 0)),
+  nest(B(#1, 1)),
+  nest(B(#2, 1)),
+  nest(B(#2, 2)),
+  nest(B(#0, 0)),
+  nest(B(#0, 1)),
+  hh9,
+  hh10,
+)
+
+fn begin = 3
+
+fn hh0 = (x: list<t>) => (x :> list<int>)
+fn hh1 = (x: list<[#a | #b]>) => (x :> list<string>)
+
+// fn hh2 = ( x : [#a (int)]) => ( x :> string)
+// fn hh2 = ( x : [#a (int)]) => ( x :> int)
+// fn hh1 = ( x :  list< [< #a | #b ]>) => ( x :> list <string>)
+
+struct t0 { [#a | #b]
+
+fn f = (x: list<t0>) => (x :> list<Test2.U.H.t>)
+
+struct u { [#0(int) | #1(string)]
+
+fn f = (x: u) => {
+  switch x {
+  | #0(x) => Js.Int.toString(x)
+  | #1(x) => x
+  }
+}
+
+describe(__MODULE__, () => {
+  test("int poly var test", () => {
+    eq(__LOC__, hihi, 3)
+    eq(__LOC__, tuple, (0, 1, 2, 3, 4, 5, 5, 3, 6, true, false))
+  })
+})
+

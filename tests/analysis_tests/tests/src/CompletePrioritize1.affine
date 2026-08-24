@@ -1,7 +1,14 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module CompletePrioritize1;
 
-// TODO: Complete semantic implementation
+module Test = {
+  struct t { {name: int}
+  fn add = (a: float) => a +. 1.0
+  fn name = t => t.name
+}
+fn a: Test.t = {name: 4}
+// a->
+//    ^com
+

@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module CourseExports__Types;
 
-// TODO: Complete semantic implementation
+module Course = CourseExports__Course
+module CourseExport = CourseExports__CourseExport
+module Tag = CourseExports__Tag
+

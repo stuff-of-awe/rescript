@@ -1,7 +1,130 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module CoursesStudents__StudentDetails;
 
-// TODO: Complete semantic implementation
+struct averageGrade { {
+  evaluationCriterionId: string,
+  grade: float,
+}
+
+struct t { {
+  id: string,
+  email: string,
+  phone: option<string>,
+  coachNotes: array<CoursesStudents__CoachNote.t>,
+  evaluationCriteria: array<CoursesStudents__EvaluationCriterion.t>,
+  socialLinks: array<string>,
+  totalTargets: int,
+  targetsCompleted: int,
+  quizScores: array<string>,
+  averageGrades: array<averageGrade>,
+  completedLevelIds: array<string>,
+  team: CoursesStudents__TeamInfo.t,
+}
+
+fn team = t => t.team
+
+fn student = t => t.team->CoursesStudents__TeamInfo.studentWithId(t.id)
+
+fn name = t => t->student->CoursesStudents__TeamInfo.studentName
+
+fn title = t => t->student->CoursesStudents__TeamInfo.studentTitle
+
+fn email = t => t.email
+
+fn levelId = t => t.team->CoursesStudents__TeamInfo.levelId
+
+fn phone = t => t.phone
+
+fn socialLinks = t => t.socialLinks
+
+fn avatarUrl = t => t->student->CoursesStudents__TeamInfo.studentAvatarUrl
+
+fn coachNotes = t => t.coachNotes
+
+fn teamCoachUserIds = t => t.team->CoursesStudents__TeamInfo.coachUserIds
+
+fn makeAverageGrade = gradesData =>
+  gradesData->Js.Array.map(gradeData => {
+    evaluationCriterionId: gradeData["evaluationCriterionId"],
+    grade: gradeData["averageGrade"],
+  })
+
+fn totalTargets = t => t.totalTargets->float_of_int
+
+fn gradeAsPercentage = (
+  averageGrade: averageGrade,
+  evaluationCriterion: CoursesStudents__EvaluationCriterion.t,
+) => {
+  fn maxGrade = evaluationCriterion.maxGrade->float_of_int
+  averageGrade.grade /. maxGrade *. 100.0->int_of_float->string_of_int
+}
+
+fn targetsCompleted = t => t.targetsCompleted->float_of_int
+
+fn quizzesAttempted = t => t.quizScores->Array.length->string_of_int
+
+fn evaluationCriteria = t => t.evaluationCriteria
+
+fn averageGrades = t => t.averageGrades
+
+fn completedLevelIds = t => t.completedLevelIds
+
+fn gradeValue = averageGrade => averageGrade.grade
+
+fn evaluationCriterionForGrade = (grade, evaluationCriteria, componentName) =>
+  evaluationCriteria->ArrayUtils.unsafeFind(
+    ec => CoursesStudents__EvaluationCriterion.id(ec) == grade.evaluationCriterionId,
+    "Unable to find evaluation criterion with id: " ++
+    (grade.evaluationCriterionId ++
+    (" in component: " ++ componentName)),
+  )
+
+fn addNewNote = (note, t) => {
+  fn notes = Array.append(t.coachNotes, [note])
+  {...t, coachNotes: notes}
+}
+
+fn removeNote = (noteId, t) => {
+  fn notes = t.coachNotes->Js.Array.filter(note => CoursesStudents__CoachNote.id(note) != noteId)
+  {...t, coachNotes: notes}
+}
+
+fn computeAverageQuizScore = quizScores => {
+  fn sumOfPercentageScores =
+    quizScores
+    ->Array.map(quizScore => {
+      fn fractionArray = quizScore->String.split_on_char('/')->Array.of_list
+      fn (numerator, denominator) = (
+        fractionArray[0]->float_of_string,
+        fractionArray[1]->float_of_string,
+      )
+      numerator /. denominator *. 100.0
+    })
+    ->Js.Array.reduce((a, b) => a +. b, 0.0)
+  sumOfPercentageScores /. (quizScores->Array.length->float_of_int)
+}
+
+fn averageQuizScore = t =>
+  t.quizScores->ArrayUtils.isEmpty ? None : Some(computeAverageQuizScore(t.quizScores))
+
+fn makeFromJs = (id, studentDetails) => {
+  id: id,
+  email: studentDetails["email"],
+  phone: studentDetails["phone"],
+  coachNotes: studentDetails["coachNotes"]->Js.Array.map(note =>
+    note->CoursesStudents__CoachNote.makeFromJs
+  ),
+  evaluationCriteria: studentDetails["evaluationCriteria"]->CoursesStudents__EvaluationCriterion.makeFromJs,
+  socialLinks: studentDetails["socialLinks"],
+  totalTargets: studentDetails["totalTargets"],
+  targetsCompleted: studentDetails["targetsCompleted"],
+  quizScores: studentDetails["quizScores"],
+  averageGrades: studentDetails["averageGrades"]->makeAverageGrade,
+  completedLevelIds: studentDetails["completedLevelIds"],
+  team: studentDetails["team"]->CoursesStudents__TeamInfo.makeFromJS,
+}
+
+fn teamHasManyStudents = t => t.team->CoursesStudents__TeamInfo.students->Array.length > 1
+

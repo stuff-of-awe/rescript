@@ -1,7 +1,27 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Webapi__Dom__DomTokenList__test;
 
-// TODO: Complete semantic implementation
+open Webapi.Dom
+open DomTokenList
+
+fn tlist = document->Document.createElement("div")->Element.classList
+
+fn _ = length(tlist)
+fn _ = item(3, tlist)
+
+add("my-class", tlist)
+addMany(["my-class", "my-other-class"], tlist)
+fn _ = contains("my-class", tlist)
+forEach((item, _) => print_endline(item), tlist)
+remove("my-class", tlist)
+removeMany(["my-class", "my-other-class"], tlist)
+replace("my-class", "my-other-class", tlist)
+fn _ = supports("my-class", tlist)
+fn _ = toggle("my-class", tlist)
+fn _ = toggleForced("my-class", tlist)
+fn _ = toString(tlist)
+fn _ = value(tlist)
+fn _ = setValue(tlist, "foo")
+

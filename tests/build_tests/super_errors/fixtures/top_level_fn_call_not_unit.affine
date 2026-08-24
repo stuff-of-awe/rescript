@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module top_level_fn_call_not_unit;
 
-// TODO: Complete semantic implementation
+fn returnsSomething = () => 123
+
+returnsSomething()
+

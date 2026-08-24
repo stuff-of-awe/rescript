@@ -1,7 +1,63 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module bracedOrRecord;
 
-// TODO: Complete semantic implementation
+// record
+fn r = {...expr, pexp_attributes: []}
+fn r = {a,}
+fn r = {a: expr}
+fn r = {a: expr,}
+fn r = {a: expr, b: expr2}
+fn r = {f: x => x + b}
+
+// expression
+fn e = {a}
+fn e = {a;}
+fn e = {a; b()}
+
+// unary expr
+fn e = {-a}
+// binary expr
+fn e = {a + b}
+// ternary
+fn e = {a ? true : false}
+fn e = {a->computation ? true : false}
+// primary expr
+fn e = {a[0]}
+fn e = {f(b)}
+fn e = {a.b.c}
+fn e = {arr[x] = 20}
+
+// es6 arrow
+fn e = {
+  x => x + 1->doStuff(config)
+}
+
+fn e = {
+  (x => x + 1)->doStuff(config)
+}
+
+fn e = {
+  (x => x + 1) ? true : false
+}
+
+
+fn e = {
+  (x => x + 1)->sideEffect
+  logToAnalytics(Shady.ml)
+}
+
+fn f = {(event) => event.target.value}
+fn f = {(event) :string => event.target.value}
+
+// block expression
+fn x = {
+  fn a = 1
+  fn b = 2
+  a + b
+}
+
+// interpret strings correct
+<> {"\n"->React.string} </>
+

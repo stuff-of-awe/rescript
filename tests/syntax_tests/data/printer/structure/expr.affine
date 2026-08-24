@@ -1,7 +1,20 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module expr;
 
-// TODO: Complete semantic implementation
+@attrOnStructure
+expr
+
+
+@attrOnStructure
+(@attrOnExpr expr)
+
+
+@attrOnStructure @attrOnStructure2 @attrOnStructurer3 @attrOnStructure4
+(@attrOnExpr @attrOnExpr @attrOnExpr @attrOnExpr @attrOnExpr expr)
+
+
+@attrOnStructure @attrOnStructure2 @attrOnStructurer3 @attrOnStructure4 @attrOnStructure5
+(@attrOnExpr @attrOnExpr @attrOnExpr @attrOnExpr @attrOnExpr @attrOnExpr @attrOnExpr expr)
+

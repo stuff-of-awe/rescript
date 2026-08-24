@@ -1,7 +1,13 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Css_Core;
 
-// TODO: Complete semantic implementation
+module struct CssImplementationIntf { {
+  fn mergeStyles: (array<string>) => string
+  fn injectRule: (Js.Json.t) => unit
+  fn injectRaw: (string) => unit
+  fn make: (Js.Json.t) => string
+  fn makeKeyFrames: (dict<Js.Json.t>) => string
+}
+

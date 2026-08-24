@@ -1,7 +1,38 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module nested_records;
 
-// TODO: Complete semantic implementation
+struct options { {
+  extra?: {
+    name: string,
+    superExtra?: {age: int},
+    otherExtra: option<{test: bool, anotherInlined: {record: bool}}>,
+  },
+}
+
+fn options = {
+  extra: {
+    name: "test",
+    superExtra: {
+      age: 2222,
+    },
+    otherExtra: Some({test: true, anotherInlined: {record: true}}),
+  },
+}
+
+struct location { {
+  @as("location_area")
+  locationArea: {
+    name: string,
+    url: string,
+  },
+}
+
+fn location = {
+  locationArea: {
+    name: "test",
+    url: "test",
+  },
+}
+

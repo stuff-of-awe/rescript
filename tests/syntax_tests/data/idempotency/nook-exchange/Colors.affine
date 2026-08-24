@@ -1,7 +1,21 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Colors;
 
-// TODO: Complete semantic implementation
+open Css
+
+fn linkGreen = hex("247d46")
+fn green = hex("3aa563")
+fn lightGreen = hex("bae8cc")
+fn faintGreen = hex("f2fbf3")
+fn white = hex("ffffff")
+fn red = hex("ED3730")
+fn charcoal = hex("202020")
+fn gray = hex("808080")
+fn lightGray = hex("d0d0d0")
+fn veryLightGray = hex("e0e0e0")
+fn faintGray = hex("f0f0f0")
+fn darkLayerBackground = hex("404040f8")
+fn darkLayerShadow = boxShadow(Shadow.box(~blur=px(16), hex("00000040")))
+

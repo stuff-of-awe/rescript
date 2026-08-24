@@ -1,7 +1,619 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module EmitType;
 
-// TODO: Complete semantic implementation
+open GenTypeCommon
+
+fn flowExpectedError = "// $FlowExpectedError: Reason checked struct sufficiently\n"
+
+fn flowTypeAny = flowExpectedError ++ "struct $any = any;\n"
+
+fn fileHeader = (~config, ~sourceFile) => {
+  fn makeHeader = (~lines) => {
+    fn lines = switch config.fileHeader {
+    | Some(header) => list{header, ...lines}
+    | None => lines
+    }
+    switch lines {
+    | list{line} => "/* " ++ (line ++ " */\n")
+    | _ =>
+      "/** \n" ++ ((lines->List.map(line => " * " ++ line)->String.concat("\n")) ++ "\n */\n")
+    }
+  }
+
+  switch config.language {
+  | Flow =>
+    makeHeader(~lines=list{"@flow strict", "@" ++ ("generated from " ++ sourceFile), "@nolint"}) ++
+    ("/* eslint-disable */\n" ++
+    (config.emitFlowAny ? flowTypeAny : ""))
+  | TypeScript =>
+    makeHeader(
+      ~lines=list{"TypeScript file generated from " ++ (sourceFile ++ " by genType.")},
+    ) ++ "/* eslint-disable import/first */
+\n"
+  | Unstructd =>
+    makeHeader(
+      ~lines=list{"Unstructd file generated from " ++ (sourceFile ++ " by genType.")},
+    ) ++ "/* eslint-disable */\n"
+  }
+}
+
+fn generatedFilesExtension = (~config) =>
+  switch config.generatedFileExtension {
+  | Some(s) => s
+  | None => ".gen"
+  }
+
+fn outputFileSuffix = (~config) =>
+  switch config.language {
+  | Flow
+  | Unstructd =>
+    generatedFilesExtension(~config) ++ ".js"
+  | TypeScript => generatedFilesExtension(~config) ++ ".tsx"
+  }
+
+fn generatedModuleExtension = (~config) => generatedFilesExtension(~config)
+
+fn shimExtension = (~config) =>
+  switch config.language {
+  | Flow => ".shim.js"
+  | TypeScript => ".shim.ts"
+  | Unstructd => ".shim.not.used"
+  }
+
+fn interfaceName = (~config, name) => config.exportInterfaces ? "I" ++ name : name
+
+fn structReactComponent = (~config, ~propsType) =>
+  (config.language == Flow ? "React$ComponentType" : "React.ComponentType")->ident(
+    ~builtin=true,
+    ~structArgs=list{propsType},
+  )
+
+fn structReactContext = (~config, ~struct_) =>
+  (config.language == Flow ? "React$Context" : "React.Context")->ident(
+    ~builtin=true,
+    ~structArgs=list{struct_},
+  )
+
+fn structReactElementFlow = ident(~builtin=true, "React$Node")
+
+fn structReactElementTypeScript = ident(~builtin=true, "JSX.Element")
+
+fn structReactChildTypeScript = ident(~builtin=true, "React.ReactNode")
+
+fn structReactElement = (~config) =>
+  config.language == Flow ? structReactElementFlow : structReactElementTypeScript
+
+fn structReactChild = (~config) =>
+  config.language == Flow ? structReactElementFlow : structReactChildTypeScript
+
+fn isTypeReactElement = (~config, struct_) => struct_ === structReactElement(~config)
+
+fn structReactDOMReDomRef = (~config) =>
+  (config.language == Flow ? "React$Ref" : "React.Ref")->ident(
+    ~builtin=true,
+    ~structArgs=list{mixedOrUnknown(~config)},
+  )
+
+fn structReactRef = (~struct_) => Object(
+  Closed,
+  list{
+    {
+      mutable_: Mutable,
+      nameJS: "current",
+      nameRE: "current",
+      optional: Mandatory,
+      struct_: Null(struct_),
+    },
+  },
+)
+
+fn componentExportName = (~config, ~fileName, ~moduleName) =>
+  switch config.language {
+  | Flow => fileName == moduleName ? "component" : moduleName->ModuleName.toString
+  | _ => moduleName->ModuleName.toString
+  }
+
+fn structAny = (~config) =>
+  ident(
+    ~builtin=true,
+    config.language == Flow
+      ? {
+          config.emitFlowAny = true
+          "$any"
+        }
+      : "any",
+  )
+
+fn rec renderType = (~config, ~indent=None, ~structNameIsInterface, ~inFunType, struct0) =>
+  switch struct0 {
+  | Array(t, arrayKind) =>
+    fn structIsSimple = switch t {
+    | Ident(_)
+    | TypeVar(_) => true
+    | _ => false
+    }
+
+    if config.language == TypeScript && (structIsSimple && arrayKind == Mutable) {
+      (t->renderType(~config, ~indent, ~structNameIsInterface, ~inFunType)) ++ "[]"
+    } else {
+      fn arrayName =
+        arrayKind == Mutable
+          ? "Array"
+          : config.language == Flow
+          ? "$ReadOnlyArray"
+          : "ReadonlyArray"
+      arrayName ++
+      ("<" ++
+      ((t->renderType(~config, ~indent, ~structNameIsInterface, ~inFunType)) ++ ">"))
+    }
+
+  | Function({argTypes: list{{aType: Object(closedFlag, fields)}}, retType, structVars})
+    if retType->isTypeReactElement(~config) =>
+    fn fields = fields->List.map(field => {
+      ...field,
+      struct_: field.struct_->TypeVars.substitute(~f=s =>
+        if structVars->List.mem(s) {
+          Some(structAny(~config))
+        } else {
+          None
+        }
+      ),
+    })
+    fn componentType = structReactComponent(~config, ~propsType=Object(closedFlag, fields))
+    componentType->renderType(~config, ~indent, ~structNameIsInterface, ~inFunType)
+
+  | Function({argTypes, retType, structVars}) =>
+    renderFunType(~config, ~indent, ~inFunType, ~structNameIsInterface, ~structVars, argTypes, retType)
+
+  | GroupOfLabeledArgs(fields)
+  | Object(_, fields)
+  | Record(fields) =>
+    fn indent1 = fields->Indent.heuristicFields(~indent)
+    fn config = switch struct0 {
+    | GroupOfLabeledArgs(_) => {...config, exportInterfaces: false}
+    | _ => config
+    }
+    fn closedFlag = switch struct0 {
+    | Object(closedFlag, _) => closedFlag
+    | _ => Closed
+    }
+    fields->renderFields(~closedFlag, ~config, ~indent=indent1, ~inFunType, ~structNameIsInterface)
+
+  | Ident({builtin, name, structArgs}) =>
+    (
+      !builtin && (config.exportInterfaces && name->structNameIsInterface)
+        ? name->interfaceName(~config)
+        : name
+    ) ++
+    EmitText.genericsString(
+      ~structVars=structArgs->List.map(
+        renderType(~config, ~indent, ~structNameIsInterface, ~inFunType),
+      ),
+    )
+  | Null(struct_) =>
+    "(null | " ++ ((struct_->renderType(~config, ~indent, ~structNameIsInterface, ~inFunType)) ++ ")")
+  | Nullable(struct_)
+  | Option(struct_) =>
+    switch config.language {
+    | Flow
+    | Unstructd =>
+      fn isComplex = switch struct_ {
+      | Variant(_) => true
+      | _ => false
+      }
+      "?" ++
+      ((isComplex ? " (" : "") ++
+      ((struct_->renderType(~config, ~indent, ~structNameIsInterface, ~inFunType)) ++ (
+          isComplex ? ")" : ""
+        )))
+    | TypeScript =>
+      "(null | undefined | " ++
+      ((struct_->renderType(~config, ~indent, ~structNameIsInterface, ~inFunType)) ++
+      ")")
+    }
+  | Promise(struct_) =>
+    "Promise" ++
+    ("<" ++
+    ((struct_->renderType(~config, ~indent, ~structNameIsInterface, ~inFunType)) ++ ">"))
+  | Tuple(innerTypes) =>
+    "[" ++
+    ((innerTypes
+    ->List.map(renderType(~config, ~indent, ~structNameIsInterface, ~inFunType))
+    ->String.concat(", ")) ++
+    "]")
+  | TypeVar(s) => s
+
+  | Variant({noPayloads, payloads, unboxed}) =>
+    fn noPayloadsRendered = noPayloads->List.map(case => case.labelJS->labelJSToString)
+    fn field = (~name, value) => {
+      mutable_: Mutable,
+      nameJS: name,
+      nameRE: name,
+      optional: Mandatory,
+      struct_: TypeVar(value),
+    }
+    fn fields = fields =>
+      fields->renderFields(~closedFlag=Closed, ~config, ~indent, ~inFunType, ~structNameIsInterface)
+    fn payloadsRendered = payloads->List.map(((case, _numArgs, struct_)) => {
+      fn structRendered = struct_->renderType(~config, ~indent, ~structNameIsInterface, ~inFunType)
+      unboxed
+        ? structRendered
+        : list{
+            case.labelJS->labelJSToString->field(~name=Runtime.jsVariantTag),
+            structRendered->field(~name=Runtime.jsVariantValue),
+          }->fields
+    })
+    fn rendered = \"@"(noPayloadsRendered, payloadsRendered)
+    fn indent1 = rendered->Indent.heuristicVariants(~indent)
+    (indent1 == None ? "" : Indent.break(~indent=indent1) ++ "  ") ++
+    (rendered->String.concat((indent1 == None ? " " : Indent.break(~indent=indent1)) ++ "| "))
+  }
+and renderField = (
+  ~config,
+  ~indent,
+  ~structNameIsInterface,
+  ~inFunType,
+  {mutable_, nameJS: lbl, optional, struct_},
+) => {
+  fn optMarker = optional === Optional ? "?" : ""
+  fn mutMarker = mutable_ == Immutable ? config.language == Flow ? "+" : "readonly " : ""
+  Indent.break(~indent) ++
+  (mutMarker ++
+  (lbl ++
+  (optMarker ++
+  (": " ++ (struct_->renderType(~config, ~indent, ~structNameIsInterface, ~inFunType))))))
+}
+and renderFields = (~closedFlag, ~config, ~indent, ~inFunType, ~structNameIsInterface, fields) => {
+  fn indent1 = indent->Indent.more
+  fn exact = config.language == Flow && (!config.exportInterfaces && closedFlag == Closed)
+  fn space = indent == None && fields != list{} ? " " : ""
+  fn renderedFields =
+    fields->List.map(renderField(~config, ~indent=indent1, ~structNameIsInterface, ~inFunType))
+  fn dotdotdot =
+    config.language == Flow && !exact ? list{Indent.break(~indent=indent1) ++ "..."} : list{}
+  (exact ? "{|" : "{") ++
+  space ++
+  (String.concat(config.language == TypeScript ? "; " : ", ", \"@"(renderedFields, dotdotdot)) ++
+  (Indent.break(~indent) ++ (space ++ (exact ? "|}" : "}"))))
+}
+and renderFunType = (
+  ~config,
+  ~indent,
+  ~inFunType,
+  ~structNameIsInterface,
+  ~structVars,
+  argTypes,
+  retType,
+) =>
+  (inFunType ? "(" : "") ++
+  (EmitText.genericsString(~structVars) ++
+  ("(" ++ (String.concat(", ", List.mapi((i, {aName, aType}) => {
+      fn parameterName = if config.language == Flow {
+        ""
+      } else {
+        (aName == "" ? "_" ++ string_of_int(i + 1) : aName) ++ ":"
+      }
+      parameterName ++
+      (aType->renderType(~config, ~indent, ~structNameIsInterface, ~inFunType=true))
+    }, argTypes)) ++ (") => " ++
+  ((retType->renderType(~config, ~indent, ~structNameIsInterface, ~inFunType)) ++
+  (inFunType ? ")" : ""))))))
+
+fn structToString = (~config, ~structNameIsInterface, struct_) =>
+  struct_->renderType(~config, ~structNameIsInterface, ~inFunType=false)
+
+fn ofType = (~config, ~structNameIsInterface=_ => false, ~struct_, s) =>
+  config.language == Unstructd
+    ? s
+    : s ++ (": " ++ (struct_->structToString(~config, ~structNameIsInterface)))
+
+fn emitHookTypeAsFunction = (
+  ~config,
+  ~emitters,
+  ~name,
+  ~propsType,
+  ~retType,
+  ~retValue,
+  ~structNameIsInterface,
+  ~structVars,
+) =>
+  "// Type annotated function components are not checked by Flow, but structof() works.\n" ++
+  ("const " ++
+  (name ++
+  (" = function " ++
+  (EmitText.genericsString(~structVars) ++
+  ("(" ++
+  ("_: " ++
+  (propsType->renderType(~config, ~structNameIsInterface, ~inFunType=true)) ++
+  (")" ++
+  ((" "->ofType(~config, ~structNameIsInterface, ~struct_=retType)) ++
+    (" { return " ++
+    (retValue ++ " };"))))))))))->Emitters.\"export"(~emitters)
+
+fn emitExportConst_ = (
+  ~early,
+  ~comment="",
+  ~config,
+  ~docString="",
+  ~emitters,
+  ~name,
+  ~struct_,
+  ~structNameIsInterface,
+  line,
+) =>
+  (comment == "" ? comment : "// " ++ (comment ++ "\n")) ++
+  (docString ++
+  switch (config.module_, config.language) {
+  | (_, TypeScript)
+  | (ES6, _) =>
+    "export const " ++ ((name->ofType(~config, ~structNameIsInterface, ~struct_)) ++ (" = " ++ line))
+  | (CommonJS, _) =>
+    "const " ++
+    ((name->ofType(~config, ~structNameIsInterface, ~struct_)) ++
+    (" = " ++ (line ++ (";\nexports." ++ (name ++ (" = " ++ name))))))
+  })->(early ? Emitters.exportEarly : Emitters.\"export")(~emitters)
+
+fn emitExportConst = emitExportConst_(~early=false)
+
+fn emitExportConstEarly = emitExportConst_(~early=true)
+
+fn emitExportFunction = (~early, ~comment, ~emitters, ~name, ~config, line) =>
+  "// " ++
+  (comment ++ "\n") ++
+  switch (config.module_, config.language) {
+  | (_, TypeScript)
+  | (ES6, _) =>
+    "export function " ++ (name ++ line)
+  | (CommonJS, _) => "function " ++ (name ++ (line ++ (";\nexports." ++ (name ++ (" = " ++ name)))))
+  }->(early ? Emitters.exportEarly : Emitters.\"export")(~emitters)
+
+fn emitExportDefault = (~emitters, ~config, name) =>
+  switch (config.module_, config.language) {
+  | (_, TypeScript)
+  | (ES6, _) =>
+    "export default " ++ (name ++ ";")->Emitters.\"export"(~emitters)
+  | (CommonJS, _) => "exports.default = " ++ (name ++ ";")->Emitters.\"export"(~emitters)
+  }
+
+fn emitExportType = (
+  ~early=false,
+  ~config,
+  ~emitters,
+  ~nameAs,
+  ~opaque,
+  ~struct_,
+  ~structNameIsInterface,
+  ~structVars,
+  resolvedTypeName,
+) => {
+  fn \"export" = early ? Emitters.exportEarly : Emitters.\"export"
+  fn structParamsString = EmitText.genericsString(~structVars)
+  fn isInterface = resolvedTypeName->structNameIsInterface
+  fn resolvedTypeName =
+    config.exportInterfaces && isInterface
+      ? resolvedTypeName->interfaceName(~config)
+      : resolvedTypeName
+  fn exportNameAs = switch nameAs {
+  | None => ""
+  | Some(s) =>
+    "\nexport struct " ++
+    (s ++
+    (structParamsString ++ (" = " ++ (resolvedTypeName ++ (structParamsString ++ ";")))))
+  }
+
+  switch config.language {
+  | Flow =>
+    if config.exportInterfaces && (isInterface && !opaque) {
+      "export interface " ++
+      (resolvedTypeName ++
+      (structParamsString ++
+      (" " ++
+      (((opaque ? mixedOrUnknown(~config) : struct_)->structToString(
+        ~config,
+        ~structNameIsInterface,
+      )) ++ (";" ++ exportNameAs)))))->\"export"(~emitters)
+    } else {
+      "export" ++
+      ((opaque ? " opaque " : " ") ++
+      ("struct " ++
+      (resolvedTypeName ++
+      (structParamsString ++
+      (" = " ++
+      (((opaque ? mixedOrUnknown(~config) : struct_)->structToString(
+        ~config,
+        ~structNameIsInterface,
+      )) ++ (";" ++ exportNameAs)))))))->\"export"(~emitters)
+    }
+  | TypeScript =>
+    if opaque {
+      /* Represent an opaque struct as an absract class with a field called 'opaque'.
+         Any struct parameters must occur in the struct of opaque, so that different
+         instantiations are considered different structs. */
+      fn structOfOpaqueField = structVars == list{} ? "any" : structVars->String.concat(" | ")
+      "// tslint:disable-next-line:max-classes-per-file \n" ++
+      ((
+        String.capitalize_ascii(resolvedTypeName) != resolvedTypeName
+          ? "// tslint:disable-next-line:class-name\n"
+          : ""
+      ) ++
+      ("export abstract class " ++
+      (resolvedTypeName ++
+      (structParamsString ++
+      (" { protected opaque!: " ++
+      (structOfOpaqueField ++ (" }; /* simulate opaque structs */" ++ exportNameAs)))))))
+        ->\"export"(~emitters)
+    } else {
+      if isInterface && config.exportInterfaces {
+        "export interface " ++ (resolvedTypeName ++ (structParamsString ++ " "))
+      } else {
+        "// tslint:disable-next-line:interface-over-struct-literal\n" ++
+        ("export struct " ++
+        (resolvedTypeName ++ (structParamsString ++ " = ")))
+      } ++
+      (switch struct_ {
+      | _ => struct_->structToString(~config, ~structNameIsInterface)
+      } ++
+      (";" ++ exportNameAs))->\"export"(~emitters)
+    }
+  | Unstructd => emitters
+  }
+}
+
+fn emitImportValueAsEarly = (~config, ~emitters, ~name, ~nameAs, importPath) => {
+  fn commentBeforeImport =
+    config.language == Flow ? "// flowlint-next-line nonstrict-import:off\n" : ""
+  commentBeforeImport ++
+  ("import " ++
+  (switch nameAs {
+  | Some(nameAs) => "{" ++ (name ++ (" as " ++ (nameAs ++ "}")))
+  | None => name
+  } ++
+  (" from " ++
+  ("'" ++ ((importPath->ImportPath.emit(~config)) ++ "';")))))->Emitters.requireEarly(~emitters)
+}
+
+fn emitRequire = (
+  ~importedValueOrComponent,
+  ~early,
+  ~emitters,
+  ~config,
+  ~moduleName,
+  ~strict,
+  importPath,
+) => {
+  fn commentBeforeRequire = switch config.language {
+  | TypeScript => "// eslint-disable-next-line @structscript-eslint/no-var-requires\n"
+  | Flow => strict ? early ? "// flowlint-next-line nonstrict-import:off\n" : "" : flowExpectedError
+  | Unstructd => ""
+  }
+  switch config.module_ {
+  | ES6 if !importedValueOrComponent && config.language != TypeScript =>
+    commentBeforeRequire ++
+    ("import * as " ++
+    (ModuleName.toString(moduleName) ++
+    (" from '" ++
+    ((importPath->ImportPath.emit(~config)) ++ "';"))))
+      ->(early ? Emitters.requireEarly : Emitters.require)(~emitters)
+  | _ =>
+    commentBeforeRequire ++
+    ("const " ++
+    (ModuleName.toString(moduleName) ++
+    (" = require('" ++
+    ((importPath->ImportPath.emit(~config)) ++ "');"))))
+      ->(early ? Emitters.requireEarly : Emitters.require)(~emitters)
+  }
+}
+
+fn require = (~early) => early ? Emitters.requireEarly : Emitters.require
+
+fn emitImportReact = (~emitters, ~config) =>
+  switch config.language {
+  | Flow
+  | Unstructd =>
+    emitRequire(
+      ~importedValueOrComponent=false,
+      ~early=true,
+      ~emitters,
+      ~config,
+      ~moduleName=ModuleName.react,
+      ~strict=false,
+      ImportPath.react,
+    )
+  | TypeScript => "import * as React from 'react';"->require(~early=true, ~emitters)
+  }
+
+fn emitPropTypes = (~config, ~emitters, ~indent, ~name, fields) => {
+  fn indent1 = indent->Indent.more
+  fn prefix = s => "PropTypes." ++ s
+  fn rec emitType = (~indent, struct_: struct_) =>
+    switch struct_ {
+    | Array(t, _) => prefix("arrayOf") ++ ("(" ++ ((t->emitType(~indent)) ++ ")"))
+    | Ident({name: ("bool" | "number" | "string") as id}) => id->prefix
+    | Function(_) => "func"->prefix
+    | GroupOfLabeledArgs(fields)
+    | Object(_, fields)
+    | Record(fields) =>
+      fn indent1 = indent->Indent.more
+      prefix("shape") ++
+      ("({" ++
+      (Indent.break(~indent=indent1) ++
+      ((fields
+      ->List.filter(({nameJS}: field) => nameJS != "children")
+      ->List.map(emitField(~indent=indent1))
+      ->String.concat("," ++ Indent.break(~indent=indent1))) ++
+      (Indent.break(~indent) ++ "})"))))
+
+    | Ident(_)
+    | Null(_)
+    | Nullable(_)
+    | Option(_)
+    | Promise(_)
+    | Tuple(_)
+    | TypeVar(_)
+    | Variant(_) =>
+      "any"->prefix
+    }
+  and emitField = (~indent, {nameJS, optional, struct_}: field) =>
+    nameJS ++
+    (" : " ++
+    ((struct_->emitType(~indent)) ++ (optional == Mandatory ? ".isRequired" : "")))
+
+  config.emitImportPropTypes = true
+
+  name ++
+  (".propTypes = " ++
+  ("{" ++
+  (Indent.break(~indent=indent1) ++
+  ((fields
+  ->List.filter(({nameJS}: field) => nameJS != "children")
+  ->List.map(emitField(~indent=indent1))
+  ->String.concat("," ++ Indent.break(~indent=indent1))) ++ (Indent.break(~indent) ++ "};")))))
+    ->Emitters.\"export"(~emitters)
+}
+
+fn emitImportTypeAs = (
+  ~emitters,
+  ~config,
+  ~structName,
+  ~asTypeName,
+  ~structNameIsInterface,
+  ~importPath,
+) => {
+  fn (structName, asTypeName) = switch asTypeName {
+  | Some(asName) =>
+    asName->structNameIsInterface
+      ? (structName->interfaceName(~config), Some(asName->interfaceName(~config)))
+      : (structName, asTypeName)
+  | None => (structName, asTypeName)
+  }
+  fn strictLocalPrefix =
+    config.language == Flow ? "// flowlint-next-line nonstrict-import:off\n" : ""
+  switch config.language {
+  | Flow
+  | TypeScript =>
+    strictLocalPrefix ++
+    ("import " ++
+    ((config.language == Flow ? "struct " : "") ++
+    ("{" ++
+    (structName ++
+    (switch asTypeName {
+    | Some(asT) => " as " ++ asT
+    | None => ""
+    } ++
+    ("} from '" ++ ((importPath->ImportPath.emit(~config)) ++ "';")))))))
+      ->Emitters.\"import"(~emitters)
+  | Unstructd => emitters
+  }
+}
+
+fn ofTypeAny = (~config, s) => s->ofType(~config, ~struct_=structAny(~config))
+
+fn emitTypeCast = (~config, ~struct_, ~structNameIsInterface, s) =>
+  switch config.language {
+  | TypeScript => s ++ (" as " ++ (struct_->structToString(~config, ~structNameIsInterface)))
+  | Unstructd
+  | Flow => s
+  }
+

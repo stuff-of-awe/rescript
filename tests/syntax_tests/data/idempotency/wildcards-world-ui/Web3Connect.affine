@@ -1,7 +1,78 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Web3Connect;
 
-// TODO: Complete semantic implementation
+open Globals
+
+fn infoModalStyle = {
+  open Css
+  style(list{padding(rem(3.)), borderRadius(px(5)), width(px(640)), maxWidth(#vw(100.))})
+}
+
+@react.component
+fn make = (~clickAction=() => ()) => {
+  fn connectWeb3 = RootProvider.useConnectWeb3()
+  fn deactivateWeb3 = RootProvider.useDeactivateWeb3()
+  fn networkIdOpt = RootProvider.useNetworkId()
+
+  fn connectedNetworkName = networkId =>
+    switch networkId {
+    | 1 => `MAINNET\\xa0`->React.string
+    | 3 => `ROPSTEN\\xa0`->React.string
+    | 4 => `RINKEBY\\xa0`->React.string
+    | 5 => `GOERLI\\xa0`->React.string
+    | 42 => `KOVAN\\xa0`->React.string
+    | _ => `Unknown\\xa0`->React.string
+    }
+
+  fn web3Button = switch networkIdOpt {
+  | Some(networkId) =>
+    <Rimble.Button
+      mainColor="#72C7D7"
+      onClick={_e => {
+        clickAction()
+        deactivateWeb3()
+      }}>
+      {connectedNetworkName(networkId)} <Rimble.Icon name="ExitToApp" size="16px" />
+    </Rimble.Button>
+  | None =>
+    <Rimble.Button
+      mainColor="#72C7D7"
+      onClick={_e => {
+        clickAction()
+        ReasonReactRouter.push("#")
+        connectWeb3(RootProviderTypes.NoAction)
+      }}>
+      {"Connect"->React.string}
+    </Rimble.Button>
+  }
+
+  <div className=Styles.loginButton> web3Button </div>
+}
+
+module Modal = {
+  @react.component
+  fn make = () => {
+    fn showLogin = RootProvider.useShowLogin()
+    fn closeLogin = RootProvider.useCloseWeb3Login()
+
+    <Rimble.Modal isOpen=showLogin>
+      <Rimble.Card className=infoModalStyle>
+        <Rimble.Button.Text
+          icononly=true
+          icon="Close"
+          color="moon-gray"
+          position="absolute"
+          top=0
+          right=0
+          m=3
+          onClick={_ => closeLogin()}
+        />
+        <Rimble.Heading className=Styles.centerText> {"Login"->restr} </Rimble.Heading>
+        <Login />
+      </Rimble.Card>
+    </Rimble.Modal>
+  }
+}
+

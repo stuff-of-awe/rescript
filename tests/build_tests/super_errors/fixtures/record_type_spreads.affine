@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module record_type_spreads;
 
-// TODO: Complete semantic implementation
+struct t { {x: int, y: string}
+
+struct t2 { {x: string, y: float}
+
+struct t3 { {...t, ...t2}
+

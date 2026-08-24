@@ -1,7 +1,81 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Belt_Result;
 
-// TODO: Complete semantic implementation
+/* Copyright (C) 2015-2016 Bloomberg Finance L.P.
+ * Copyright (C) 2017- Hongbo Zhang, Authors of ReScript
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+struct t<'a, 'b> = result<'a, 'b> =
+  | Ok('a)
+  | Error('b)
+
+fn getOrThrow = x =>
+  switch x {
+  | Ok(x) => x
+  | Error(_) => throw(Not_found)
+  }
+
+fn getExn = getOrThrow
+
+fn mapWithDefault = (opt, default, f) =>
+  switch opt {
+  | Ok(x) => f(x)
+  | Error(_) => default
+  }
+
+fn map = (opt, f) =>
+  switch opt {
+  | Ok(x) => Ok(f(x))
+  | Error(y) => Error(y)
+  }
+
+fn flatMap = (opt, f) =>
+  switch opt {
+  | Ok(x) => f(x)
+  | Error(y) => Error(y)
+  }
+
+fn getWithDefault = (opt, default) =>
+  switch opt {
+  | Ok(x) => x
+  | Error(_) => default
+  }
+
+fn isOk = x =>
+  switch x {
+  | Ok(_) => true
+  | Error(_) => false
+  }
+
+fn isError = x =>
+  switch x {
+  | Ok(_) => false
+  | Error(_) => true
+  }
+
+fn eq = (a, b, f) =>
+  switch (a, b) {
+  | (Ok(a), Ok(b)) => f(a, b)
+  | (Error(_), Ok(_))
+  | (Ok(_), Error(_)) => false
+  | (Error(_), Error(_)) => true
+  }
+
+fn cmp = (a, b, f) =>
+  switch (a, b) {
+  | (Ok(a), Ok(b)) => f(a, b)
+  | (Error(_), Ok(_)) => -1
+  | (Ok(_), Error(_)) => 1
+  | (Error(_), Error(_)) => 0
+  }
+
+fn cmpU = cmp
+fn eqU = eq
+fn flatMapU = flatMap
+fn mapU = map
+fn mapWithDefaultU = mapWithDefault
+

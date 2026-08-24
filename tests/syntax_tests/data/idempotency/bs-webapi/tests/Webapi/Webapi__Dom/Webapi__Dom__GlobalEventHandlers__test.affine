@@ -1,7 +1,75 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Webapi__Dom__GlobalEventHandlers__test;
 
-// TODO: Complete semantic implementation
+open Webapi.Dom
+
+fn handleSelection = _ => print_endline("change")
+
+fn elm = document->Document.createElement("strong")
+
+Element.addSelectionChangeEventListenerWithOptions(
+  handleSelection,
+  {"passive": true, "once": true, "capture": false},
+  elm,
+)
+Element.addSelectionChangeEventListenerUseCapture(handleSelection, elm)
+Element.removeSelectionChangeEventListener(handleSelection, elm)
+Element.removeSelectionChangeEventListenerWithOptions(
+  handleSelection,
+  {"passive": true, "capture": false},
+  elm,
+)
+Element.removeSelectionChangeEventListenerUseCapture(handleSelection, elm)
+
+fn htmlElm =
+  document
+  ->Document.createElement("strong")
+  ->HtmlElement.ofElement
+  ->TestHelpers.unsafelyUnwrapOption
+
+HtmlElement.addSelectionChangeEventListenerWithOptions(
+  handleSelection,
+  {"passive": true, "once": true, "capture": false},
+  htmlElm,
+)
+HtmlElement.addSelectionChangeEventListenerUseCapture(handleSelection, htmlElm)
+HtmlElement.removeSelectionChangeEventListener(handleSelection, htmlElm)
+HtmlElement.removeSelectionChangeEventListenerWithOptions(
+  handleSelection,
+  {"passive": true, "capture": false},
+  htmlElm,
+)
+HtmlElement.removeSelectionChangeEventListenerUseCapture(handleSelection, htmlElm)
+
+fn htmlDoc = document->Document.asHtmlDocument->TestHelpers.unsafelyUnwrapOption
+
+HtmlDocument.addSelectionChangeEventListenerWithOptions(
+  handleSelection,
+  {"passive": true, "once": true, "capture": false},
+  htmlDoc,
+)
+HtmlDocument.addSelectionChangeEventListenerUseCapture(handleSelection, htmlDoc)
+HtmlDocument.removeSelectionChangeEventListener(handleSelection, htmlDoc)
+HtmlDocument.removeSelectionChangeEventListenerWithOptions(
+  handleSelection,
+  {"passive": true, "capture": false},
+  htmlDoc,
+)
+HtmlDocument.removeSelectionChangeEventListenerUseCapture(handleSelection, htmlDoc)
+
+Window.addSelectionChangeEventListenerWithOptions(
+  handleSelection,
+  {"passive": true, "once": true, "capture": false},
+  window,
+)
+Window.addSelectionChangeEventListenerUseCapture(handleSelection, window)
+Window.removeSelectionChangeEventListener(handleSelection, window)
+Window.removeSelectionChangeEventListenerWithOptions(
+  handleSelection,
+  {"passive": true, "capture": false},
+  window,
+)
+Window.removeSelectionChangeEventListenerUseCapture(handleSelection, window)
+

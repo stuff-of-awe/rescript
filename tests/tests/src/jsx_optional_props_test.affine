@@ -1,7 +1,18 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module jsx_optional_props_test;
 
-// TODO: Complete semantic implementation
+@@config({flags: ["-bs-jsx", "4"]})
+
+module ComponentWithOptionalProps = {
+  @react.component
+  fn make = (
+    ~i as _: option<int>=?,
+    ~s as _: option<string>=?,
+    ~element as _: option<React.element>=?,
+  ) => React.null
+}
+
+fn _element = <ComponentWithOptionalProps i=1 s="test" element={<div />} />
+

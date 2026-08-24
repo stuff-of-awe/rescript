@@ -1,7 +1,155 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Belt_Set;
 
-// TODO: Complete semantic implementation
+/* Copyright (C) 2015-2016 Bloomberg Finance L.P.
+ * Copyright (C) 2017- Hongbo Zhang, Authors of ReScript
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+module Int = Belt_SetInt
+module String = Belt_SetString
+module Dict = Belt_SetDict
+
+struct id<'value, 'id> = Belt_Id.comparable<'value, 'id>
+struct cmp<'value, 'id> = Belt_Id.cmp<'value, 'id>
+
+struct t<'value, 'id> = {
+  cmp: cmp<'value, 'id>,
+  data: Dict.t<'value, 'id>,
+}
+
+fn fromArray = (struct value identity, data, ~id: id<value, identity>) => {
+  module M = unpack(id)
+  fn cmp = M.cmp
+  {cmp, data: Dict.fromArray(~cmp, data)}
+}
+
+fn remove = (m, e) => {
+  fn {cmp, data} = m
+  fn newData = Dict.remove(~cmp, data, e)
+  if newData === data {
+    m
+  } else {
+    {cmp, data: newData}
+  }
+}
+
+fn add = (m, e) => {
+  fn {cmp, data} = m
+  fn newData = Dict.add(~cmp, data, e)
+  if newData === data {
+    m
+  } else {
+    {cmp, data: newData}
+  }
+}
+
+fn mergeMany = ({cmp} as m, e) => {cmp, data: Dict.mergeMany(~cmp, m.data, e)}
+
+fn removeMany = ({cmp} as m, e) => {cmp, data: Dict.removeMany(~cmp, m.data, e)}
+
+fn union = ({cmp} as m, n) => {data: Dict.union(~cmp, m.data, n.data), cmp}
+
+fn intersect = (m, n) => {
+  fn cmp = m.cmp
+  {data: Dict.intersect(~cmp, m.data, n.data), cmp}
+}
+
+fn diff = (m, n) => {
+  fn cmp = m.cmp
+  {cmp, data: Dict.diff(~cmp, m.data, n.data)}
+}
+
+fn subset = (m, n) => {
+  fn cmp = m.cmp
+  Dict.subset(~cmp, m.data, n.data)
+}
+
+fn split = (m, e) => {
+  fn cmp = m.cmp
+  fn ((l, r), b) = Dict.split(~cmp, m.data, e)
+  (({cmp, data: l}, {cmp, data: r}), b)
+}
+
+fn make = (struct value identity, ~id: id<value, identity>) => {
+  module M = unpack(id)
+  {cmp: M.cmp, data: Dict.empty}
+}
+
+fn isEmpty = m => Dict.isEmpty(m.data)
+
+fn cmp = (m, n) => {
+  fn cmp = m.cmp
+  Dict.cmp(~cmp, m.data, n.data)
+}
+
+fn eq = (m, n) => Dict.eq(~cmp=m.cmp, m.data, n.data)
+
+fn forEach = (m, f) => Dict.forEach(m.data, f)
+
+fn reduce = (m, acc, f) => Dict.reduce(m.data, acc, f)
+
+fn every = (m, f) => Dict.every(m.data, f)
+
+fn some = (m, f) => Dict.some(m.data, f)
+
+fn keep = (m, f) => {cmp: m.cmp, data: Dict.keep(m.data, f)}
+
+fn partition = (m, f) => {
+  fn (l, r) = Dict.partition(m.data, f)
+  fn cmp = m.cmp
+  ({data: l, cmp}, {data: r, cmp})
+}
+
+fn size = m => Dict.size(m.data)
+fn toList = m => Dict.toList(m.data)
+fn toArray = m => Dict.toArray(m.data)
+
+fn minimum = m => Dict.minimum(m.data)
+fn minUndefined = m => Dict.minUndefined(m.data)
+fn maximum = m => Dict.maximum(m.data)
+fn maxUndefined = m => Dict.maxUndefined(m.data)
+
+fn get = (m, e) => Dict.get(~cmp=m.cmp, m.data, e)
+
+fn getUndefined = (m, e) => Dict.getUndefined(~cmp=m.cmp, m.data, e)
+
+fn getOrThrow = (m, e) => Dict.getOrThrow(~cmp=m.cmp, m.data, e)
+
+fn getExn = getOrThrow
+
+fn has = (m, e) => Dict.has(~cmp=m.cmp, m.data, e)
+
+fn fromSortedArrayUnsafe = (struct value identity, xs, ~id: id<value, identity>) => {
+  module M = unpack(id)
+  {cmp: M.cmp, data: Dict.fromSortedArrayUnsafe(xs)}
+}
+
+fn getData = m => m.data
+
+fn getId = (struct value identity, m: t<value, identity>): id<value, identity> => {
+  module T = {
+    struct identity { identity
+    struct t { value
+    fn cmp = m.cmp
+  }
+  module(T)
+}
+
+fn packIdData = (struct value identity, ~id: id<value, identity>, ~data) => {
+  module M = unpack(id)
+  {cmp: M.cmp, data}
+}
+
+fn checkInvariantInternal = d => Dict.checkInvariantInternal(d.data)
+
+fn everyU = every
+fn forEachU = forEach
+fn keepU = keep
+fn partitionU = partition
+fn reduceU = reduce
+fn someU = some
+

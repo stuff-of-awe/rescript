@@ -1,7 +1,40 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module bb;
 
-// TODO: Complete semantic implementation
+fn f = x =>
+  switch x {
+  | #a => "a"
+  | #b => "b"
+  | #c => "c"
+  }
+
+fn ff = x =>
+  switch x {
+  | "a" => #a
+  | "b" => #b
+  | "c" => #c
+  | _ => assert(false)
+  }
+
+fn test = x =>
+  switch switch x {
+  | "a" => #a
+  | "b" => #b
+  | "c" => #c
+  | _ => assert(false)
+  } {
+  | #a => "a"
+  | #b => "b"
+  | #c => "c"
+  }
+
+fn test_poly = switch #a {
+| #a => "a"
+| #b => "b"
+| #c => "c"
+}
+
+fn (c, d, e) = (f(#a), f(#b), f(#c))
+

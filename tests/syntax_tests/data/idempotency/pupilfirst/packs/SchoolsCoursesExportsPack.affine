@@ -1,7 +1,24 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module SchoolsCoursesExportsPack;
 
-// TODO: Complete semantic implementation
+open CourseExports__Types
+
+fn decodeProps = json => {
+  open Json.Decode
+  (
+    json->field("course", Course.decode),
+    json->field("exports", array(CourseExport.decode)),
+    json->field("tags", array(Tag.decode)),
+  )
+}
+
+fn (course, exports, tags) =
+  DomUtils.parseJsonTag(~id="schools-courses-exports__props", ())->decodeProps
+
+ReactDOMRe.renderToElementWithId(
+  <CourseExports__Root course exports tags />,
+  "schools-courses-exports__root",
+)
+

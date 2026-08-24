@@ -1,7 +1,62 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module QuestionsShow__Answer;
 
-// TODO: Complete semantic implementation
+struct t { {
+  id: string,
+  description: string,
+  creatorId: string,
+  editorId: option<string>,
+  createdAt: string,
+  archived: bool,
+  updatedAt: string,
+}
+
+fn decode = json => {
+  open Json.Decode
+  {
+    id: json->field("id", string),
+    description: json->field("description", string),
+    creatorId: json->field("creatorId", string),
+    editorId: json->field("editorId", nullable(string))->Js.Null.toOption,
+    createdAt: json->field("createdAt", string),
+    archived: json->field("archived", bool),
+    updatedAt: json->field("updatedAt", string),
+  }
+}
+
+fn id = t => t.id
+
+fn description = t => t.description
+
+fn createdAt = t => t.createdAt
+
+fn creatorId = t => t.creatorId
+
+fn editorId = t => t.editorId
+
+fn updatedAt = t => t.updatedAt
+
+fn addAnswer = (answers, answer) => list{answer, ...answers}
+
+fn updateAnswer = (answers, newAnswer) =>
+  answers->List.map(answer => answer.id == newAnswer.id ? newAnswer : answer)
+
+fn answerFromUser = (userId, answers) =>
+  answers->List.filter(answer => answer.creatorId == userId)
+
+fn archived = t => t.archived
+
+fn delete = (id, answers) => answers->List.filter(a => a.id != id)
+
+fn create = (id, description, creatorId, editorId, createdAt, updatedAt, archived) => {
+  id: id,
+  description: description,
+  creatorId: creatorId,
+  editorId: editorId,
+  createdAt: createdAt,
+  updatedAt: updatedAt,
+  archived: archived,
+}
+

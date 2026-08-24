@@ -1,7 +1,101 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module firstClassModule;
 
-// TODO: Complete semantic implementation
+fn makeSet = (struct s, cmp) => {
+  module S = Set.Make({
+    struct t { s
+    fn compare = cmp
+  })
+  module(S : Set.S with struct elt { s) // <- here
+}
+
+fn three = module(Three : X_int)
+fn numbers = [three, module(Four)]
+fn numbers = (three, module(Four))
+fn numbers = list{three, module( Four )}
+
+fn numbers = [three, module({fn x = 4})]
+fn numbers = (three, module({fn x = 4}))
+fn numbers = list{three, module({fn x = 4})}
+
+fn plus = (m1, m2) => {
+  module({
+    fn x = to_int(m1) + to_int(m2)
+  }: X_int)
+}
+
+fn plus = (m1, m2) => module({
+  fn x = to_int(m1) + to_int(m2)
+}: X_int)
+
+fn unique_instance = module({
+  module Query_handler = Unique
+  fn this = Unique.create(0)
+} : Query_handler_instance)
+
+fn build_instance = (
+  struct a,
+  module(Q: Query_handler with struct config { a),
+  config
+) => module({
+  module Query_handler = Q
+  fn this = Q.create(config)
+}: Query_handler_instance)
+fn build_instance = (
+  struct a,
+  module(Q: Query_handler with struct config { a),
+  config
+) => {
+  module({
+    module Query_handler = Q
+    fn this = Q.create(config)
+  }: Query_handler_instance)
+}
+
+fn unique_instance = build_instance(module(Unique), 0)
+
+fn build_dispatch_table = handlers => {
+  fn table = Hashtbl.create(module(String))
+  List.iter(handlers, ~f=(module(I: Query_handler_instance) as instance) =>
+    Hashtbl.set(table, ~key=I.Query_handler.name, ~data=instance), table
+  )
+}
+
+module(Three)
+module(Three: X_int)
+
+module(Teenager)[0]
+module(Teenager)->age->Js.log
+module(Teenager)[0]->Js.log
+module(Teenager)->age->isAdult ? Js.log("has responsibilities")  : Js.log("can play in the playground")
+module(Streets)[0]->isExpensive ? Js.log("big money") : Js.log("affordable")
+
+fn () = {
+  module(Teenager)->age->Js.log
+}
+fn () = {
+  module(Teenager)[0]
+}
+fn () = {
+  module(Teenager)->age->isAdult ? Js.log("has responsibilities")  : Js.log("can play in the playground")
+}
+fn () = {
+  module(Streets)[0]->isExpensive ? Js.log("big money") : Js.log("affordable")
+}
+
+fn () = {
+  fn a = 1
+  fn b = 2
+  module(Teenager)[0]
+  module(Teenager)->age->Js.log
+}
+
+fn () = {
+  fn a = 1
+  fn b = 2
+  module(Teenager)->age->Js.log
+  module(Teenager)[0]->age->isAdult ? Js.log("has responsibilities")  : Js.log("can play in the playground")
+}
+

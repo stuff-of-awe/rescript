@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module StdlibMigration_Js_typed_array_Float32_Const;
 
-// TODO: Complete semantic implementation
+// Float32 constants migration coverage for legacy Js.Typed_array
+fn bytesF32 = Js.Typed_array.Float32Array._BYTES_PER_ELEMENT
+

@@ -1,7 +1,23 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Checkbox;
 
-// TODO: Complete semantic implementation
+%raw(`require("./Checkbox.css")`)
+
+fn str = React.string
+
+@react.component
+fn make = (~id, ~label, ~onChange, ~checked=false) =>
+  <div>
+    <input className="hidden checkbox__input" id struct_="checkbox" onChange checked />
+    <label className="checkbox__label flex items-center" htmlFor=id>
+      <span>
+        <svg width="11px" height="11px" viewBox="0 0 13 13">
+          <polyline points="1.5 6 4.5 9 10.5 1" />
+        </svg>
+      </span>
+      <span className="text-sm flex-1 font-semibold leading-loose"> {label->str} </span>
+    </label>
+  </div>
+

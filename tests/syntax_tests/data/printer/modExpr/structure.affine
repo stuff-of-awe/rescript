@@ -1,7 +1,77 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module structure;
 
-// TODO: Complete semantic implementation
+module StringArray = {
+  struct t { array<string>
+
+  fn empty = []
+}
+
+module Empty = {}
+
+module Empty = {
+  // TODO: convince management to implement this
+}
+
+module Empty = {/* test */}
+
+module EmptyModule = {
+  /* TODO: management on vacation */
+}
+
+module struct T { {}
+
+fn g = {
+  module M: T = {}
+  0
+}
+
+module M7: {
+  module N': {
+    fn x: int
+  }
+} = (M6: {
+  module N: {
+    fn x: int
+  }
+  module N' = N
+})
+
+
+module M8 = M7
+
+module M5 = G0()
+
+module M7: {
+  fn x: int
+} = {
+  fn x = 8
+}
+
+module M3: {
+  module N': {
+    fn x: int
+  }
+} = {
+  include M'
+}
+
+module G0: (X: {}) =>
+{
+  module N': {
+    fn x: int
+  }
+} = F0
+
+module M6 = {
+  module D = {
+    fn y = 3
+  }
+  module N = {
+    fn x = 1
+  }
+  module N' = N
+}
+

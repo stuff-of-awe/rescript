@@ -1,7 +1,21 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module DictPatternMatchingOptimization;
 
-// TODO: Complete semantic implementation
+// Test for dict pattern matching compilation performance
+// This used to cause exponential blowup in exhaustiveness checking (issue #8042)
+
+struct inbound { A | B | C | D | E | F
+
+fn decode = (~data: string): array<inbound> =>
+  switch JSON.parseOrThrow(data) {
+  | JSON.Object(dict{"struct": JSON.String("a")}) => [A]
+  | JSON.Object(dict{"struct": JSON.String("b")}) => [B]
+  | JSON.Object(dict{"struct": JSON.String("c")}) => [C]
+  | JSON.Object(dict{"struct": JSON.String("d")}) => [D]
+  | JSON.Object(dict{"struct": JSON.String("e")}) => [E]
+  | JSON.Object(dict{"struct": JSON.String("f")}) => [F]
+  | _ => []
+  }
+

@@ -1,7 +1,63 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module CoursesReview__ReviewChecklistItem;
 
-// TODO: Complete semantic implementation
+struct t { {
+  title: string,
+  result: array<CoursesReview__ReviewChecklistResult.t>,
+}
+fn title = t => t.title
+fn result = t => t.result
+
+fn make = (~title, ~result) => {title: title, result: result}
+
+fn makeFromJs = data =>
+  data->Js.Array.map(rc =>
+    make(
+      ~title=rc["title"],
+      ~result=rc["result"]->CoursesReview__ReviewChecklistResult.makeFromJs,
+    )
+  )
+
+fn empty = () => [make(~title="", ~result=[CoursesReview__ReviewChecklistResult.empty()])]
+
+fn emptyTemplate = () => [
+  make(~title="Default checklist", ~result=CoursesReview__ReviewChecklistResult.emptyTemplate()),
+]
+
+fn updateTitle = (title, t) => make(~title, ~result=t.result)
+
+fn updateChecklist = (result, t) => make(~title=t.title, ~result)
+
+fn replace = (t, itemIndex, result) =>
+  result->Array.mapi((index, item) => index == itemIndex ? t : item)
+
+fn appendEmptyChecklistItem = t =>
+  make(
+    ~title=t.title,
+    ~result=[CoursesReview__ReviewChecklistResult.empty()]->Array.append(t.result),
+  )
+
+fn deleteResultItem = (index, t) =>
+  make(~title=t.title, ~result=t.result->Js.Array.filteri((_el, i) => i != index))
+
+fn trim = t => {
+  title: t.title->String.trim,
+  result: t.result->Array.map(CoursesReview__ReviewChecklistResult.trim),
+}
+
+fn encode = t => {
+  open Json.Encode
+  object_(list{
+    ("title", t.title->string),
+    ("result", t.result->array(CoursesReview__ReviewChecklistResult.encode)),
+  })
+}
+
+fn encodeArray = checklist =>
+  checklist->{
+    open Json.Encode
+    array(encode)
+  }
+

@@ -1,7 +1,541 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module UserListBrowser;
 
-// TODO: Complete semantic implementation
+module Styles = {
+  open Css
+  fn root = style(list{
+    borderRadius(px(16)),
+    margin2(~v=zero, ~h=auto),
+    overflow(hidden),
+    media("(min-width: 640px)", list{width(px(624))}),
+    media("(min-width: 860px)", list{width(px(816))}),
+    media("(min-width: 1040px)", list{width(px(1008))}),
+    media("(min-width: 1240px)", list{width(px(1200))}),
+    media("(min-width: 1440px)", list{width(px(1392))}),
+    media("(max-width: 640px)", list{width(auto), borderRadius(zero)}),
+  })
+  fn body = style(list{
+    padding(px(32)),
+    backgroundColor(hex("b0dec1c0")),
+    position(relative),
+    media("(max-width: 640px)", list{padding(px(16))}),
+  })
+  fn listLinks = style(list{
+    backgroundColor(hex("ffffff80")),
+    media("(max-width: 640px)", list{overflowX(auto)}),
+  })
+  fn listLinksContent = style(list{
+    display(flexBox),
+    alignItems(center),
+    padding3(~top=px(18), ~bottom=px(16), ~h=px(32)),
+    media(
+      "(max-width: 640px)",
+      list{paddingLeft(px(16)), paddingRight(px(16)), whiteSpace(nowrap)},
+    ),
+  })
+  fn profileLink = style(list{
+    color(Colors.charcoal),
+    display(inlineBlock),
+    fontSize(px(20)),
+    textDecoration(none),
+    opacity(0.8),
+    hover(list{opacity(1.)}),
+    media("(max-width: 860px)", list{display(none)}),
+  })
+  fn profileLinkIcon = style(list{
+    flexShrink(0.),
+    margin2(~v=zero, ~h=px(8)),
+    top(zero),
+    media("(max-width: 860px)", list{display(none)}),
+  })
+  fn listLinkEmoji = style(list{
+    display(inlineBlock),
+    lineHeight(zero),
+    marginRight(px(6)),
+    position(relative),
+    top(px(2)),
+    media("(max-width: 460px)", list{display(none)}),
+  })
+  fn listLinkName = "listLinkName"
+  fn listLinkSelectedName = style(list{borderBottom(px(2), solid, Colors.charcoal)})
+  fn listLink = style(list{
+    color(Colors.charcoal),
+    display(inlineBlock),
+    fontSize(px(20)),
+    textDecoration(none),
+    marginRight(px(28)),
+    media("(max-width: 640px)", list{fontSize(px(16))}),
+    media("(max-width: 370px)", list{marginRight(px(16))}),
+    lastChild(list{marginRight(zero)}),
+    hover(list{selector("& ." ++ listLinkName, list{borderBottom(px(2), solid, Colors.charcoal)})}),
+  })
+  fn rootMini = style(list{important(backgroundColor(hex("fffffff0")))})
+  fn catalogNotice = style(list{
+    lineHeight(px(18)),
+    marginBottom(px(24)),
+    media("(max-width: 640px)", list{marginBottom(px(16))}),
+  })
+  fn filterBar = style(list{marginBottom(zero)})
+  fn topPager = style(list{marginBottom(px(8)), media("(max-width: 640px)", list{display(none)})})
+  fn sectionToggles = style(list{
+    display(flexBox),
+    position(static),
+    textAlign(center),
+    marginTop(px(8)),
+    media(
+      "(min-width: 1040px)",
+      list{position(absolute), right(px(32)), top(px(-40)), marginTop(zero)},
+    ),
+    media("(max-width: 470px)", list{marginBottom(px(16))}),
+  })
+  fn bottomBar = style(list{display(flexBox), alignItems(center), justifyContent(spaceBetween)})
+}
+
+fn getUrl = (~url: ReasonReactRouter.url, ~urlSearchParams: Webapi.Url.URLSearchParams.t) =>
+  Utils.getPath(~url) ++
+  switch Webapi.Url.URLSearchParams.toString(urlSearchParams) {
+  | "" => ""
+  | search => "?" ++ search
+  }
+
+fn getNumResultsPerPage = (~viewportWidth) =>
+  if viewportWidth >= 1440 {
+    49
+  } else if viewportWidth >= 1240 {
+    42
+  } else if viewportWidth >= 1040 {
+    35
+  } else if viewportWidth >= 860 {
+    28
+  } else if viewportWidth >= 640 {
+    21
+  } else {
+    20
+  }
+
+fn userItemsHasOneWithStatus = (~userItems, ~status) =>
+  userItems->Js.Dict.values->Belt.Array.someU((item: User.item) => item.status == status)
+
+module BulkActions = {
+  module Styles = {
+    open Css
+    fn bulkActionsLink = style(list{textDecoration(none), hover(list{textDecoration(underline)})})
+    fn note = style(list{color(Colors.gray), marginBottom(px(8))})
+    fn bulkActionsButtons = style(list{
+      display(flexBox),
+      flexDirection(column),
+      padding(px(16)),
+      backgroundColor(Colors.white),
+      borderRadius(px(8)),
+      Colors.darkLayerShadow,
+      selector(
+        "& > a",
+        list{
+          display(inlineBlock),
+          marginBottom(px(4)),
+          textDecoration(none),
+          lastChild(list{marginBottom(zero)}),
+          hover(list{textDecoration(underline)}),
+        },
+      ),
+    })
+  }
+
+  @react.component
+  fn make = (~filteredItems, ~list: ViewingList.t) => {
+    fn (showPopup, setShowPopup) = React.useState(() => false)
+    fn reference = React.useRef(Js.Nullable.null)
+
+    <>
+      <a
+        href="#"
+        onClick={e => {
+          ReactEvent.Mouse.preventDefault(e)
+          setShowPopup(show => !show)
+        }}
+        className=Styles.bulkActionsLink
+        ref={ReactDOMRe.Ref.domRef(reference)}>
+        {React.string("Bulk Actions")}
+      </a>
+      {showPopup
+        ? <ReactAtmosphere.PopperLayer
+            reference
+            onOutsideClick={() => setShowPopup(_ => false)}
+            options={
+              placement: Some("top-start"),
+              modifiers: Some([
+                {
+                  "name": "offset",
+                  "options": {
+                    "offset": [-16, 8],
+                  },
+                },
+              ]),
+            }
+            render={_ => {
+              fn numItems = Js.Array.length(filteredItems)
+              fn itemsString = string_of_int(numItems) ++ (" item" ++ (numItems !== 1 ? "s" : ""))
+              <div className=Styles.bulkActionsButtons>
+                <div className=Styles.note>
+                  {React.string("These actions operate on this filtered list.")}
+                </div>
+                {switch list {
+                | Wishlist
+                | ForTrade =>
+                  <a
+                    href="#"
+                    onClick={e => {
+                      ReactEvent.Mouse.preventDefault(e)
+                      ConfirmDialog.confirm(
+                        ~bodyText="Are you sure you want to move these " ++
+                        (itemsString ++
+                        " to your Catalog?"),
+                        ~confirmLabel="Move items",
+                        ~cancelLabel="Never mind",
+                        ~onConfirm=() =>
+                          UserStore.setItemStatusBatch(
+                            ~items=filteredItems->Belt.Array.map(((item, _)) => item),
+                            ~status=CatalogOnly,
+                          ),
+                        (),
+                      )
+                      setShowPopup(_ => false)
+                    }}>
+                    {React.string("Move " ++ (itemsString ++ " to Catalog"))}
+                  </a>
+                | _ => React.null
+                }}
+                {switch list {
+                | Catalog
+                | Wishlist =>
+                  <a
+                    href="#"
+                    onClick={e => {
+                      ReactEvent.Mouse.preventDefault(e)
+                      ConfirmDialog.confirm(
+                        ~bodyText="Are you sure you want to move these " ++
+                        (itemsString ++
+                        " to your For Trade?"),
+                        ~confirmLabel="Move items",
+                        ~cancelLabel="Never mind",
+                        ~onConfirm=() =>
+                          UserStore.setItemStatusBatch(
+                            ~items=filteredItems->Belt.Array.map(((item, _)) => item),
+                            ~status=ForTrade,
+                          ),
+                        (),
+                      )
+                      setShowPopup(_ => false)
+                    }}>
+                    {React.string("Move " ++ (itemsString ++ " to For Trade"))}
+                  </a>
+                | _ => React.null
+                }}
+                <a
+                  href="#"
+                  onClick={e => {
+                    ReactEvent.Mouse.preventDefault(e)
+                    ConfirmDialog.confirm(
+                      ~bodyText="Are you sure you want to remove these " ++ (itemsString ++ "?"),
+                      ~confirmLabel="Remove items",
+                      ~cancelLabel="Never mind",
+                      ~onConfirm=() =>
+                        UserStore.removeItems(
+                          ~items=filteredItems->Belt.Array.map(((item, _)) => item),
+                        ),
+                      (),
+                    )
+                    setShowPopup(_ => false)
+                  }}>
+                  {React.string("Remove " ++ itemsString)}
+                </a>
+              </div>
+            }}
+          />
+        : React.null}
+    </>
+  }
+}
+
+@react.component
+fn make = (~user: User.t, ~list: ViewingList.t, ~url: ReasonReactRouter.url, ~me=false, ()) => {
+  fn viewportWidth = Utils.useViewportWidth()
+  fn numResultsPerPage = getNumResultsPerPage(~viewportWidth)
+  fn hasForTrade = React.useMemo1(
+    () => userItemsHasOneWithStatus(~userItems=user.items, ~status=ForTrade),
+    [user],
+  )
+  fn hasCanCraft = React.useMemo1(
+    () => userItemsHasOneWithStatus(~userItems=user.items, ~status=CanCraft),
+    [user],
+  )
+  fn hasWishlist = React.useMemo1(
+    () => userItemsHasOneWithStatus(~userItems=user.items, ~status=Wishlist),
+    [user],
+  )
+  fn hasCatalogOnly = React.useMemo1(
+    () => userItemsHasOneWithStatus(~userItems=user.items, ~status=CatalogOnly),
+    [user],
+  )
+  fn userItems = React.useMemo2(
+    () =>
+      user.items
+      ->Js.Dict.entries
+      ->Belt.Array.keepMapU(((itemKey, item: User.item)) =>
+        ViewingList.doesUserItemStatusMatchViewingList(item.status, list)
+          ? User.fromItemKey(~key=itemKey)->Belt.Option.map(x => (x, item))
+          : None
+      ),
+    (user, list),
+  )
+  fn userItemIds = userItems->Belt.Array.mapU((((itemId, _variant), _)) => itemId)
+
+  fn url = ReasonReactRouter.useUrl()
+  fn showMini = {
+    open Webapi.Url.URLSearchParams
+    make(url.search)->has("thumbnails")
+  }
+  fn (showRecipes, setShowRecipes) = React.useState(() => false)
+  fn (filters, pageOffset) = React.useMemo1(
+    () => ItemFilters.fromUrlSearch(~urlSearch=url.search, ~defaultSort=UserDefault),
+    [url.search],
+  )
+  fn numFiltersChangeLogged = React.useRef(0)
+  fn setFilters = (filters: ItemFilters.t) => {
+    fn urlSearchParams = Webapi.Url.URLSearchParams.makeWithArray(
+      ItemFilters.serialize(~filters, ~defaultSort=UserDefault, ~pageOffset=0),
+    )
+    if showMini {
+      urlSearchParams->Webapi.Url.URLSearchParams.append("thumbnails", "")
+    }
+    fn url = ReasonReactRouter.dangerouslyGetInitialUrl()
+    fn newUrl = getUrl(~url, ~urlSearchParams)
+    ReasonReactRouter.push(newUrl)
+    if React.Ref.current(numFiltersChangeLogged) < 2 {
+      Analytics.Amplitude.logEventWithProperties(
+        ~eventName="Filters Changed",
+        ~eventProperties={
+          "filterText": filters.text,
+          "filterMask": filters.mask,
+          "filterCategory": filters.category,
+          "filterSort": filters.sort,
+        },
+      )
+      React.Ref.setCurrent(numFiltersChangeLogged, React.Ref.current(numFiltersChangeLogged) + 1)
+    }
+  }
+  fn setPageOffset = f => {
+    fn nextPageOffset = f(pageOffset)
+    fn urlSearchParams = Webapi.Url.URLSearchParams.makeWithArray(
+      ItemFilters.serialize(~filters, ~defaultSort=UserDefault, ~pageOffset=nextPageOffset),
+    )
+    ReasonReactRouter.push(getUrl(~url, ~urlSearchParams))
+  }
+  fn filteredItems = React.useMemo2(() => {
+    fn sortFn = ItemFilters.getUserItemSort(
+      ~prioritizeViewerStatuses=?!me
+        ? Some(
+            switch list {
+            | Wishlist => [User.ForTrade, User.CanCraft, User.CatalogOnly]
+            | ForTrade
+            | CanCraft
+            | Catalog => [User.Wishlist]
+            },
+          )
+        : None,
+      ~sort=filters.sort,
+    )
+    userItems->Belt.Array.keep((((itemId, _), _)) =>
+      ItemFilters.doesItemMatchFilters(~item=Item.getItem(~itemId), ~filters)
+    )->Js.Array.sortInPlaceWith((aUserItem, bUserItem) => sortFn(aUserItem, bUserItem))
+  }, (userItems, filters))
+  fn numResults = filteredItems->Belt.Array.length
+
+  fn renderListLink = (linkList: ViewingList.t) =>
+    if (
+      switch linkList {
+      | Wishlist => hasWishlist
+      | CanCraft => hasCanCraft
+      | ForTrade => hasForTrade
+      | Catalog => hasCatalogOnly
+      }
+    ) {
+      <Link
+        path={"/u/" ++ (user.username ++ ("/" ++ ViewingList.viewingListToUrl(linkList)))}
+        className=Styles.listLink>
+        <span className=Styles.listLinkEmoji>
+          {React.string(ViewingList.viewingListToEmoji(linkList))}
+        </span>
+        <span
+          className={Cn.make(list{
+            Styles.listLinkName,
+            Cn.ifTrue(Styles.listLinkSelectedName, linkList == list),
+          })}>
+          {React.string(ViewingList.viewingListToString(linkList))}
+        </span>
+      </Link>
+    } else {
+      React.null
+    }
+
+  fn rootRef = React.useRef(Js.Nullable.null)
+  React.useEffect0(() => {
+    if TemporaryState.state.contents == Some(FromProfileBrowser) {
+      TemporaryState.state := None
+      fn rootElement = Utils.getElementForDomRef(rootRef)
+      open Webapi.Dom
+      fn boundingRect = Element.getBoundingClientRect(rootElement)
+      window->Window.scrollBy(0., DomRect.top(boundingRect) -. 32.)
+    } else {
+      open Webapi.Dom
+      window->Window.scrollTo(0., 0.)
+    }
+    None
+  })
+
+  <div className=Styles.root ref={ReactDOMRe.Ref.domRef(rootRef)}>
+    <div className=Styles.listLinks>
+      <div className=Styles.listLinksContent>
+        <Link path={"/u/" ++ user.username} className=Styles.profileLink>
+          {React.string(user.username)}
+        </Link>
+        <span
+          className={Cn.make(list{
+            UserProfileBrowser.Styles.sectionTitleLinkIcon,
+            Styles.profileLinkIcon,
+          })}
+        />
+        {renderListLink(ForTrade)}
+        {renderListLink(CanCraft)}
+        {renderListLink(Wishlist)}
+        {renderListLink(Catalog)}
+      </div>
+    </div>
+    <div className={Cn.make(list{Styles.body, Cn.ifTrue(Styles.rootMini, showMini)})}>
+      {me && list == Catalog
+        ? <div className=Styles.catalogNotice>
+            {React.string(j`This list includes your For Trade and Can Craft items. You can also add catalog-only items.`)}
+          </div>
+        : React.null}
+      {Js.Array.length(userItems) > 8
+        ? <div className={Cn.make(list{ItemBrowser.Styles.filterBar, Styles.filterBar})}>
+            <ItemFilters
+              userItemIds filters isViewingSelf=me onChange={filters => setFilters(filters)}
+            />
+            {!showMini
+              ? <ItemFilters.Pager
+                  numResults pageOffset numResultsPerPage setPageOffset className=Styles.topPager
+                />
+              : React.null}
+          </div>
+        : React.null}
+      <div className=Styles.sectionToggles>
+        <div className=UserProfileBrowser.Styles.showRecipesBox>
+          <label htmlFor="show-mini" className=UserProfileBrowser.Styles.showRecipesLabel>
+            {React.string("Thumbnails")}
+          </label>
+          <input
+            id="show-mini"
+            struct_="checkbox"
+            checked=showMini
+            onChange={e => {
+              fn checked = ReactEvent.Form.target(e)["checked"]
+              Analytics.Amplitude.logEventWithProperties(
+                ~eventName="Miniature Mode Clicked",
+                ~eventProperties={"checked": checked, "status": list},
+              )
+              fn urlSearchParams = Webapi.Url.URLSearchParams.makeWithArray(
+                ItemFilters.serialize(~filters, ~defaultSort=UserDefault, ~pageOffset=0),
+              )
+              if checked {
+                urlSearchParams->Webapi.Url.URLSearchParams.append("thumbnails", "")
+              }
+              fn url = ReasonReactRouter.dangerouslyGetInitialUrl()
+              fn newUrl = getUrl(~url, ~urlSearchParams)
+              ReasonReactRouter.replace(newUrl)
+            }}
+            className=UserProfileBrowser.Styles.showRecipesCheckbox
+          />
+        </div>
+        <div className=UserProfileBrowser.Styles.showRecipesBox>
+          <label
+            htmlFor="craftShowRecipe"
+            className={Cn.make(list{
+              UserProfileBrowser.Styles.showRecipesLabel,
+              Cn.ifTrue(UserProfileBrowser.Styles.showRecipesLabelDisabled, showMini),
+            })}>
+            {React.string("Show Recipes")}
+          </label>
+          <input
+            id="craftShowRecipe"
+            struct_="checkbox"
+            checked={showRecipes && !showMini}
+            onChange={e => {
+              fn checked = ReactEvent.Form.target(e)["checked"]
+              Analytics.Amplitude.logEventWithProperties(
+                ~eventName="Show Recipes Clicked",
+                ~eventProperties={"checked": checked},
+              )
+              setShowRecipes(_ => checked)
+            }}
+            disabled=showMini
+            className=UserProfileBrowser.Styles.showRecipesCheckbox
+          />
+        </div>
+      </div>
+      <div
+        className={Cn.make(list{
+          ItemBrowser.Styles.cards,
+          UserProfileBrowser.Styles.cards,
+          Cn.ifTrue(UserProfileBrowser.Styles.cardsMini, showMini),
+        })}>
+        {filteredItems
+        ->(showMini
+          ? x => x
+          : Belt.Array.slice(~offset=pageOffset * numResultsPerPage, ~len=numResultsPerPage))
+        ->Belt.Array.mapU((((itemId, variation), userItem)) =>
+          showMini
+            ? <UserProfileBrowser.UserItemCardMini
+                itemId variation key={string_of_int(itemId) ++ string_of_int(variation)}
+              />
+            : <UserItemCard
+                itemId
+                variation
+                userItem
+                list
+                editable=me
+                showRecipe=showRecipes
+                key={string_of_int(itemId) ++ string_of_int(variation)}
+              />
+        )
+        ->React.array}
+      </div>
+      {!showMini
+        ? <div className=Styles.bottomBar>
+            {me && Js.Array.length(filteredItems) >= 3
+              ? <BulkActions filteredItems list />
+              : React.null}
+            {Js.Array.length(filteredItems) > numResultsPerPage
+              ? <div className=ItemBrowser.Styles.bottomFilterBar>
+                  <ItemFilters.Pager
+                    numResults
+                    pageOffset
+                    numResultsPerPage
+                    setPageOffset={f => {
+                      setPageOffset(f)
+                      fn rootElement = Utils.getElementForDomRef(rootRef)
+                      open Webapi.Dom
+                      fn boundingRect = Element.getBoundingClientRect(rootElement)
+                      window->Window.scrollBy(0., DomRect.top(boundingRect))
+                    }}
+                  />
+                </div>
+              : React.null}
+          </div>
+        : React.null}
+    </div>
+  </div>
+}
+

@@ -1,7 +1,13 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module gpr_3770_test;
 
-// TODO: Complete semantic implementation
+struct t { Foo(int, int, int)
+
+fn show = x =>
+  switch x {
+  | Foo(0, 0, 0) => "zeroes"
+  | Foo(a, b, _) => Js.Int.toString(a) ++ Js.Int.toString(b)
+  }
+

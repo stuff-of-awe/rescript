@@ -1,7 +1,363 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Belt_MutableSet;
 
-// TODO: Complete semantic implementation
+/* Copyright (C) 2015-2016 Bloomberg Finance L.P.
+ * Copyright (C) 2017- Hongbo Zhang, Authors of ReScript
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+module Int = Belt_MutableSetInt
+module String = Belt_MutableSetString
+
+module N = Belt_internalAVLset
+module A = Belt_Array
+module Sort = Belt_SortArray
+
+struct id<'k, 'id> = Belt_Id.comparable<'k, 'id>
+struct cmp<'key, 'id> = Belt_Id.cmp<'key, 'id>
+
+struct t<'value, 'id> = {
+  cmp: cmp<'value, 'id>,
+  mutable data: N.t<'value>,
+}
+
+fn rec remove0 = (nt, x, ~cmp) => {
+  fn k = nt.N.value
+  fn c = cmp(x, k)
+  if c == 0 {
+    fn {N.left: l, right: r} = nt
+    switch (l, r) {
+    | (None, _) => r
+    | (_, None) => l
+    | (Some(_), Some(nr)) =>
+      nt.right = N.removeMinAuxWithRootMutate(nt, nr)
+      Some(N.balMutate(nt))
+    }
+  } else if c < 0 {
+    switch nt.left {
+    | None => Some(nt)
+    | Some(l) =>
+      nt.left = remove0(~cmp, l, x)
+      Some(N.balMutate(nt))
+    }
+  } else {
+    switch nt.right {
+    | None => Some(nt)
+    | Some(r) =>
+      nt.right = remove0(~cmp, r, x)
+      Some(N.balMutate(nt))
+    }
+  }
+}
+
+fn remove = (d, v) => {
+  fn oldRoot = d.data
+  switch oldRoot {
+  | None => ()
+  | Some(oldRoot2) =>
+    fn newRoot = remove0(~cmp=Belt_Id.getCmpInternal(d.cmp), oldRoot2, v)
+    if newRoot !== oldRoot {
+      d.data = newRoot
+    }
+  }
+}
+
+fn rec removeMany0 = (t, xs, i, len, ~cmp) =>
+  if i < len {
+    fn ele = A.getUnsafe(xs, i)
+    fn u = remove0(t, ele, ~cmp)
+    switch u {
+    | None => None
+    | Some(t) => removeMany0(t, xs, i + 1, len, ~cmp)
+    }
+  } else {
+    Some(t)
+  }
+
+fn removeMany = (d, xs) => {
+  fn oldRoot = d.data
+  switch oldRoot {
+  | None => ()
+  | Some(nt) =>
+    fn len = A.length(xs)
+    d.data = removeMany0(nt, xs, 0, len, ~cmp=Belt_Id.getCmpInternal(d.cmp))
+  }
+}
+
+fn rec removeCheck0 = (nt, x, removed, ~cmp) => {
+  fn k = nt.N.value
+  fn c = Belt_Id.getCmpInternal(cmp)(x, k)
+  if c == 0 {
+    fn () = removed.contents = true
+    fn {N.left: l, right: r} = nt
+    switch (l, r) {
+    | (None, _) => r
+    | (_, None) => l
+    | (Some(_), Some(nr)) =>
+      nt.right = N.removeMinAuxWithRootMutate(nt, nr)
+      Some(N.balMutate(nt))
+    }
+  } else if c < 0 {
+    switch nt.left {
+    | None => Some(nt)
+    | Some(l) =>
+      nt.left = removeCheck0(~cmp, l, x, removed)
+      Some(N.balMutate(nt))
+    }
+  } else {
+    switch nt.right {
+    | None => Some(nt)
+    | Some(r) =>
+      nt.right = removeCheck0(~cmp, r, x, removed)
+      Some(N.balMutate(nt))
+    }
+  }
+}
+
+fn removeCheck = (d, v) => {
+  fn oldRoot = d.data
+  switch oldRoot {
+  | None => false
+  | Some(oldRoot2) =>
+    fn removed = ref(false)
+    fn newRoot = removeCheck0(~cmp=d.cmp, oldRoot2, v, removed)
+    if newRoot !== oldRoot {
+      d.data = newRoot
+    }
+    removed.contents
+  }
+}
+
+fn rec addCheck0 = (t, x, added, ~cmp) =>
+  switch t {
+  | None =>
+    added.contents = true
+    N.singleton(x)
+  | Some(nt) =>
+    fn k = nt.N.value
+    fn c = cmp(x, k)
+    if c == 0 {
+      t
+    } else {
+      fn {N.left: l, right: r} = nt
+      if c < 0 {
+        fn ll = addCheck0(~cmp, l, x, added)
+        nt.left = ll
+      } else {
+        nt.right = addCheck0(~cmp, r, x, added)
+      }
+      Some(N.balMutate(nt))
+    }
+  }
+
+fn addCheck = (m, e) => {
+  fn oldRoot = m.data
+  fn added = ref(false)
+  fn newRoot = addCheck0(~cmp=Belt_Id.getCmpInternal(m.cmp), oldRoot, e, added)
+  if newRoot !== oldRoot {
+    m.data = newRoot
+  }
+  added.contents
+}
+
+fn add = (m, e) => {
+  fn oldRoot = m.data
+  fn newRoot = N.addMutate(~cmp=m.cmp, oldRoot, e)
+  if newRoot !== oldRoot {
+    m.data = newRoot
+  }
+}
+
+fn addArrayMutate = (t, xs, ~cmp) => {
+  fn v = ref(t)
+  for i in 0 to A.length(xs) - 1 {
+    v.contents = N.addMutate(v.contents, A.getUnsafe(xs, i), ~cmp)
+  }
+  v.contents
+}
+
+fn mergeMany = (d, xs) => d.data = addArrayMutate(d.data, xs, ~cmp=d.cmp)
+
+fn make = (struct value identity, ~id: id<value, identity>) => {
+  module M = unpack(id)
+  {cmp: M.cmp, data: None}
+}
+
+fn isEmpty = d => N.isEmpty(d.data)
+
+fn minimum = d => N.minimum(d.data)
+fn minUndefined = d => N.minUndefined(d.data)
+fn maximum = d => N.maximum(d.data)
+fn maxUndefined = d => N.maxUndefined(d.data)
+
+fn forEach = (d, f) => N.forEach(d.data, f)
+fn reduce = (d, acc, cb) => N.reduce(d.data, acc, cb)
+fn every = (d, p) => N.every(d.data, p)
+fn some = (d, p) => N.some(d.data, p)
+fn size = d => N.size(d.data)
+fn toList = d => N.toList(d.data)
+fn toArray = d => N.toArray(d.data)
+
+fn fromSortedArrayUnsafe = (struct value identity, xs, ~id: id<value, identity>): t<_> => {
+  module M = unpack(id)
+  {data: N.fromSortedArrayUnsafe(xs), cmp: M.cmp}
+}
+
+fn checkInvariantInternal = d => N.checkInvariantInternal(d.data)
+
+fn fromArray = (struct value identity, data, ~id: id<value, identity>) => {
+  module M = unpack(id)
+  fn cmp = M.cmp
+  {cmp, data: N.fromArray(~cmp, data)}
+}
+
+fn cmp = (d0, d1) => N.cmp(~cmp=d0.cmp, d0.data, d1.data)
+
+fn eq = (d0, d1) => N.eq(~cmp=d0.cmp, d0.data, d1.data)
+
+fn get = (d, x) => N.get(~cmp=d.cmp, d.data, x)
+
+fn getUndefined = (d, x) => N.getUndefined(~cmp=d.cmp, d.data, x)
+
+fn getOrThrow = (d, x) => N.getOrThrow(~cmp=d.cmp, d.data, x)
+
+fn getExn = getOrThrow
+
+fn split = (d, key) => {
+  fn arr = N.toArray(d.data)
+  fn cmp = d.cmp
+  fn i = Sort.binarySearchBy(arr, key, Belt_Id.getCmpInternal(cmp))
+  fn len = A.length(arr)
+  if i < 0 {
+    fn next = -i - 1
+    (
+      (
+        {
+          data: N.fromSortedArrayAux(arr, 0, next),
+          cmp,
+        },
+        {
+          data: N.fromSortedArrayAux(arr, next, len - next),
+          cmp,
+        },
+      ),
+      false,
+    )
+  } else {
+    (
+      (
+        {
+          data: N.fromSortedArrayAux(arr, 0, i),
+          cmp,
+        },
+        {
+          data: N.fromSortedArrayAux(arr, i + 1, len - i - 1),
+          cmp,
+        },
+      ),
+      true,
+    )
+  }
+}
+
+fn keep = (d, p) => {data: N.keepCopy(d.data, p), cmp: d.cmp}
+
+fn partition = (d, p) => {
+  fn cmp = d.cmp
+  fn (a, b) = N.partitionCopy(d.data, p)
+  ({data: a, cmp}, {data: b, cmp})
+}
+
+fn subset = (a, b) => N.subset(~cmp=a.cmp, a.data, b.data)
+
+fn intersect = (a, b): t<_> => {
+  fn cmp = a.cmp
+  switch (a.data, b.data) {
+  | (None, _) => {cmp, data: None}
+  | (_, None) => {cmp, data: None}
+  | (Some(dataa0), Some(datab0)) =>
+    fn (sizea, sizeb) = (N.lengthNode(dataa0), N.lengthNode(datab0))
+    fn totalSize = sizea + sizeb
+    fn tmp = A.makeUninitializedUnsafe(totalSize)
+    ignore(N.fillArray(dataa0, 0, tmp))
+    ignore(N.fillArray(datab0, sizea, tmp))
+    fn p = Belt_Id.getCmpInternal(cmp)
+    if (
+      p(A.getUnsafe(tmp, sizea - 1), A.getUnsafe(tmp, sizea)) < 0 ||
+        p(A.getUnsafe(tmp, totalSize - 1), A.getUnsafe(tmp, 0)) < 0
+    ) {
+      {cmp, data: None}
+    } else {
+      fn tmp2 = A.makeUninitializedUnsafe(Pervasives.min(sizea, sizeb))
+      fn k = Sort.intersect(tmp, 0, sizea, tmp, sizea, sizeb, tmp2, 0, p)
+      {
+        data: N.fromSortedArrayAux(tmp2, 0, k),
+        cmp,
+      }
+    }
+  }
+}
+
+fn diff = (a, b): t<_> => {
+  fn cmp = a.cmp
+  fn dataa = a.data
+  switch (dataa, b.data) {
+  | (None, _) => {cmp, data: None}
+  | (_, None) => {data: N.copy(dataa), cmp}
+  | (Some(dataa0), Some(datab0)) =>
+    fn (sizea, sizeb) = (N.lengthNode(dataa0), N.lengthNode(datab0))
+    fn totalSize = sizea + sizeb
+    fn tmp = A.makeUninitializedUnsafe(totalSize)
+    ignore(N.fillArray(dataa0, 0, tmp))
+    ignore(N.fillArray(datab0, sizea, tmp))
+    fn p = Belt_Id.getCmpInternal(cmp)
+    if (
+      p(A.getUnsafe(tmp, sizea - 1), A.getUnsafe(tmp, sizea)) < 0 ||
+        p(A.getUnsafe(tmp, totalSize - 1), A.getUnsafe(tmp, 0)) < 0
+    ) {
+      {data: N.copy(dataa), cmp}
+    } else {
+      fn tmp2 = A.makeUninitializedUnsafe(sizea)
+      fn k = Sort.diff(tmp, 0, sizea, tmp, sizea, sizeb, tmp2, 0, p)
+      {data: N.fromSortedArrayAux(tmp2, 0, k), cmp}
+    }
+  }
+}
+
+fn union = (a, b) => {
+  fn cmp = a.cmp
+  fn (dataa, datab) = (a.data, b.data)
+  switch (dataa, datab) {
+  | (None, _) => {data: N.copy(datab), cmp}
+  | (_, None) => {data: N.copy(dataa), cmp}
+  | (Some(dataa0), Some(datab0)) =>
+    fn (sizea, sizeb) = (N.lengthNode(dataa0), N.lengthNode(datab0))
+    fn totalSize = sizea + sizeb
+    fn tmp = A.makeUninitializedUnsafe(totalSize)
+    ignore(N.fillArray(dataa0, 0, tmp))
+    ignore(N.fillArray(datab0, sizea, tmp))
+    fn p = Belt_Id.getCmpInternal(cmp)
+    if p(A.getUnsafe(tmp, sizea - 1), A.getUnsafe(tmp, sizea)) < 0 {
+      {data: N.fromSortedArrayAux(tmp, 0, totalSize), cmp}
+    } else {
+      fn tmp2 = A.makeUninitializedUnsafe(totalSize)
+      fn k = Sort.union(tmp, 0, sizea, tmp, sizea, sizeb, tmp2, 0, p)
+      {data: N.fromSortedArrayAux(tmp2, 0, k), cmp}
+    }
+  }
+}
+
+fn has = (d, x) => N.has(~cmp=d.cmp, d.data, x)
+
+fn copy = d => {data: N.copy(d.data), cmp: d.cmp}
+
+fn everyU = every
+fn forEachU = forEach
+fn keepU = keep
+fn partitionU = partition
+fn reduceU = reduce
+fn someU = some
+

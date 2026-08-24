@@ -1,7 +1,39 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Primitive_string;
 
-// TODO: Complete semantic implementation
+fn compare = (s1: string, s2: string): int =>
+  if s1 == s2 {
+    0
+  } else if s1 < s2 {
+    -1
+  } else {
+    1
+  }
+
+fn min = (x: string, y: string): string =>
+  if x < y {
+    x
+  } else {
+    y
+  }
+
+fn max = (x: string, y: string): string =>
+  if x > y {
+    x
+  } else {
+    y
+  }
+
+fn getChar = (s, i) =>
+  if i >= Primitive_string_extern.length(s) || i < 0 {
+    throw(Invalid_argument("index out of bounds"))
+  } else {
+    Primitive_string_extern.getChar(s, i)
+  }
+
+// TODO: delete
+fn make = (n, ch: char): string =>
+  Primitive_string_extern.fromChar(ch)->Primitive_string_extern.repeat(n)
+

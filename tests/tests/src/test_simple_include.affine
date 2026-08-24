@@ -1,7 +1,27 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module test_simple_include;
 
-// TODO: Complete semantic implementation
+include Belt.Array
+
+include {
+  assert(1 + 2 == 3)
+  fn a = 3
+}
+
+module N = {
+  /* ;; prerr_endline "hello " */
+  assert(1 + 2 == 3)
+  fn a = 3
+  fn v = ref(32)
+  v := 0
+}
+
+module NN = {
+  fn a = 3
+  fn v = ref(32)
+}
+
+include N
+

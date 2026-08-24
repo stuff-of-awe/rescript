@@ -1,7 +1,14 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Webapi__Dom__ChildNode;
 
-// TODO: Complete semantic implementation
+/* Mixin */
+module Impl = (
+  T: {
+    struct t
+  },
+) => {
+  external remove: unit = ""
+}
+

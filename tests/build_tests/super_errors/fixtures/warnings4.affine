@@ -1,7 +1,19 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module warnings4;
 
-// TODO: Complete semantic implementation
+struct myType { [
+  | #first
+  | #second(string)
+  | #third
+  | #fourth
+]
+
+// just a quick way to make the switch compile
+@val external x: myType = "myVariable"
+
+switch x {
+| #first => Console.log("first")
+}
+

@@ -1,7 +1,19 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module fragment;
 
-// TODO: Complete semantic implementation
+@@jsxConfig({version:4})
+
+fn _ = <></>
+fn _ = <><div /></>
+fn _ = <><div /><div /></>
+fn _ = <><></></>
+fn _ = <Z />
+fn _ = <Z><div /></Z>
+fn _ = <Z a="a"><div /></Z>
+fn _ = <Z><div /><div /></Z>
+fn _ = <div />
+fn _ = <div><div /></div>
+fn _ = <div id="id"><div /></div>
+fn _ = <div><div /><div /></div>

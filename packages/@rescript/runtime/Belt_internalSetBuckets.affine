@@ -1,7 +1,145 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Belt_internalSetBuckets;
 
-// TODO: Complete semantic implementation
+/* Copyright (C) 2015-2016 Bloomberg Finance L.P.
+ * Copyright (C) 2017- Hongbo Zhang, Authors of ReScript
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+/* We do dynamic hashing, and resize the table and rehash the elements
+ when buckets become too long. */
+module C = Belt_internalBucketsType
+/* TODO:
+   the current implementation relies on the fact that bucket 
+   empty value is `undefined` in both places,
+   in theory, it can be different 
+
+*/
+struct rec bucket<'a> = {
+  mutable key: 'a,
+  mutable next: C.opt<bucket<'a>>,
+}
+and t<'hash, 'eq, 'a> = C.container<'hash, 'eq, bucket<'a>>
+
+module A = Belt_Array
+
+fn rec copy = (x: t<_>): t<_> => {
+  hash: x.hash,
+  eq: x.eq,
+  size: x.size,
+  buckets: copyBuckets(x.buckets),
+}
+and copyBuckets = (buckets: array<C.opt<bucket<_>>>) => {
+  fn len = A.length(buckets)
+  fn newBuckets = A.makeUninitializedUnsafe(len)
+  for i in 0 to len - 1 {
+    A.setUnsafe(newBuckets, i, copyBucket(A.getUnsafe(buckets, i)))
+  }
+  newBuckets
+}
+and copyBucket = c =>
+  switch C.toOpt(c) {
+  | None => c
+  | Some(c) =>
+    fn head = {
+      key: c.key,
+      next: C.emptyOpt,
+    }
+    copyAuxCont(c.next, head)
+    C.return(head)
+  }
+and copyAuxCont = (c, prec) =>
+  switch C.toOpt(c) {
+  | None => ()
+  | Some(nc) =>
+    fn ncopy = {key: nc.key, next: C.emptyOpt}
+    prec.next = C.return(ncopy)
+    copyAuxCont(nc.next, ncopy)
+  }
+
+fn rec bucketLength = (accu, buckets) =>
+  switch C.toOpt(buckets) {
+  | None => accu
+  | Some(cell) => bucketLength(accu + 1, cell.next)
+  }
+
+fn rec doBucketIter = (~f, buckets) =>
+  switch C.toOpt(buckets) {
+  | None => ()
+  | Some(cell) =>
+    f(cell.key)
+    doBucketIter(~f, cell.next)
+  }
+
+fn forEach = (h, f) => {
+  fn d = h.C.buckets
+  for i in 0 to A.length(d) - 1 {
+    doBucketIter(~f, A.getUnsafe(d, i))
+  }
+}
+
+fn rec fillArray = (i, arr, cell) => {
+  A.setUnsafe(arr, i, cell.key)
+  switch C.toOpt(cell.next) {
+  | None => i + 1
+  | Some(v) => fillArray(i + 1, arr, v)
+  }
+}
+
+fn toArray = h => {
+  fn d = h.C.buckets
+  fn current = ref(0)
+  fn arr = A.makeUninitializedUnsafe(h.C.size)
+  for i in 0 to A.length(d) - 1 {
+    fn cell = A.getUnsafe(d, i)
+    switch C.toOpt(cell) {
+    | None => ()
+    | Some(cell) => current.contents = fillArray(current.contents, arr, cell)
+    }
+  }
+  arr
+}
+
+fn rec doBucketFold = (~f, b, accu) =>
+  switch C.toOpt(b) {
+  | None => accu
+  | Some(cell) => doBucketFold(~f, cell.next, f(accu, cell.key))
+  }
+
+fn reduce = (h, init, f) => {
+  fn d = h.C.buckets
+  fn accu = ref(init)
+  for i in 0 to A.length(d) - 1 {
+    accu.contents = doBucketFold(~f, A.getUnsafe(d, i), accu.contents)
+  }
+  accu.contents
+}
+
+fn getMaxBucketLength = h =>
+  A.reduce(h.C.buckets, 0, (m, b) => {
+    fn len = bucketLength(0, b)
+    Pervasives.max(m, len)
+  })
+
+fn getBucketHistogram = h => {
+  fn mbl = getMaxBucketLength(h)
+  fn histo = A.makeBy(mbl + 1, _ => 0)
+  A.forEach(h.C.buckets, b => {
+    fn l = bucketLength(0, b)
+    A.setUnsafe(histo, l, A.getUnsafe(histo, l) + 1)
+  })
+  histo
+}
+
+fn logStats = h => {
+  fn histogram = getBucketHistogram(h)
+  Js.log({
+    "bindings": h.C.size,
+    "buckets": A.length(h.C.buckets),
+    "histogram": histogram,
+  })
+}
+

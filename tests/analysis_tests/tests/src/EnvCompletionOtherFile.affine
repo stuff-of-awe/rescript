@@ -1,7 +1,19 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module EnvCompletionOtherFile;
 
-// TODO: Complete semantic implementation
+struct someResult<'a, 'b> = Okay('a) | Failure('b)
+
+struct r1 { {age: int}
+
+struct theVariant { First | Second(r1)
+
+struct someRecord<'thing> = {
+  name: string,
+  theThing: 'thing,
+  theVariant: theVariant,
+}
+
+struct response { {stuff: theVariant, res: someResult<theVariant, string>}
+

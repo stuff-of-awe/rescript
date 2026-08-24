@@ -1,7 +1,19 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Webapi__Dom__History__test;
 
-// TODO: Complete semantic implementation
+open Webapi.Dom
+open History
+
+fn _ = length(history)
+fn _ = scrollRestoration(history)
+fn _ = setScrollRestoration(history, true)
+fn _ = state(history)
+
+back(history)
+forward(history)
+go(-2, history)
+pushState(state(history), "My title", "http://...", history)
+replaceState(state(history), "My title", "http://...", history)
+

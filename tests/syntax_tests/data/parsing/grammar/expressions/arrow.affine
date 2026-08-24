@@ -1,7 +1,118 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module arrow;
 
-// TODO: Complete semantic implementation
+fn f = x => x + 1
+
+fn f = _ => Js.log("test")
+
+fn f = () => Js.log("unit")
+
+// pattern
+fn f = (Reducer(inst, comp)) => inst.render(comp)
+fn f = (Instance) => ()
+fn f = (a, b) => a + b
+fn f = (1, 2) => ()
+fn f = ("stringPattern") => ()
+fn f = ("stringPattern", "stringPattern") => ()
+fn f = (()) => ()
+fn f = ((a: int), (b: int)) => a + b
+fn f = (_, _) => ()
+fn f = ([a, b], [c, d]) => a + b  + c + d
+fn f = ({a}) => a + 1
+fn f = ({a, b}, {c, d}) => a + b + c + d
+// fn f = ((a,)) => a + 1
+fn f = ((a, b)) => a + b
+fn f = ((a, b), (c, d)) => a + b + c + d
+fn f = (exception Terminate) => ()
+fn f = (exception Terminate, exception Exit) => ()
+fn f = (list{}) => ()
+fn f = (list{x, ...xs}) => x + xs->Belt.List.length
+
+// constrained pattern
+fn f = (x: int, y: int) => x + y
+
+// ~labelName
+fn f = (~a, ~b) => a + b
+
+// ~labelName as pattern
+fn f = (~a as x, ~b as y) => x + y
+
+// ~ labelName as pattern : struct
+fn f = (~a as x : int , ~b as y : int) => x + y
+
+// ~ labelName = expr
+fn f = (~a=1, ~b=2, c) => a + b + c
+
+// ~ labelName as pattern = expr
+fn f = (~a as x=1, ~b as y=2, c) => x + y + c
+
+// ~ labelName as pattern : struct = expr
+fn f = (~a as x: int=1, ~b as y: int=2, c) => x + y + c
+
+// ~ labelName = ?
+fn f = (~a=?, ~b=?, c) => switch (a, b) {
+| (Some(a), Some(b)) => a + b + c
+| _ => 3
+}
+
+// ~ labelName as pattern = ?
+fn f = (~a as x=?, ~b as y=?, c) => switch (x, y) {
+| (Some(a), Some(b)) => a + b + c
+| _ => 3
+}
+
+// ~ labelName as pattern : struct = ?
+fn f = (~a as x : option<int>=?, ~b as y : option<int>=?, c) => switch (x, y) {
+| (Some(a), Some(b)) => a + b + c
+| _ => 3
+}
+
+// trailing comma
+fn f = (a, b,) => a + b
+
+fn f = () => ()
+fn f = (()) => ()
+fn f = (a, b, c) => ()
+fn f = (a, b, c, d) => ()
+fn f = (a, b, c) => ()
+fn f = (@attr ~a, b, @attr ~c, d) => ()
+fn f = (@attr ~a, @attrOnB b, @attr ~c, @attrOnD d) => ()
+
+fn f = list => list()
+
+switch colour {
+| Red
+  // don't pick this up as es6 arrow
+  when l == l' || (Clflags.classic.contents && (l == Nolabel && !is_optional(l'))) => (t1, t2)
+| _ => ()
+}
+
+fn arr = [_ => doThings(), _ => doThings(), _ => doThings()]
+fn list = list{_ => doThings(), _ => doThings(), _ => doThings()}
+fn tuple = (_ => doThings(), _ => doThings(), _ => doThings())
+
+_ => doThings()
+
+fn x = Constructore(_ => copyChecklistItemCB(), _ => copyChecklistItemCB())
+fn y = #Constructore(_ => copyChecklistItemCB(), _ => copyChecklistItemCB())
+
+fn f = (list) => list + 1
+
+fn foo = ((): unit)
+
+struct u { unit
+fn un = (():u)
+
+struct d<'a,'b> = ('a,'b)
+fn c = (): d<'a,'b> => (1,2)
+
+fn arr = (): array<nullable<int>> => []
+
+fn fn = f => f;
+struct f { int => unit;
+fn a = fn(_ => (): f);
+
+fn returnsArrayOption = (): option<array<string>> => Some(["foo"])
+

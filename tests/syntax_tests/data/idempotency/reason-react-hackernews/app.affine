@@ -1,7 +1,16 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module app;
 
-// TODO: Complete semantic implementation
+@react.component
+fn make = () => {
+  fn url = ReasonReact.Router.useUrl()
+
+  switch url.path {
+  | list{} => <TopStoriesPage />
+  | list{"comments", id} => <CommentsPage id={int_of_string(id)} />
+  | _ => <NotFound />
+  }
+}
+

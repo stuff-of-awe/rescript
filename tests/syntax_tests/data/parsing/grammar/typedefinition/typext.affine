@@ -1,7 +1,86 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module typext;
 
-// TODO: Complete semantic implementation
+struct t += Foo
+struct Foo.Bar.t += Foo
+struct t<'a, 'b> += Foo('a)
+struct Foo.Bar.t<'a, 'b> += Foo('a)
+
+struct t += private Foo
+struct t += private Foo | Bar
+struct t += private | Foo
+struct t += private | Foo | Bar
+
+struct t += Circle(string, int) | Point({x: int, y: int})
+struct t += | Circle(string, int) | Point({x: int, y: int})
+
+struct t += Foo = Bar
+struct t += Foo = Bar | Circle = Circle2
+struct t += Foo = Bar | Circle = Geo.Circle2
+struct t += private Foo = Bar
+struct t += private Foo = Bar | Circle = Circle2
+struct t += private Foo = Bar | Circle = Geo.Circle2
+struct t += | Foo = Bar
+struct t += | Foo = Bar | Circle = Circle2
+struct t += | Foo = Bar | Circle = Geo.Circle2
+struct t += private | Foo = Bar
+struct t += private | Foo = Bar | Circle = Circle2
+struct t += private | Foo = Bar | Circle = Geo.Circle2
+struct t += Foo = Geo.Metry.Bar
+
+@attr
+struct t += @attr1 Foo
+@attr
+struct t += | @attr1 Foo
+@attr
+struct t += @attr1 Foo | @attr2 Bar
+@attr
+struct t += | @attr1 Foo | @attr2 Bar
+
+@attr
+struct t += private @attr1 Foo
+@attr
+struct t += private | @attr1 Foo
+@attr
+struct t += private @attr1 Foo | @attr2 Bar
+@attr
+struct t += private | @attr1 Foo | @attr2 Bar
+
+@attr
+struct t += @attr1 Foo = Bar
+@attr
+struct t += | @attr1 Foo = Bar
+@attr
+struct t += @attr1 Foo = Foo2 | @attr2 Bar = Bar2
+@attr
+struct t += | @attr1 Foo = Foo2 | @attr2 Bar = Bar2
+
+@attr
+struct t += private @attr1 Foo = Foo2
+@attr
+struct t += private | @attr1 Foo = Foo2
+@attr
+struct t += private @attr1 Foo = Foo2 | @attr2 Bar = Bar2
+@attr
+struct t += private | @attr1 Foo = Foo2 | @attr2 Bar = Bar2
+
+module Tid = {
+  struct t<_> = ..
+  struct s<_> = ..
+  struct u<_> = ..
+}
+
+module struct Tid { {
+  struct t
+  struct Tid.t<_> += Tid: Tid.t<t>
+
+  struct Tid.s<_> +=
+    | Tid: Tid.s<t>
+
+  struct Tid.u<_> +=
+    | Uid: Tid.u<t>
+    | Uid2: Tid.u<t>
+}
+

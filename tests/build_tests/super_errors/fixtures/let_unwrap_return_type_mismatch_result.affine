@@ -1,7 +1,14 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module let_unwrap_return_type_mismatch_result;
 
-// TODO: Complete semantic implementation
+@@config({flags: ["-enable-experimental", "LetUnwrap"]})
+
+fn x = Ok(1)
+
+fn fn = (): int => {
+  let? Ok(v) = Error("fail")
+  42
+}
+

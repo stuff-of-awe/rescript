@@ -1,7 +1,19 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module typeDefinition;
 
-// TODO: Complete semantic implementation
+module struct Signature { {
+  struct t
+
+  struct t<'a, 'b> = node<'a, 'b>
+
+  @attr
+  struct t
+
+  @onFirst
+  struct t { s 
+  @onSecond
+  and s = string
+}
+

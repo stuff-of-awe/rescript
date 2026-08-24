@@ -1,7 +1,23 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module fieldNotOptional;
 
-// TODO: Complete semantic implementation
+struct r { {nonopt: int, opt?: string}
+
+fn v = {nonopt: ?3, opt: ?None}
+
+fn f = r =>
+  switch r {
+  | {nonopt: ?_, opt: ?_} => true
+  }
+
+struct inline { A({nonopt: int, opt?: string})
+
+fn vi = A({nonopt: ?3, opt: ?None})
+
+fn fi = a =>
+  switch a {
+  | A({nonopt: ?_, opt: ?_}) => true
+  }
+

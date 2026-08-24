@@ -1,7 +1,32 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module gpr_4069_test;
 
-// TODO: Complete semantic implementation
+fn f = value =>
+  switch Js.Nullable.isNullable(value) {
+  | false => Some((Obj.magic(value): string))
+  | true => None
+  }
+
+fn fxx = v =>
+  switch v() {
+  | 1 => 'a'
+  | 2 => 'b'
+  | 3 => 'c'
+  | _ => 'd'
+  }
+
+fn fxxx2 = v =>
+  switch v() {
+  | false => 1
+  | true => 2
+  }
+
+fn fxxx3 = v =>
+  if v() {
+    2
+  } else {
+    1
+  }
+

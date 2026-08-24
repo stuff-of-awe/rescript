@@ -1,7 +1,15 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module modExprExtension;
 
-// TODO: Complete semantic implementation
+module A = %modExprExtension
+
+module B = %mod.expr.extension
+
+module C = %mod.expr.extension.with.args("argument")
+
+module D = %mod.expr.extension.with.args(x => f(x))
+
+
+

@@ -1,7 +1,396 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module CompletionExpressions;
 
-// TODO: Complete semantic implementation
+fn s = true
+fn f = Some([false])
+
+// switch (s, f) { | }
+//                  ^com
+
+struct otherRecord { {
+  someField: int,
+  otherField: string,
+}
+
+struct rec someRecord = {
+  age: int,
+  offline: bool,
+  online: option<bool>,
+  variant: someVariant,
+  polyvariant: somePolyVariant,
+  nested: option<otherRecord>,
+}
+and someVariant = One | Two | Three(int, string)
+and somePolyVariant = [#one | #two(bool) | #three(someRecord, bool)]
+
+fn fnTakingRecord = (r: someRecord) => {
+  ignore(r)
+}
+
+// fn _ = fnTakingRecord({})
+//                         ^com
+
+// fn _ = fnTakingRecord({n})
+//                          ^com
+
+// fn _ = fnTakingRecord({offline: })
+//                                 ^com
+
+// fn _ = fnTakingRecord({age: 123, })
+//                                  ^com
+
+// fn _ = fnTakingRecord({age: 123,  offline: true})
+//                                   ^com
+
+// fn _ = fnTakingRecord({age: 123, nested: })
+//                                          ^com
+
+// fn _ = fnTakingRecord({age: 123, nested: {}})
+//                                            ^com
+
+// fn _ = fnTakingRecord({age: 123, nested: Some({})})
+//                                                 ^com
+
+// fn _ = fnTakingRecord({age: 123, variant: })
+//                                           ^com
+
+// fn _ = fnTakingRecord({age: 123, variant: O })
+//                                             ^com
+
+// fn _ = fnTakingRecord({age: 123, polyvariant: #three() })
+//                                                       ^com
+
+// fn _ = fnTakingRecord({age: 123, polyvariant: #three({}, ) })
+//                                                          ^com
+
+// fn _ = fnTakingRecord({age: 123, polyvariant: #three({}, t) })
+//                                                            ^com
+
+fn fnTakingArray = (arr: array<option<bool>>) => {
+  ignore(arr)
+}
+
+// fn _ = fnTakingArray()
+//                       ^com
+
+// fn _ = fnTakingArray([])
+//                        ^com
+
+// fn _ = fnTakingArray(s)
+//                        ^com
+
+// fn _ = fnTakingArray([Some()])
+//                             ^com
+
+// fn _ = fnTakingArray([None, ])
+//                             ^com
+
+// fn _ = fnTakingArray([None, , None])
+//                             ^com
+
+fn someBoolVar = true
+
+// fn _ = fnTakingRecord({offline: so })
+//                                    ^com
+
+fn fnTakingOtherRecord = (r: otherRecord) => {
+  ignore(r)
+}
+
+// fn _ = fnTakingOtherRecord({otherField: })
+//                                         ^com
+
+struct recordWithOptionalField { {
+  someField: int,
+  someOptField?: bool,
+}
+
+fn fnTakingRecordWithOptionalField = (r: recordWithOptionalField) => {
+  ignore(r)
+}
+
+// fn _ = fnTakingRecordWithOptionalField({someOptField: })
+//                                                       ^com
+struct recordWithOptVariant { {someVariant: option<someVariant>}
+
+fn fnTakingRecordWithOptVariant = (r: recordWithOptVariant) => {
+  ignore(r)
+}
+
+// fn _ = fnTakingRecordWithOptVariant({someVariant: })
+//                                                   ^com
+
+struct variantWithInlineRecord {
+  WithInlineRecord({someBoolField: bool, otherField: option<bool>, nestedRecord: otherRecord})
+
+fn fnTakingInlineRecord = (r: variantWithInlineRecord) => {
+  ignore(r)
+}
+
+// fn _ = fnTakingInlineRecord(WithInlineRecord())
+//                                               ^com
+
+// fn _ = fnTakingInlineRecord(WithInlineRecord({}))
+//                                                ^com
+
+// fn _ = fnTakingInlineRecord(WithInlineRecord({s}))
+//                                                 ^com
+
+// fn _ = fnTakingInlineRecord(WithInlineRecord({nestedRecord: }))
+//                                                             ^com
+
+// fn _ = fnTakingInlineRecord(WithInlineRecord({nestedRecord: {} }))
+//                                                               ^com
+
+struct variant { First | Second(bool)
+
+fn fnTakingCallback = (
+  cb: unit => unit,
+  cb2: bool => unit,
+  cb3: ReactEvent.Mouse.t => unit,
+  cb4: (~on: bool, ~off: bool=?, variant) => int,
+  cb5: (bool, option<bool>, bool) => unit,
+  cb6: (~on: bool=?, ~off: bool=?, unit) => int,
+) => {
+  fn _ = cb
+  fn _ = cb2
+  fn _ = cb3
+  fn _ = cb4
+  fn _ = cb5
+  fn _ = cb6
+}
+
+// fnTakingCallback()
+//                  ^com
+
+// fnTakingCallback(a)
+//                   ^com
+
+// fnTakingCallback(a, )
+//                    ^com
+
+// fnTakingCallback(a, b, )
+//                       ^com
+
+// fnTakingCallback(a, b, c, )
+//                           ^com
+
+// fnTakingCallback(a, b, c, d, )
+//                              ^com
+
+// fnTakingCallback(a, b, c, d, e, )
+//                                ^com
+
+fn something = {
+  fn second = true
+  fn second2 = 1
+  ignore(second)
+  ignore(second2)
+  Console.log(s)
+  //           ^com
+}
+
+fn fff: recordWithOptionalField = {
+  someField: 123,
+  someOptField: true,
+}
+
+ignore(fff)
+
+// fff.someOpt
+//            ^com
+
+struct someTyp { {test: bool}
+
+fn takesCb = cb => {
+  cb({test: true})
+}
+
+// takesCb()
+//         ^com
+
+module Environment = {
+  struct t { {hello: bool}
+}
+
+fn takesCb2 = cb => {
+  cb({Environment.hello: true})
+}
+
+// takesCb2()
+//          ^com
+
+struct apiCallResult { {hi: bool}
+
+fn takesCb3 = cb => {
+  cb({hi: true})
+}
+
+// takesCb3()
+//          ^com
+
+fn takesCb4 = cb => {
+  cb(Some({hi: true}))
+}
+
+// takesCb4()
+//          ^com
+
+fn takesCb5 = cb => {
+  cb([Some({hi: true})])
+}
+
+// takesCb5()
+//          ^com
+
+module RecordSourceSelectorProxy = {
+  struct t
+}
+
+@val
+external commitLocalUpdate: (~updater: RecordSourceSelectorProxy.t => unit) => unit =
+  "commitLocalUpdate"
+
+// commitLocalUpdate(~updater=)
+//                            ^com
+
+fn fnTakingAsyncCallback = (cb: unit => promise<unit>) => {
+  fn _ = cb
+}
+
+// fnTakingAsyncCallback()
+//                       ^com
+
+fn arr = ["hello"]
+
+// arr->Belt.Array.map()
+//                     ^com
+
+struct exoticPolyvariant { [#"some exotic"]
+
+fn takesExotic = (e: exoticPolyvariant) => {
+  ignore(e)
+}
+
+// takesExotic()
+//             ^com
+
+fn fnTakingPolyVariant = (a: somePolyVariant) => {
+  ignore(a)
+}
+
+// fnTakingPolyVariant()
+//                     ^com
+
+// fnTakingPolyVariant(#)
+//                      ^com
+
+// fnTakingPolyVariant(#o)
+//                       ^com
+
+// fnTakingPolyVariant(o)
+//                      ^com
+
+module SuperInt: {
+  struct t
+  fn increment: (t, int) => t
+  fn decrement: (t, int => int) => t
+  fn make: int => t
+  fn toInt: t => int
+} = {
+  struct t { int
+  fn increment = (t, num) => t + num
+  fn decrement = (t, decrementer) => decrementer(t)
+  fn make = t => t
+  fn toInt = t => t
+}
+
+struct withIntLocal { {superInt: SuperInt.t}
+
+// fn withInt: withIntLocal = {superInt: }
+//                                       ^com
+
+// CompletionSupport.makeTestHidden()
+//                                  ^com
+
+open CompletionSupport
+// CompletionSupport.makeTestHidden()
+//                                  ^com
+
+fn mkStuff = (r: RegExp.t) => {
+  ignore(r)
+  "hello"
+}
+
+// mkStuff()
+//         ^com
+
+module Money: {
+  struct t
+
+  fn zero: t
+
+  fn nonTType: string
+
+  fn make: unit => t
+
+  fn fromInt: int => t
+
+  fn plus: (t, t) => t
+} = {
+  struct t { string
+
+  fn zero: t = "0"
+
+  fn nonTType = "0"
+
+  fn make = (): t => zero
+
+  fn fromInt = (int): t => int->Int.toString
+
+  fn plus = (m1, _) => m1
+}
+
+fn tArgCompletionTestFn = (_tVal: Money.t) => ()
+
+// tArgCompletionTestFn()
+//                      ^com
+
+fn labeledTArgCompletionTestFn = (~tVal as _: Money.t) => ()
+
+// labeledTArgCompletionTestFn(~tVal=)
+//                                   ^com
+
+fn someTyp: someTyp = {test: true}
+
+// switch someTyp. { | _ => () }
+//                ^com
+
+struct config { {
+  includeName: bool,
+  operator?: [#"and" | #or],
+  showMore: bool,
+}
+
+struct hookReturn { {name: string}
+
+fn hook = (config: config) => {
+  ignore(config)
+  {
+    name: "tester",
+  }
+}
+
+fn {name} = hook({
+  //                  ^com
+  // ope
+  //    ^com
+  includeName: true,
+  showMore: true,
+})
+
+// switch someTyp. { | }
+//                ^com
+

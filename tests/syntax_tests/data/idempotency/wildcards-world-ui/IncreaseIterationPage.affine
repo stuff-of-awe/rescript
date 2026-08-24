@@ -1,7 +1,19 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module IncreaseIterationPage;
 
-// TODO: Complete semantic implementation
+open Globals
+
+@react.component
+fn make = () => {
+  fn (increaseIteration, _increaseIterationTxState) = ContractActions.useIncreaseVoteIteration()
+  <Rimble.Box className=Styles.topBody>
+    <Rimble.Box>
+      <Rimble.Button onClick={_ => increaseIteration()}>
+        {"Increase iteration"->restr}
+      </Rimble.Button>
+    </Rimble.Box>
+  </Rimble.Box>
+}
+

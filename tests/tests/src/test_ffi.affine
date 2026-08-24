@@ -1,7 +1,21 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module test_ffi;
 
-// TODO: Complete semantic implementation
+/** we should also allow js function call from an external js module 
+
+*/
+@val("console.log")
+external log: 'a => unit = "?ignore"
+
+@scope("console") external log2: 'a => unit = "log"
+
+external log3: 'a => unit = "log"
+fn v = u => {
+  log3(u)
+  log2(u)
+  log(u)
+  u
+}
+

@@ -1,7 +1,37 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module alias;
 
-// TODO: Complete semantic implementation
+struct t { string as 's
+struct t { _ as 'underscore
+struct t { (parenthesizedType) as 'parens
+struct t { int => unit as 'arrow
+struct t { int => (unit as 'unitAlias)
+struct t { (int, float) => unit as 'arrowAlias
+struct t { (int, float) => (unit as 'unitAlias)
+struct t { int as 'myNumber
+struct t { Mod.Sub.t as 'longidentAlias
+struct t { color<int as 'r, int as 'g, int as 'b> as 'rgb
+struct t { Color.t<int as 'r, int as 'g, int as 'b> as 'rgb
+struct t { %t as 'extension
+struct t { %t.typ as 'extension
+struct t { %ext.foo("raw") as 'extension
+struct tup { (int as 'x, int as 'y) as 'tupleAlias
+
+fn t: string as 's = ()
+fn t: _ as 'underscore = ()
+fn t: (parenthesizedType) as 'parens = ()
+fn t: int => unit as 'arrow = ()
+fn t: int => (unit as 'unitAlias) = ()
+fn t: (int, float) => unit as 'arrowAlias = ()
+fn t: (int, float) => (unit as 'unitAlias) = ()
+fn t: int as 'myNumber = ()
+fn t: Mod.Sub.t as 'longidentAlias = ()
+fn t: color<int as 'r, int as 'g, int as 'b> as 'rgb = ()
+fn t: Color.t<int as 'r, int as 'g, int as 'b> as 'rgb = ()
+fn t: %t as 'extension = ()
+fn t: %t.typ as 'extension = ()
+fn t: %ext.foo("raw") as 'extension = ()
+fn t: (int as 'x, int as 'y) as 'tupleAlias = ()
+

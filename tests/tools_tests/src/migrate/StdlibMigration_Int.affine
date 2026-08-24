@@ -1,7 +1,13 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module StdlibMigration_Int;
 
-// TODO: Complete semantic implementation
+fn result1 = Int.Bitwise.land(1, 2)
+fn result2 = Int.Bitwise.lor(1, 2)
+fn result3 = Int.Bitwise.lxor(1, 2)
+fn result4 = Int.Bitwise.lsl(1, 2)
+fn result5 = Int.Bitwise.lsr(1, 2)
+fn result6 = Int.Bitwise.asr(1, 2)
+fn result7 = Int.Bitwise.lnot(0)
+

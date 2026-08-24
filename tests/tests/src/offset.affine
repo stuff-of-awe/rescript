@@ -1,7 +1,28 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module offset;
 
-// TODO: Complete semantic implementation
+/* ********************************************************************* */
+/*  */
+/* OCaml */
+/*  */
+/* Jacques Garrigue, Nagoya University */
+/*  */
+/* Copyright 2014 Institut National de Recherche en Informatique et */
+/* en Automatique.  All rights reserved.  This file is distributed */
+/* under the terms of the Q Public License version 1.0. */
+/*  */
+/* ********************************************************************* */
+
+module M = {
+  struct t { string
+
+  fn x = 0
+  fn x = 1
+
+  module Set = Belt.Set.String
+}
+
+include M
+

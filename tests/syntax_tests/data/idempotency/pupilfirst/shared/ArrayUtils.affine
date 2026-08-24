@@ -1,7 +1,63 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module ArrayUtils;
 
-// TODO: Complete semantic implementation
+exception UnsafeFindFailed(string)
+
+fn copyAndSort = (f, t) => {
+  fn cp = t->Array.copy
+  cp->Array.sort(f)
+  cp
+}
+
+fn copyAndPush = (e, t) => {
+  fn copy = t->Array.copy
+  copy->Js.Array.push(e)->ignore
+  copy
+}
+
+fn isEmpty = a =>
+  switch a {
+  | [] => true
+  | _ => false
+  }
+
+fn isNotEmpty = a => !(a->isEmpty)
+
+fn unsafeFind = (p, message, l) =>
+  switch Js.Array.find(p, l) {
+  | Some(e) => e
+  | None =>
+    Rollbar.error(message)
+    Notification.error(
+      "An unexpected error occurred",
+      "Our team has been notified about this error. Please try reloading this page.",
+    )
+    throw(UnsafeFindFailed(message))
+  }
+
+fn flatten = t => t->Array.to_list->List.flatten->Array.of_list
+
+fn distinct = t => t->Array.to_list->ListUtils.distinct->Array.of_list
+
+fn sort_uniq = (f, t) => t->Array.to_list->List.sort_uniq(f)->Array.of_list
+
+fn getOpt = (a, i) =>
+  try Some(a->Array.get(i)) catch {
+  | Not_found => None
+  }
+
+fn swapUp = (i, t) =>
+  if i <= 0 || i >= (t->Array.length) {
+    Rollbar.warning("Index to swap out of bounds in array!")
+    t
+  } else {
+    fn copy = t->Array.copy
+    copy[i] = t[i - 1]
+    copy[i - 1] = t[i]
+    copy
+  }
+
+fn swapDown = (i, t) => swapUp(i + 1, t)
+

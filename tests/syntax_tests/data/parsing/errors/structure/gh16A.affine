@@ -1,7 +1,13 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module gh16A;
 
-// TODO: Complete semantic implementation
+module C = {
+  module T = Fun({
+      foo(a + c, b + d)
+  })
+}
+)
+Js.log("test"); // Is omitted from the compiled JS
+

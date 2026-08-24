@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module test_cpp;
 
-// TODO: Complete semantic implementation
+struct t { int
+fn f = (x: t, y) => Pervasives.compare(x, y)
+

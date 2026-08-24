@@ -1,7 +1,53 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module gpr_1698_test;
 
-// TODO: Complete semantic implementation
+@@config({no_export: true})
+struct value {
+  | Natural(int)
+  | Symbol(string)
+struct context { InSum
+struct rec t =
+  | Val(value)
+  | Neg(t)
+  | Sum(list<t>)
+  | Pow(t, t)
+  | Frac(t, t)
+  | Gcd(t, t)
+fn rec is_number = (expr: t) =>
+  switch expr {
+  | Val(Natural(_)) => true
+  | Neg(a) => is_number(a)
+  | Val(Symbol(_)) | Sum(_) | Gcd(_) | _ => false
+  }
+
+fn sym = x => Val(Symbol(x))
+
+fn rec compare = (context, state, a, b) =>
+  /* Console.log {j|$a vs $b |j}; */
+  switch (a, b, context) {
+  | (Neg(x), y, _) | (x, Neg(y), _) =>
+    /* Console.log ""; */
+    compare(context, state, x, y)
+  | (Val(_), Val(_), _) => 111
+  | (Gcd(na, da), Gcd(nb, db), _)
+  | (Frac(na, da), Frac(nb, db), _) =>
+    fn denom = compare(context, state, da, db)
+    denom == 0 ? compare(context, state, na, nb) : denom
+  | (Sum(_), y, _) if is_number(y) => 1
+  | (x, Sum(_), _) if is_number(x) => -1
+  | (Pow(_), _, _) => -1
+  | (_, Pow(_), _) => 1
+  | (Sum(_), _, _) => -1
+  | (_, Sum(_), _) => 1
+  | (Gcd(_), _, _) => 1
+  | (_, Gcd(_), _) => -1
+  | _ => assert(false)
+  }
+fn a = Sum(list{sym("a"), Val(Natural(2))})
+fn b = sym("x")
+struct st { {complex: bool}
+fn empty = () => {complex: true}
+fn _ = Console.log(compare(InSum, empty(), a, b))
+

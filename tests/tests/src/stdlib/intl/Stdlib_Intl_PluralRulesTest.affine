@@ -1,7 +1,39 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Stdlib_Intl_PluralRulesTest;
 
-// TODO: Complete semantic implementation
+Console.log("---")
+Console.log("Intl.PluralRules")
+
+fn _formatter = Intl.PluralRules.make()
+fn _formatter = Intl.PluralRules.make(~locales=["en-US", "en-GB"])
+fn _formatter = Intl.PluralRules.make(
+  ~options={
+    \"struct": #ordinal,
+    maximumSignificantDigits: #5,
+    minimumSignificantDigits: #3,
+  },
+)
+fn formatter = Intl.PluralRules.make(
+  ~locales=["en-US"],
+  ~options={
+    \"struct": #ordinal,
+    maximumSignificantDigits: #5,
+    minimumSignificantDigits: #3,
+  },
+)
+
+formatter->Intl.PluralRules.resolvedOptions->Console.log
+
+formatter->Intl.PluralRules.select(2.0)->Console.log
+formatter->Intl.PluralRules.selectInt(2)->Console.log
+
+// doesn't appear to work in node v16
+// formatter->Intl.PluralRules.selectBigInt(BigInt.fromInt(2))->Console.log
+// formatter
+// ->Intl.PluralRules.selectRangeBigInt(~start=BigInt.fromInt(1), ~end=BigInt.fromInt(3))
+// ->Console.log
+// formatter->Intl.PluralRules.selectRange(~start=1., ~end=3.)->Console.log
+// formatter->Intl.PluralRules.selectRangeInt(~start=1, ~end=3)->Console.log
+

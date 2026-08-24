@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module rec_array_test;
 
-// TODO: Complete semantic implementation
+struct rec student = {taughtBy: teacher}
+and teacher = {students: array<student>}
+
+fn rec vicky = {taughtBy: teacher}
+and teacher = {students: [vicky]}
+

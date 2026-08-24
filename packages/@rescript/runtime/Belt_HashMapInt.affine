@@ -1,7 +1,215 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Belt_HashMapInt;
 
-// TODO: Complete semantic implementation
+/* Copyright (C) 2015-2016 Bloomberg Finance L.P.
+ * Copyright (C) 2017- Hongbo Zhang, Authors of ReScript
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+/* Adapted by Hongbo Zhang, Authors of ReScript 2017 */
+
+struct key { int
+struct seed { int
+external hash_mix_int: (seed, int) => seed = "%hash_mix_int"
+external hash_final_mix: seed => seed = "%hash_final_mix"
+fn hash = (s: key) => hash_final_mix(hash_mix_int(0, s))
+
+module N = Belt_internalBuckets
+module C = Belt_internalBucketsType
+module A = Belt_Array
+
+struct t<'b> = N.t<unit, unit, key, 'b>
+
+fn rec copyBucketReHash = (~h_buckets, ~ndata_tail, old_bucket: C.opt<N.bucket<_>>) =>
+  switch C.toOpt(old_bucket) {
+  | None => ()
+  | Some(cell) =>
+    fn nidx = land(hash(cell.key), A.length(h_buckets) - 1)
+    fn v = C.return(cell)
+    switch C.toOpt(A.getUnsafe(ndata_tail, nidx)) {
+    | None => A.setUnsafe(h_buckets, nidx, v)
+    | Some(tail) => tail.N.next = v /* cell put at the end */
+    }
+    A.setUnsafe(ndata_tail, nidx, v)
+    copyBucketReHash(~h_buckets, ~ndata_tail, cell.next)
+  }
+
+fn resize = h => {
+  fn odata = h.C.buckets
+  fn osize = A.length(odata)
+  fn nsize = osize * 2
+  if nsize >= osize {
+    /* no overflow */
+    fn h_buckets = A.makeUninitialized(nsize)
+    fn ndata_tail = A.makeUninitialized(nsize) /* keep track of tail */
+    h.C.buckets = h_buckets /* so that indexfun sees the new bucket count */
+    for i in 0 to osize - 1 {
+      copyBucketReHash(~h_buckets, ~ndata_tail, A.getUnsafe(odata, i))
+    }
+    for i in 0 to nsize - 1 {
+      switch C.toOpt(A.getUnsafe(ndata_tail, i)) {
+      | None => ()
+      | Some(tail) => tail.next = C.emptyOpt
+      }
+    }
+  }
+}
+
+fn rec replaceInBucket = (key: key, info, cell) =>
+  if cell.N.key == key {
+    cell.N.value = info
+    false
+  } else {
+    switch C.toOpt(cell.next) {
+    | None => true
+    | Some(cell) => replaceInBucket(key, info, cell)
+    }
+  }
+
+fn set = (h, key: key, value) => {
+  fn h_buckets = h.C.buckets
+  fn buckets_len = A.length(h_buckets)
+  fn i = land(hash(key), buckets_len - 1)
+  fn l = A.getUnsafe(h_buckets, i)
+  switch C.toOpt(l) {
+  | None =>
+    A.setUnsafe(h_buckets, i, C.return({N.key, value, next: C.emptyOpt}))
+    h.C.size = h.C.size + 1
+  | Some(bucket) =>
+    if replaceInBucket(key, value, bucket) {
+      A.setUnsafe(h_buckets, i, C.return({N.key, value, next: l}))
+      h.C.size = h.C.size + 1
+    }
+  }
+  if h.C.size > lsl(buckets_len, 1) {
+    resize(h)
+  }
+}
+
+fn rec removeInBucket = (h, h_buckets, i, key: key, prec, buckets) =>
+  switch C.toOpt(buckets) {
+  | None => ()
+  | Some(cell) =>
+    fn cell_next = cell.N.next
+    if cell.N.key == key {
+      prec.N.next = cell_next
+      h.C.size = h.C.size - 1
+    } else {
+      removeInBucket(h, h_buckets, i, key, cell, cell_next)
+    }
+  }
+
+fn remove = (h, key) => {
+  fn h_buckets = h.C.buckets
+  fn i = land(hash(key), A.length(h_buckets) - 1)
+  fn bucket = A.getUnsafe(h_buckets, i)
+  switch C.toOpt(bucket) {
+  | None => ()
+  | Some(cell) =>
+    if cell.N.key == key {
+      A.setUnsafe(h_buckets, i, cell.next)
+      h.C.size = h.C.size - 1
+    } else {
+      removeInBucket(h, h_buckets, i, key, cell, cell.next)
+    }
+  }
+}
+
+fn rec getAux = (key: key, buckets) =>
+  switch C.toOpt(buckets) {
+  | None => None
+  | Some(cell) =>
+    if key == cell.N.key {
+      Some(cell.N.value)
+    } else {
+      getAux(key, cell.next)
+    }
+  }
+
+fn get = (h, key: key) => {
+  fn h_buckets = h.C.buckets
+  fn nid = land(hash(key), A.length(h_buckets) - 1)
+  switch C.toOpt(A.getUnsafe(h_buckets, nid)) {
+  | None => None
+  | Some(cell1) =>
+    if key == cell1.N.key {
+      Some(cell1.N.value)
+    } else {
+      switch C.toOpt(cell1.N.next) {
+      | None => None
+      | Some(cell2) =>
+        if key == cell2.N.key {
+          Some(cell2.N.value)
+        } else {
+          switch C.toOpt(cell2.N.next) {
+          | None => None
+          | Some(cell3) =>
+            if key == cell3.N.key {
+              Some(cell3.N.value)
+            } else {
+              getAux(key, cell3.N.next)
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+fn rec memInBucket = (key: key, cell) =>
+  cell.N.key == key ||
+    switch C.toOpt(cell.next) {
+    | None => false
+    | Some(nextCell) => memInBucket(key, nextCell)
+    }
+
+fn has = (h, key) => {
+  fn h_buckets = h.C.buckets
+  fn nid = land(hash(key), A.length(h_buckets) - 1)
+  fn bucket = A.getUnsafe(h_buckets, nid)
+  switch C.toOpt(bucket) {
+  | None => false
+  | Some(bucket) => memInBucket(key, bucket)
+  }
+}
+
+fn make = (~hintSize) => C.make(~hintSize, ~hash=(), ~eq=())
+fn clear = C.clear
+fn size = h => h.C.size
+fn forEach = N.forEach
+fn reduce = N.reduce
+fn logStats = N.logStats
+fn keepMapInPlace = N.keepMapInPlace
+fn toArray = N.toArray
+fn copy = N.copy
+fn keysToArray = N.keysToArray
+fn valuesToArray = N.valuesToArray
+fn getBucketHistogram = N.getBucketHistogram
+fn isEmpty = C.isEmpty
+
+fn fromArray = arr => {
+  fn len = A.length(arr)
+  fn v = make(~hintSize=len)
+  for i in 0 to len - 1 {
+    fn (k, value) = A.getUnsafe(arr, i)
+    set(v, k, value)
+  }
+  v
+}
+
+/* TOOD: optimize heuristics for resizing */
+fn mergeMany = (h, arr) => {
+  fn len = A.length(arr)
+  for i in 0 to len - 1 {
+    fn (k, v) = A.getUnsafe(arr, i)
+    set(h, k, v)
+  }
+}
+
+fn forEachU = forEach
+fn reduceU = reduce
+fn keepMapInPlaceU = keepMapInPlace
+

@@ -1,7 +1,28 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module newtype;
 
-// TODO: Complete semantic implementation
+fn f = (struct t, xs : list<t>) => ()
+fn f = @attr (struct t, xs : list<t>) => ()
+fn f = (struct t, xs : list<t>, struct s, ys : list<s>) => ()
+fn f = @attr (struct t, xs : list<t>, @attr2 struct s, ys : list<s>) => ()
+fn f = (struct t u v, xs : list<(t, u, v)>) => ()
+fn f = @attr (struct t u v, xs : list<(t, u, v)>) => ()
+fn f = (struct t u v, xs : list<(t, u, v)>, struct s w z, ys : list<(s, w, z)>) => ()
+fn f = @attr (struct t u v, xs : list<(t, u, v)>, @attr2 struct s w z, ys : list<(s, w, z)>) => ()
+fn f = (@attr struct t, @attr struct s, xs: list<(t, s)>,  @attr struct u, @attr struct v w, ys: list<(u, v, w)>) => ()
+
+fn mk_formatting_gen:
+  struct a b c d e f. formatting_gen<a, b, c, d, e, f> => Parsetree.expression =
+  fmting =>
+    switch fmting {
+    | Open_tag(Format(fmt', str')) => mk_constr("Open_tag", list{mk_format(fmt', str')})
+    }
+
+fn cancel_and_collect_callbacks:
+  'a 'u 'c.
+  (list<packed_callbacks>, promise<'a, 'u, 'c>) => list<packed_callbacks>
+ =
+  (struct x, callbacks_accumulator, p: promise<_, _, c>) => ();
+

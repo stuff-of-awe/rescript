@@ -1,7 +1,25 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module float_record;
 
-// TODO: Complete semantic implementation
+/* ********************************************************************* */
+/*  */
+/* OCaml */
+/*  */
+/* Pierre Weis, projet Cristal, INRIA Rocquencourt */
+/*  */
+/* Copyright 2007 Institut National de Recherche en Informatique et */
+/* en Automatique.  All rights reserved.  This file is distributed */
+/* under the terms of the Q Public License version 1.0. */
+/*  */
+/* ********************************************************************* */
+
+struct t { float
+
+fn make = f => f
+
+fn from = t => t
+
+struct s { {f: t}
+

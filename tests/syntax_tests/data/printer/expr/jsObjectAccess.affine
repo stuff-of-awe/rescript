@@ -1,7 +1,16 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module jsObjectAccess;
 
-// TODO: Complete semantic implementation
+fn x = address["street"]
+fn x = address["street"]["number"]
+fn x = @attr address["street"]
+
+longEqualityExpression["someRecordField"] ==
+  wowThisDoesHaveToBePrettyLong["someRecordField"] &&
+longEqualityExpression["someRecordField"] ==
+  wowThisDoesHaveToBePrettyLong["someRecordField"]
+
+fn component = props["Component"]
+

@@ -1,7 +1,14 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module belt_result_alias_test;
 
-// TODO: Complete semantic implementation
+/* Make sure Belt.Result.t / Pervasives.result can be used interchangiably */
+
+fn _ = Ok("Test")->Belt.Result.map(r => "Value: " ++ r)
+
+fn _ = {
+  open Belt.Result
+  Error("error")->map(r => "Value: " ++ r)->getWithDefault("success")
+}
+

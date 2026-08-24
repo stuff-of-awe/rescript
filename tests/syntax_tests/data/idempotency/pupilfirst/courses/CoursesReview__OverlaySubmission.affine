@@ -1,7 +1,77 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module CoursesReview__OverlaySubmission;
 
-// TODO: Complete semantic implementation
+struct t { {
+  id: string,
+  createdAt: Js.Date.t,
+  passedAt: option<Js.Date.t>,
+  evaluatorName: option<string>,
+  evaluatedAt: option<Js.Date.t>,
+  feedback: array<CoursesReview__Feedback.t>,
+  grades: array<CoursesReview__Grade.t>,
+  checklist: array<SubmissionChecklistItem.t>,
+}
+fn id = t => t.id
+fn createdAt = t => t.createdAt
+fn passedAt = t => t.passedAt
+fn evaluatorName = t => t.evaluatorName
+fn evaluatedAt = t => t.evaluatedAt
+fn grades = t => t.grades
+fn feedback = t => t.feedback
+fn checklist = t => t.checklist
+
+fn make = (
+  ~id,
+  ~createdAt,
+  ~passedAt,
+  ~evaluatorName,
+  ~feedback,
+  ~grades,
+  ~evaluatedAt,
+  ~checklist,
+) => {
+  id: id,
+  createdAt: createdAt,
+  passedAt: passedAt,
+  evaluatorName: evaluatorName,
+  feedback: feedback,
+  grades: grades,
+  evaluatedAt: evaluatedAt,
+  checklist: checklist,
+}
+
+fn makeFromJs = details =>
+  details->Js.Array.map(s =>
+    make(
+      ~id=s["id"],
+      ~createdAt=s["createdAt"]->DateFns.parseString,
+      ~passedAt=s["passedAt"]->OptionUtils.map(DateFns.parseString),
+      ~evaluatorName=s["evaluatorName"],
+      ~evaluatedAt=s["evaluatedAt"]->OptionUtils.map(DateFns.parseString),
+      ~feedback=s["feedback"]->Js.Array.map(f =>
+        CoursesReview__Feedback.make(
+          ~coachName=f["coachName"],
+          ~coachAvatarUrl=f["coachAvatarUrl"],
+          ~coachTitle=f["coachTitle"],
+          ~createdAt=f["createdAt"]->DateFns.parseString,
+          ~value=f["value"],
+        )
+      ),
+      ~grades=s["grades"]->Js.Array.map(g =>
+        CoursesReview__Grade.make(
+          ~evaluationCriterionId=g["evaluationCriterionId"],
+          ~value=g["grade"],
+        )
+      ),
+      ~checklist=s["checklist"]->Json.Decode.array(
+        SubmissionChecklistItem.decode(SubmissionChecklistItem.makeFiles(s["files"])),
+      ),
+    )
+  )
+
+fn feedbackSent = t => t.feedback->ArrayUtils.isNotEmpty
+
+fn updateFeedback = (feedback, t) => {...t, feedback: feedback}
+

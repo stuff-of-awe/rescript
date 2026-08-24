@@ -1,7 +1,75 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Analytics;
 
-// TODO: Complete semantic implementation
+module Amplitude = {
+  module API = {
+    struct t
+
+    @module("amplitude-js")
+    external getInstance: unit => t = "getInstance"
+
+    @send external init: (t, string) => unit = "init"
+    @send external logEvent: (t, string) => unit = "logEvent"
+    @send
+    external logEventWithProperties: (t, string, 'a) => unit = "logEvent"
+    @send external setUserId: (t, option<string>) => unit = "setUserId"
+    @send external setVersionName: (t, string) => unit = "setVersionName"
+
+    struct identify
+    @module("amplitude-js") @new
+    external getIdentify: unit => identify = "Identify"
+    @send
+    external identifySet: (identify, string, string) => identify = "set"
+    @send
+    external identifySetInt: (identify, string, int) => identify = "set"
+    @send
+    external identifyAppend: (identify, string, string) => identify = "append"
+
+    @send external identify: (t, identify) => unit = "identify"
+  }
+
+  fn instanceRef = ref(None)
+  fn getInstance = () =>
+    switch instanceRef.contents {
+    | Some(instance) => instance
+    | None =>
+      fn instance = API.getInstance()
+      instance->API.init(Constants.amplitudeApiKey)
+      instanceRef := Some(instance)
+      instance
+    }
+
+  fn init = () => getInstance()->API.setVersionName(Constants.gitCommitRef)
+
+  fn logEvent = (~eventName) => getInstance()->API.logEvent(eventName)
+
+  fn logEventWithProperties = (~eventName, ~eventProperties) =>
+    getInstance()->API.logEventWithProperties(eventName, eventProperties)
+
+  fn setUserId = (~userId) => getInstance()->API.setUserId(userId)
+
+  fn setUsername = (~username, ~email) => {
+    fn identifyInstance =
+      API.getIdentify()->API.identifySet("username", username)->API.identifySet("email", email)
+    getInstance()->API.identify(identifyInstance)
+  }
+
+  fn setLanguage = (~language) => {
+    fn identifyInstance = API.getIdentify()->API.identifySet("language", language)
+    getInstance()->API.identify(identifyInstance)
+  }
+
+  fn setItemCount = (~itemCount) => {
+    fn identifyInstance = API.getIdentify()->API.identifySetInt("itemCount", itemCount)
+    getInstance()->API.identify(identifyInstance)
+  }
+
+  fn addExperimentBucket = (~experimentId, ~bucketId) => {
+    fn identifyInstance =
+      API.getIdentify()->API.identifyAppend("experiments", experimentId ++ ("__" ++ bucketId))
+    getInstance()->API.identify(identifyInstance)
+  }
+}
+

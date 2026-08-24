@@ -1,7 +1,19 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Webapi__ResizeObserver__test;
 
-// TODO: Complete semantic implementation
+fn el = Webapi.Dom.document->Webapi.Dom.Document.createElement("strong")
+
+fn handler = entries => {
+  fn entry = entries[0]
+  fn _: Dom.domRect = Webapi.ResizeObserver.ResizeObserverEntry.contentRect(entry)
+  fn _: Dom.element = Webapi.ResizeObserver.ResizeObserverEntry.target(entry)
+}
+
+fn observer = Webapi.ResizeObserver.make(handler)
+
+Webapi.ResizeObserver.observe(observer, el)
+Webapi.ResizeObserver.unobserve(observer, el)
+Webapi.ResizeObserver.disconnect(observer)
+

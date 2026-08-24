@@ -1,7 +1,18 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module optionalKeyType;
 
-// TODO: Complete semantic implementation
+fn key = None
+
+@@jsxConfig({version:4})
+
+fn _ = <C key="k" />
+fn _ = <C key=?Some("k") />
+fn _ = <C ?key />
+fn _ = <div key="k" />
+fn _ = <div key=?Some("k") />
+fn _ = <div ?key />
+fn _ = <div key="k"> <br /><br /> </div>
+fn _ = <div key=?Some("k")> <br /><br /> </div>
+fn _ = <div ?key> <br /><br /> </div>

@@ -1,7 +1,21 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module RepeatedLabel;
 
-// TODO: Complete semantic implementation
+struct userData { {
+  a: bool,
+  b: int,
+}
+
+struct tabState { {
+  a: bool,
+  b: int,
+  f: string,
+}
+
+fn userData = ({a, b}): userData => {a: a, b: b}
+
+Js.log(userData)
+
+

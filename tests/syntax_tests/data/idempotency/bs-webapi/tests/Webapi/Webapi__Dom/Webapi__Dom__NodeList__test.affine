@@ -1,7 +1,12 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Webapi__Dom__NodeList__test;
 
-// TODO: Complete semantic implementation
+open Webapi.Dom
+open NodeList
+
+fn items = document->Document.querySelectorAll(".item")
+
+forEach((item, _) => Js.log(item), items)
+

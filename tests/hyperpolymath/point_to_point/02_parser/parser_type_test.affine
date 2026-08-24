@@ -1,7 +1,332 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module parser_type_test;
 
-// TODO: Complete semantic implementation
+// SPDX-License-Identifier: (LGPL-3.0-or-later AND MIT)
+// Point-to-point test: Parser — struct declaration parsing
+// Tests that all struct declaration forms parse correctly and produce structs that
+// behave correctly at runtime.
+
+fn eq = (a, b) => a == b
+
+// ─── Primitive structs ────────────────────────────────────────────────
+fn intVal: int = 42
+Test.run(__POS_OF__("struct: int"), intVal, eq, 42)
+
+fn floatVal: float = 3.14
+Test.run(__POS_OF__("struct: float"), floatVal > 3.0, eq, true)
+
+fn strVal: string = "hello"
+Test.run(__POS_OF__("struct: string"), strVal, eq, "hello")
+
+fn boolVal: bool = true
+Test.run(__POS_OF__("struct: bool"), boolVal, eq, true)
+
+fn charVal: char = 'A'
+Test.run(__POS_OF__("struct: char"), charVal, eq, 'A')
+
+fn unitVal: unit = ()
+Test.run(__POS_OF__("struct: unit"), unitVal, eq, ())
+
+// ─── Type aliases ───────────────────────────────────────────────────
+struct myInt { int
+fn aliased: myInt = 10
+Test.run(__POS_OF__("struct alias: int"), aliased, eq, 10)
+
+struct stringPair { (string, string)
+fn pair: stringPair = ("a", "b")
+fn (pa, pb) = pair
+Test.run(__POS_OF__("struct alias: tuple fst"), pa, eq, "a")
+Test.run(__POS_OF__("struct alias: tuple snd"), pb, eq, "b")
+
+// ─── Option struct ────────────────────────────────────────────────────
+fn someVal: option<int> = Some(42)
+fn noneVal: option<int> = None
+Test.run(
+  __POS_OF__("struct: option some"),
+  switch someVal {
+  | Some(v) => v
+  | None => -1
+  },
+  eq,
+  42,
+)
+Test.run(
+  __POS_OF__("struct: option none"),
+  switch noneVal {
+  | Some(v) => v
+  | None => -1
+  },
+  eq,
+  -1,
+)
+
+// ─── Result struct ────────────────────────────────────────────────────
+fn okVal: result<int, string> = Ok(42)
+fn errVal: result<int, string> = Error("fail")
+Test.run(
+  __POS_OF__("struct: result ok"),
+  switch okVal {
+  | Ok(v) => v
+  | Error(_) => -1
+  },
+  eq,
+  42,
+)
+Test.run(
+  __POS_OF__("struct: result error"),
+  switch errVal {
+  | Ok(_) => ""
+  | Error(e) => e
+  },
+  eq,
+  "fail",
+)
+
+// ─── Tuple structs ────────────────────────────────────────────────────
+struct triple { (int, string, bool)
+fn t: triple = (1, "two", true)
+fn (t1, t2, t3) = t
+Test.run(__POS_OF__("struct: tuple 3 int"), t1, eq, 1)
+Test.run(__POS_OF__("struct: tuple 3 string"), t2, eq, "two")
+Test.run(__POS_OF__("struct: tuple 3 bool"), t3, eq, true)
+
+// Large tuple
+struct quad { (int, int, int, int)
+fn q: quad = (1, 2, 3, 4)
+fn (q1, q2, q3, q4) = q
+Test.run(__POS_OF__("struct: quad sum"), q1 + q2 + q3 + q4, eq, 10)
+
+// ─── Record structs ───────────────────────────────────────────────────
+struct person { {name: string, age: int}
+fn p: person = {name: "Alice", age: 30}
+Test.run(__POS_OF__("struct: record name"), p.name, eq, "Alice")
+Test.run(__POS_OF__("struct: record age"), p.age, eq, 30)
+
+// Record with mutable field
+struct counter { {mutable count: int, label: string}
+fn c: counter = {count: 0, label: "clicks"}
+c.count = 5
+Test.run(__POS_OF__("struct: mutable record"), c.count, eq, 5)
+Test.run(__POS_OF__("struct: mutable record immutable"), c.label, eq, "clicks")
+
+// Record with optional field
+struct config { {host: string, port?: int}
+fn cfg1: config = {host: "localhost"}
+fn cfg2: config = {host: "example.com", port: 8080}
+Test.run(
+  __POS_OF__("struct: optional field absent"),
+  switch cfg1.port {
+  | Some(_) => true
+  | None => false
+  },
+  eq,
+  false,
+)
+Test.run(
+  __POS_OF__("struct: optional field present"),
+  switch cfg2.port {
+  | Some(p) => p
+  | None => 0
+  },
+  eq,
+  8080,
+)
+
+// ─── Variant structs ──────────────────────────────────────────────────
+struct shape {
+  | Circle(float)
+  | Rectangle(float, float)
+  | Triangle(float, float, float)
+  | Point
+
+fn area = shape =>
+  switch shape {
+  | Circle(r) => Float.Constants.pi *. r *. r
+  | Rectangle(w, h) => w *. h
+  | Triangle(a, b, _c) => 0.5 *. a *. b // simplified
+  | Point => 0.0
+  }
+
+Test.run(__POS_OF__("struct: variant rect"), area(Rectangle(3.0, 4.0)) > 11.9, eq, true)
+Test.run(__POS_OF__("struct: variant point"), area(Point) == 0.0, eq, true)
+
+// Variant with inline record
+struct event {
+  | Click({x: int, y: int})
+  | KeyPress({key: string, ctrl: bool})
+  | Resize({width: int, height: int})
+
+fn describeEvent = e =>
+  switch e {
+  | Click({x, y}) => `click at ${Int.toString(x)},${Int.toString(y)}`
+  | KeyPress({key, ctrl: true}) => `ctrl+${key}`
+  | KeyPress({key}) => key
+  | Resize({width, height}) => `${Int.toString(width)}x${Int.toString(height)}`
+  }
+
+Test.run(
+  __POS_OF__("struct: inline record click"),
+  describeEvent(Click({x: 10, y: 20})),
+  eq,
+  "click at 10,20",
+)
+Test.run(
+  __POS_OF__("struct: inline record ctrl"),
+  describeEvent(KeyPress({key: "s", ctrl: true})),
+  eq,
+  "ctrl+s",
+)
+Test.run(
+  __POS_OF__("struct: inline record no ctrl"),
+  describeEvent(KeyPress({key: "a", ctrl: false})),
+  eq,
+  "a",
+)
+
+// ─── Polymorphic structs ──────────────────────────────────────────────
+struct box<'a> = {contents: 'a}
+fn intBox: box<int> = {contents: 42}
+fn strBox: box<string> = {contents: "hello"}
+Test.run(__POS_OF__("struct: poly int"), intBox.contents, eq, 42)
+Test.run(__POS_OF__("struct: poly string"), strBox.contents, eq, "hello")
+
+// Multiple struct parameters
+struct pair2<'a, 'b> = {fst: 'a, snd: 'b}
+fn mixedPair: pair2<int, string> = {fst: 1, snd: "one"}
+Test.run(__POS_OF__("struct: multi param fst"), mixedPair.fst, eq, 1)
+Test.run(__POS_OF__("struct: multi param snd"), mixedPair.snd, eq, "one")
+
+// ─── Polymorphic variants ───────────────────────────────────────────
+struct primaryColor { [#red | #green | #blue]
+struct extendedColor { [primaryColor | #yellow | #cyan | #magenta]
+
+fn colorName = (c: extendedColor) =>
+  switch c {
+  | #red => "red"
+  | #green => "green"
+  | #blue => "blue"
+  | #yellow => "yellow"
+  | #cyan => "cyan"
+  | #magenta => "magenta"
+  }
+
+Test.run(__POS_OF__("struct: polyvar primary"), colorName(#red), eq, "red")
+Test.run(__POS_OF__("struct: polyvar extended"), colorName(#cyan), eq, "cyan")
+
+// Polymorphic variant coercion
+fn primary: primaryColor = #red
+fn extended: extendedColor = (primary :> extendedColor)
+Test.run(__POS_OF__("struct: polyvar coercion"), colorName(extended), eq, "red")
+
+// ─── Recursive structs ────────────────────────────────────────────────
+struct rec linkedList<'a> = Empty | Cons('a, linkedList<'a>)
+
+fn rec listLength = lst =>
+  switch lst {
+  | Empty => 0
+  | Cons(_, rest) => 1 + listLength(rest)
+  }
+
+fn myList = Cons(1, Cons(2, Cons(3, Empty)))
+Test.run(__POS_OF__("struct: recursive list length"), listLength(myList), eq, 3)
+
+fn rec listToArray = lst =>
+  switch lst {
+  | Empty => []
+  | Cons(x, rest) => Array.concat([x], listToArray(rest))
+  }
+Test.run(__POS_OF__("struct: recursive to array"), listToArray(myList), eq, [1, 2, 3])
+
+// ─── Mutually recursive structs ───────────────────────────────────────
+struct rec expr =
+  | Num(int)
+  | Add(expr, expr)
+  | Mul(expr, expr)
+  | Neg(expr)
+
+fn rec eval = e =>
+  switch e {
+  | Num(n) => n
+  | Add(a, b) => eval(a) + eval(b)
+  | Mul(a, b) => eval(a) * eval(b)
+  | Neg(a) => -eval(a)
+  }
+
+Test.run(__POS_OF__("struct: expr eval simple"), eval(Num(5)), eq, 5)
+Test.run(
+  __POS_OF__("struct: expr eval complex"),
+  eval(Add(Mul(Num(2), Num(3)), Neg(Num(1)))),
+  eq,
+  5,
+)
+
+// ─── Function structs ─────────────────────────────────────────────────
+struct transform { int => int
+fn inc: transform = x => x + 1
+Test.run(__POS_OF__("struct: fn struct"), inc(5), eq, 6)
+
+struct binOp { (int, int) => int
+fn mul: binOp = (a, b) => a * b
+Test.run(__POS_OF__("struct: fn struct binary"), mul(3, 4), eq, 12)
+
+struct predicate<'a> = 'a => bool
+fn isPositive: predicate<int> = x => x > 0
+Test.run(__POS_OF__("struct: fn struct poly"), isPositive(5), eq, true)
+Test.run(__POS_OF__("struct: fn struct poly false"), isPositive(-1), eq, false)
+
+// ─── Abstract structs via modules ─────────────────────────────────────
+module Id: {
+  struct t
+  fn make: int => t
+  fn value: t => int
+} = {
+  struct t { int
+  fn make = x => x
+  fn value = x => x
+}
+
+fn id = Id.make(42)
+Test.run(__POS_OF__("struct: abstract via module"), Id.value(id), eq, 42)
+
+// ─── Type with constraints ─────────────────────────────────────────
+struct comparison { Less | Equal | Greater
+
+fn compare = (a: int, b: int): comparison =>
+  if a < b {
+    Less
+  } else if a > b {
+    Greater
+  } else {
+    Equal
+  }
+
+Test.run(__POS_OF__("struct: constrained fn less"), compare(1, 2), eq, Less)
+Test.run(__POS_OF__("struct: constrained fn equal"), compare(3, 3), eq, Equal)
+Test.run(__POS_OF__("struct: constrained fn greater"), compare(5, 4), eq, Greater)
+
+// ─── Unboxed structs ──────────────────────────────────────────────────
+@unboxed struct stringOrInt { String(string) | Int(int)
+
+fn showSI = (v: stringOrInt) =>
+  switch v {
+  | String(s) => s
+  | Int(i) => Int.toString(i)
+  }
+
+Test.run(__POS_OF__("struct: unboxed string"), showSI(String("hi")), eq, "hi")
+Test.run(__POS_OF__("struct: unboxed int"), showSI(Int(42)), eq, "42")
+
+// ─── Nested parameterized structs ─────────────────────────────────────
+struct tree2<'a> = Leaf2 | Branch2(tree2<'a>, 'a, tree2<'a>)
+
+fn rec treeToList = t =>
+  switch t {
+  | Leaf2 => []
+  | Branch2(l, v, r) => Array.concatMany([treeToList(l), [v], treeToList(r)])
+  }
+
+fn bt = Branch2(Branch2(Leaf2, 1, Leaf2), 2, Branch2(Leaf2, 3, Leaf2))
+Test.run(__POS_OF__("struct: parameterized tree"), treeToList(bt), eq, [1, 2, 3])
+

@@ -1,7 +1,142 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Highlight;
 
-// TODO: Complete semantic implementation
+module M = {
+  module C = Component
+}
+
+fn _c = <Component />
+
+fn _mc = <M.C />
+
+fn _d = <div />
+
+fn _d2 =
+  <div>
+    {React.string("abc")}
+    <div> {React.string("abc")} </div>
+    {React.string("abc")}
+    {React.string("abc")}
+  </div>
+
+struct pair<'x, 'y> = ('x, 'y)
+
+struct looooooooooooooooooooooooooooooooooooooong_int { int
+
+struct looooooooooooooooooooooooooooooooooooooong_string { string
+
+struct pairIntString { list<
+  pair<
+    looooooooooooooooooooooooooooooooooooooong_int,
+    looooooooooooooooooooooooooooooooooooooong_string,
+  >,
+>
+
+fn _ = !(3 < 4) || 3 > 4
+
+module struct MT { {
+  module DDF: {
+
+  }
+}
+
+module DDF: MT = {
+  module DDF = {
+
+  }
+}
+
+module XX = {
+  module YY = {
+    struct t { int
+  }
+}
+
+open XX.YY
+
+struct tt { t
+
+// ^hig
+
+module T = {
+  struct someRecord<'structParameter> = {
+    someField: int,
+    someOtherField: string,
+    theParam: 'structParameter,
+  }
+
+  struct someEnum { A | B | C
+}
+
+fn foo = x => x.T.someField
+
+fn add = (~hello as x, ~world) => x + world
+
+fn _ = add(~hello=3, ...)
+
+fn _ = <div scale="abc"> <div /> </div>
+
+module SomeComponent = {
+  module Nested = {
+    @react.component
+    fn make = (~children) => {
+      <> {children} </>
+    }
+  }
+}
+
+fn _ = <SomeComponent.Nested> <div /> </SomeComponent.Nested>
+
+// true/false
+fn _ = true || false
+
+// to/downto as label
+fn toAs = (~to as x) => x
+fn _toEquals = toAs(~to=10)
+
+fn to = 1
+for _ in to + to to to + to {
+  ()
+}
+
+module ToAsProp = {
+  @react.component
+  fn make = (~to) => {
+    <> {React.int(to)} </>
+  }
+}
+fn _ = <ToAsProp to=3 />
+
+// quoted identifiers
+fn \"true" = 4
+fn _ = \"true"
+
+fn enumInModule = T.A
+
+struct structInModule { XX.YY.t
+
+module QQ = {
+  struct somePolyEnumType { [
+    | #someMember
+    | #AnotherMember
+    | #SomeMemberWithPayload(list<int>)
+    | #"fourth Member"
+  ]
+}
+
+fn _ = x =>
+  switch x {
+  | #stuff => 3
+  | #...QQ.somePolyEnumType => 4
+  }
+
+fn _ = 3 == 3 || 3 === 3
+
+fn _ = (~_struct_ as _) => ()
+
+fn _ = {"abc": 34}
+
+fn _ = {"Key": 2}
+

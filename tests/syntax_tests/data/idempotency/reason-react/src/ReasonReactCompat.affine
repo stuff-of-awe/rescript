@@ -1,7 +1,16 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module ReasonReactCompat;
 
-// TODO: Complete semantic implementation
+external componentToReasonReactClass: React.component<'props> => ReasonReact.reactClass =
+  "%identity"
+
+external reasonReactClassToComponent: ReasonReact.reactClass => React.component<'props> =
+  "%identity"
+fn wrapReactForReasonReact = (component, props, children) =>
+  ReasonReact.wrapJsForReason(~reactClass=componentToReasonReactClass(component), ~props, children)
+
+fn wrapReasonReactForReact = (~component, propsConverter) =>
+  reasonReactClassToComponent(ReasonReact.wrapReasonForJs(~component, propsConverter))
+

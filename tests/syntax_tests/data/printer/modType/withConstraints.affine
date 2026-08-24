@@ -1,7 +1,58 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module withConstraints;
 
-// TODO: Complete semantic implementation
+module struct A { Foo with struct t { string
+module struct A { Foo with struct Bar.t = string
+module struct A { Foo with struct t<'a> = string
+module struct A { Foo with struct t<'a, 'b> = string
+module struct A { Foo with struct t { 'st constraint 'st = int
+module struct A { Foo with struct t { 'st constraint 'st = int constraint 'x = int
+module struct A { Foo
+  with struct t { 'st constraint 'st = int constraint 'x = int
+   and struct t { 'st constraint 'st = int constraint 'x = int
+   and struct t { 'st constraint 'st = int constraint 'x = int
+
+module struct A { Foo with struct t := string
+module struct A { Foo with struct t<'a> := string
+module struct A { Foo with struct t<'a, 'b> := string
+module struct A { Foo with struct Bar.t<'a, 'b> := string
+module struct A { Foo
+  with struct Bar.t<'a, 'b> := string
+   and struct Bar.t<'a, 'b> := string
+   and struct Bar.t<'a, 'b> := string
+
+module struct A { Foo with module Bar = Array
+module struct A { Foo with module Bar = Belt.Array
+module struct A { Foo with module X.Bar = Belt.Array
+module struct A { Foo
+  with module X.Bar = Belt.Array
+   and module X.Bar = Belt.Array
+   and module X.Bar = Belt.Array
+
+module struct A { Foo with module Bar := Array
+module struct A { Foo with module Bar := Belt.Array
+module struct A { Foo
+  with module X.Bar := Belt.Array
+   and module X.Bar := Belt.Array
+   and module X.Bar := Belt.Array
+
+module Same = (Na: N, Nb: N): (
+  (S with struct number1 { Na.number) with struct number2 { Nb.number
+) => {
+  struct number1 { Na.number
+  struct number2 { Nb.number
+  fn rec sim = ((n, m)) =>
+    if Na.is_zero(n) {
+      Nb.is_zero(m)
+    } else {
+      sim((Na.pred(n), Nb.pred(m)))
+    }
+  fn similar = ((n, m)) =>
+    try sim((n, m)) catch {
+    | Na.Too_small => false
+    | Nb.Too_small => false
+    }
+}
+

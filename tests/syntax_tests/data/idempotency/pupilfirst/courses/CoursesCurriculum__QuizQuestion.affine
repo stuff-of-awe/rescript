@@ -1,7 +1,54 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module CoursesCurriculum__QuizQuestion;
 
-// TODO: Complete semantic implementation
+struct answerOption { {
+  id: string,
+  value: string,
+}
+
+struct t { {
+  index: int,
+  question: string,
+  answerOptions: list<answerOption>,
+}
+
+fn decodeAnswerOption = json => {
+  open Json.Decode
+  {
+    id: json->field("id", string),
+    value: json->field("value", string),
+  }
+}
+
+fn decode = json => {
+  open Json.Decode
+  {
+    index: json->field("index", int),
+    question: json->field("question", string),
+    answerOptions: json->field("answerOptions", list(decodeAnswerOption)),
+  }
+}
+
+fn index = t => t.index
+
+fn question = t => t.question
+
+fn answerOptions = t => t.answerOptions
+
+fn answerId = answerOption => answerOption.id
+
+fn answerValue = answerOption => answerOption.value
+
+fn lastQuestion = questions => {
+  fn maxIndex =
+    questions->List.sort((q1, q2) => q1.index - q2.index)->List.rev->List.hd->index
+  questions->List.find(q => q.index == maxIndex)
+}
+
+fn nextQuestion = (questions, question) =>
+  questions->List.find(q => q.index == question.index + 1)
+
+fn isLastQuestion = (questions, question) => questions->lastQuestion == question
+

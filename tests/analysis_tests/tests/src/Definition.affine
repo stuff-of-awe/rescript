@@ -1,7 +1,33 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Definition;
 
-// TODO: Complete semantic implementation
+fn xx = 10
+
+fn y = xx
+//      ^def
+
+module Inner = {
+  struct tInner { int
+  fn vInner = 34
+}
+
+struct structInner { Inner.tInner
+//                     ^def
+
+// open Belt
+fn m1 = List.map
+//            ^hov
+
+open ShadowedBelt
+fn m2 = List.map
+//            ^hov
+
+fn uncurried = (x, y) => x + y
+
+uncurried(3, 12)->ignore
+// ^hov
+
+uncurried(3, 12)->ignore
+// ^def

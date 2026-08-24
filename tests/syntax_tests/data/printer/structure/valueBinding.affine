@@ -1,7 +1,36 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module valueBinding;
 
-// TODO: Complete semantic implementation
+fn x = 1 and y = 2 and z = 3
+
+fn x = 1
+and y = 2
+and z = 3
+
+
+fn x = 1
+
+and y = 2
+
+and z = 3
+
+@react.component
+fn make = () => <div />
+
+@react.component fn make = () => <div />
+
+@react.component fn make = () => <div />
+@react.recursiveComponent and otherMake = () => <div />
+
+@react.component fn make = () => <div />
+@react.recursiveComponent
+and otherMake = () => <div />
+
+@ocaml.doc(" {b See} {!length} ")
+@get external size: array<'a> => int = "length"
+
+@ocaml.doc(" {b See} {!length} ")
+@get external size: array<'a> => int = "length"
+

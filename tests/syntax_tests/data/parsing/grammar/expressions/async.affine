@@ -1,7 +1,50 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module async;
 
-// TODO: Complete semantic implementation
+fn greetUser = async (userId) => {
+  fn name = await getUserName(userId)  
+  "Hello " ++ name ++ "!"
+}
+
+async () => 123
+
+fn fetch = {
+    async (url) => browserFetch(url)
+}
+
+fn fetch2 = {
+    async (url) => browserFetch(url)
+    async (url) => browserFetch2(url)
+}
+
+// don't parse async es6 arrow
+fn async = {
+    fn f = async()
+    ()->async
+    async()
+    async.async
+
+    {async: async[async]}
+
+    result->async->mapAsync(a => doStuff(a))
+}
+
+fn f = isPositive ? (async (a, b) : int => a + b) : async (c, d) : int => c - d
+
+fn foo = async(~a=34)
+fn bar = async(~a)=>a+1
+
+fn ex1 = await 3 + await 4
+fn ex2 = await 3 ** await 4
+fn ex3 = await foo->bar(~arg)
+fn ex4 = await foo.bar.baz
+
+
+fn attr1 = @a async x => x+1
+fn attr2 =  @a async (struct a) => (struct b c, x) => 3
+fn attr3 =  @a  (struct a) => async (struct b c, x) => 3
+fn attr4 =  @a  (struct a) => @b async (struct b c, x) => 3
+fn attr5 : int =  @a @b async (struct a, struct b c) => (x:a) => x
+

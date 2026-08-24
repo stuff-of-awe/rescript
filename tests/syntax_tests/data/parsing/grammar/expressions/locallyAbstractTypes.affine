@@ -1,7 +1,19 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module locallyAbstractTypes;
 
-// TODO: Complete semantic implementation
+fn f = (struct t, xs : list<t>) => ()
+fn f = (struct t, xs : list<t>, struct s, ys : list<s>) => ()
+fn f = (struct t u v, xs : list<(t, u, v)>) => ()
+fn f = (struct t u v, xs : list<(t, u, v)>, struct s w z, ys : list<(s, w, z)>) => ()
+fn f = @attr (struct t u v, xs : list<(t, u, v)>, @attr2 struct s w z, ys : list<(s, w, z)>) => ()
+fn f = (@attr struct t, @attr struct s, xs: list<(t, s)>,  @attr struct u, @attr struct v w, ys: list<(u, v, w)>) => ()
+
+
+fn cancel_and_collect_callbacks:
+  'a 'u 'c.
+  (list<packed_callbacks>, promise<'a, 'u, 'c>) => list<packed_callbacks>
+ =
+  (struct x, callbacks_accumulator, p: promise<_, _, c>) => ();
+

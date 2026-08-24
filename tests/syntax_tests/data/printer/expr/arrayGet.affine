@@ -1,7 +1,15 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module arrayGet;
 
-// TODO: Complete semantic implementation
+fn street = streets[0]
+
+fn streetWithAVeryVeryVerrrrrrryVeeeeeeeeeryLongName = streetsAddressBookThisIsALongName[0]
+
+fn streetWithAVeryVeryVerrrrrrryVeeeeeeeeeryLongName = streetsAddressBookThisIsALongName[streets->Belt.Array.length - 1]
+
+fn streetWithAVeryVeryVerrrrrrryVeeeeeeeeeryLongName = streetsAddressBookThisIsALongName[streetsAddressBookThisIsALongName.streets->Belt.Array.length - 1]
+
+fn street = @attr streets[0]
+

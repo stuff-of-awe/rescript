@@ -1,7 +1,73 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module record_type_spread;
 
-// TODO: Complete semantic implementation
+struct x { {x: int}
+
+struct y { {
+  y: int,
+  ...x,
+}
+
+fn getY = (v: y) => v.y
+fn getX = (v: y) => v.x
+
+fn v: y = {y: 3, x: 3}
+
+struct f<'a> = {
+  a: string,
+  b: 'a,
+  c: option<'a>,
+  d: option<result<'a, 'a>>,
+}
+
+struct d<'a> = {
+  ...f<'a>,
+}
+
+fn d: d<int> = {
+  a: "",
+  b: 1,
+  c: None,
+  d: Some(Ok(1)),
+}
+
+struct rn<'aaa> = {c: option<'aaa>}
+
+struct withRenamedTypeVariable<'bbb> = {
+  ...rn<'bbb>,
+}
+
+fn x: withRenamedTypeVariable<bool> = {
+  c: Some(true),
+}
+
+struct rnAsString { {
+  ...rn<string>,
+}
+
+fn x: rnAsString = {
+  c: Some("hello"),
+}
+
+module DeepSub = {
+  struct t<'a, 'b> = {
+    x: result<'a, 'b>,
+    z: [#One | #Two('a) | #Three('b)],
+  }
+  struct d { {
+    ...t<int, int>,
+  }
+  fn d: d = {
+    x: Ok(1),
+    z: #Two(1),
+  }
+}
+
+struct variant<'f> = One({...f<int>}) | Two({...f<string>}) | Three({...f<'f>})
+
+fn v1 = One({a: "", b: 1, c: None, d: None})
+fn v2 = Two({a: "", b: "1", c: None, d: None})
+fn v3 = Three({a: "", b: true, c: None, d: None})
+

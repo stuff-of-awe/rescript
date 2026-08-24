@@ -1,7 +1,56 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module CoursesCurriculumPack;
 
-// TODO: Complete semantic implementation
+open CoursesCurriculum__Types
+
+fn decodeProps = json => {
+  open Json.Decode
+  (
+    json->field("course", Course.decode),
+    json->field("levels", list(Level.decode)),
+    json->field("targetGroups", list(TargetGroup.decode)),
+    json->field("targets", list(Target.decode)),
+    json->field("submissions", list(LatestSubmission.decode)),
+    json->field("team", Team.decode),
+    json->field("coaches", list(Coach.decode)),
+    json->field("users", list(User.decode)),
+    json->field("evaluationCriteria", list(EvaluationCriterion.decode)),
+    json->field("preview", bool),
+    json->field("accessLockedLevels", bool),
+  )
+}
+
+fn (
+  course,
+  levels,
+  targetGroups,
+  targets,
+  submissions,
+  team,
+  coaches,
+  users,
+  evaluationCriteria,
+  preview,
+  accessLockedLevels,
+) =
+  DomUtils.parseJsonTag()->decodeProps
+
+ReactDOMRe.renderToElementWithId(
+  <CoursesCurriculum
+    course
+    levels
+    targetGroups
+    targets
+    submissions
+    team
+    coaches
+    users
+    evaluationCriteria
+    preview
+    accessLockedLevels
+  />,
+  "react-root",
+)
+

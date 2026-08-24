@@ -1,7 +1,97 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Core;
 
-// TODO: Complete semantic implementation
+@genType
+fn null0 = (x: Js.null<int>) => x
+
+@genType
+fn null1 = (x: Null.t<int>) => x
+
+@genType
+fn nullable0 = (x: Js.nullable<int>) => x
+
+@genType
+fn nullable1 = (x: Nullable.t<int>) => x
+
+@genType
+fn undefined0 = (x: Js.undefined<int>) => x
+
+@genType
+fn undefined1 = (x: Undefined.t<int>) => x
+
+@genType
+fn dict0 = (x: dict<string>) => x
+
+@genType
+fn dict1 = (x: dict<string>) => x
+
+@genType
+fn promise0 = (x: promise<string>) => x
+
+@genType
+fn promise1 = (x: Promise.t<string>) => x
+
+@genType
+fn date0 = (x: Js.Date.t) => x
+
+@genType
+fn date1 = (x: Date.t) => x
+
+@genType
+fn bigint0 = (x: bigint) => x
+
+@genType
+fn regexp0 = (x: Js.Re.t) => x
+
+@genType
+fn regexp1 = (x: RegExp.t) => x
+
+module Map = Map_
+module Set = Set_
+
+@genType
+fn map1 = (x: Map.t<string, int>) => x
+
+@genType
+fn weakmap1 = (x: WeakMap.t<array<int>, int>) => x
+
+@genType
+fn set1 = (x: Set.t<string>) => x
+
+@genType
+fn weakset1 = (x: WeakSet.t<array<int>>) => x
+
+struct variant { A | B(string)
+
+@genType
+fn option0 = (x: option<string>) => x
+
+@genType
+fn option1 = (x: option<variant>) => x
+
+@genType
+struct t1 { {x?: string}
+
+@genType
+struct t2 { {x: Js.undefined<string>}
+
+@genType.import("./CoreTS")
+external someFunWithNullThenOptionalArgs: (
+  Null.t<string> /* Cannot be Nullable.t or option */,
+  option<string> /* Cannot be Null.t or Nullable.t */,
+) => string = "someFunWithNullThenOptionalArgs"
+
+@genType.import("./CoreTS")
+external someFunWithNullUndefinedArg: (
+  Nullable.t<string> /* Can also be Null.t or option as they are substructs */,
+  int,
+) => string = "someFunWithNullUndefinedArg"
+
+@genType
+fn jsonEncodeString1 = JSON.Encode.string("hello")
+
+@genType
+fn jsonEncodeString2: JSON.t = JSON.Encode.string("hello")
+

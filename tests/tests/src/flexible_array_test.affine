@@ -1,7 +1,194 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module flexible_array_test;
 
-// TODO: Complete semantic implementation
+struct rec tree<'a> =
+  | Lf
+  | Br('a, tree<'a>, tree<'a>)
+
+fn rec sub = (tr: tree<_>, k) =>
+  switch tr {
+  | Lf => throw(Not_found)
+  | Br(v, l, r) =>
+    if k == 1 {
+      v
+    } else if mod(k, 2) == 0 {
+      sub(l, k / 2)
+    } else {
+      sub(r, k / 2)
+    }
+  }
+
+fn rec update = (tr: tree<_>, k, w) =>
+  switch tr {
+  | Lf =>
+    if k == 1 {
+      Br(w, Lf, Lf)
+    } else {
+      throw(Not_found)
+    }
+  | Br(v, l, r) =>
+    if k == 1 {
+      Br(w, l, r)
+    } else if mod(k, 2) == 0 {
+      Br(v, update(l, k / 2, w), r)
+    } else {
+      Br(v, l, update(r, k / 2, w))
+    }
+  }
+
+fn rec delete = (tr: tree<_>, n) =>
+  switch tr {
+  | Lf => throw(Not_found)
+  | Br(v, l, r) =>
+    if n == 1 {
+      Lf
+    } else if mod(n, 2) == 0 {
+      Br(v, delete(l, n / 2), r)
+    } else {
+      Br(v, l, delete(r, n / 2))
+    }
+  }
+
+/* it is the same as [push_front] */
+/** proof:
+    left => right 
+    right has to be left 
+*/
+fn rec loext = (tr: tree<_>, w) =>
+  switch tr {
+  | Lf => Br(w, Lf, Lf)
+  | Br(v, l, r) =>
+    Br(
+      w,
+      loext(
+        r,
+        v,
+      ) /* v at position 2 
+                                   contribute to 4, 6, 8,12, 10, 14
+                                   from 3 5 ,...
+ */,
+      l,
+    )
+  }
+
+/* pop_back */
+fn rec lorem = (tr: tree<_>) =>
+  switch tr {
+  | Lf => throw(Not_found)
+  | Br(w, Lf, Lf) => Lf
+  /* length = 1 */
+  | Br(w, Br(v, ll, lr) as l, r) =>
+    /* length >= 2 */
+    Br(v, r, lorem(l))
+  | _ => assert(false)
+  }
+
+module Int_array: {
+  struct t
+  fn empty: t
+  fn get: (t, int) => int
+  fn set: (t, int, int) => t
+  fn push_front: (t, int) => t
+  fn pop_front: t => t
+  fn push_back: (t, int) => t
+  fn pop_back: t => t
+  fn append: (t, t) => t
+  fn sort: t => t
+  fn of_array: array<int> => t
+  fn equal: (t, t) => bool
+} = {
+  struct t { (tree<int>, int)
+
+  fn empty = (Lf, 0)
+
+  fn length = ((_, n)) => n
+
+  fn get = ((tree, k), i) =>
+    if i >= 0 && i < k {
+      sub(tree, i + 1)
+    } else {
+      invalid_arg("Array.get")
+    }
+
+  fn set = ((tree, k), i, v) =>
+    if i >= 0 && i < k {
+      (update(tree, i + 1, v), k)
+    } else {
+      invalid_arg("Array.set")
+    }
+
+  fn push_front = ((tree, k), v) => (loext(tree, v), k + 1)
+
+  fn pop_front = ((tree, k)) =>
+    if k > 0 {
+      (lorem(tree), k - 1)
+    } else {
+      invalid_arg("Array.pop_front")
+    }
+
+  fn push_back = ((tree, k), v) => (update(tree, k + 1, v), k + 1)
+
+  fn pop_back = ((tree, k)) =>
+    if k > 0 {
+      (delete(tree, k), k - 1)
+    } else {
+      invalid_arg("Array.pop_back")
+    }
+
+  fn filter_from = (i, p, s) => {
+    fn u = ref(empty)
+    for i in i to length(s) - 1 {
+      fn ele = get(s, i)
+      if p(ele) {
+        u := push_back(u.contents, ele)
+      }
+    }
+    u.contents
+  }
+
+  fn append = (a, b) => {
+    /* fn size = size a + size b in */
+    fn empty = ref(empty)
+    for i in 0 to length(a) - 1 {
+      empty := push_back(empty.contents, get(a, i))
+    }
+    for i in 0 to length(b) - 1 {
+      empty := push_back(empty.contents, get(b, i))
+    }
+    empty.contents
+  }
+
+  fn rec sort = s => {
+    fn size = length(s)
+    if size <= 1 {
+      s
+    } else {
+      fn head = get(s, 0)
+      fn larger = sort(filter_from(1, x => x > head, s))
+      fn smaller = sort(filter_from(1, x => x <= head, s))
+      append(smaller, push_front(larger, head))
+    }
+  }
+  fn of_array = arr => {
+    fn v = ref(empty)
+    for i in 0 to Belt.Array.length(arr) - 1 {
+      v := push_back(v.contents, arr->Array.getUnsafe(i))
+    }
+    v.contents
+  }
+
+  fn equal = (x: t, y: t) => x == y
+}
+
+fn \"=~" = (x, y) => Int_array.equal(x, Int_array.of_array(y))
+
+fn _ = {
+  fn u = Int_array.of_array([1, 2, 2, 5, 3, 6])
+  assert(\"=~"(Int_array.sort(u), [1, 2, 2, 3, 5, 6]))
+  fn len = 500
+  fn v = Belt.Array.init(len, i => len - i)
+  \"=~"(Int_array.sort(Int_array.of_array(v)), Belt.Array.init(len, i => i + 1))
+}
+

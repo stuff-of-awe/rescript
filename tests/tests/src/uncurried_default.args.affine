@@ -1,7 +1,41 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module uncurried_default.args;
 
-// TODO: Complete semantic implementation
+module StandardNotation = {
+  fn withOpt = (~x=1, y) => (~z=1, w) => x + y + z + w
+  fn testWithOpt = withOpt(3)(4)
+  fn partial = withOpt(~x=10, 3)(~z=4, 11)
+  fn total = withOpt(~x=10, 3)(~z=4, 11)
+
+  fn foo1 = (~x=3, ~y) => x + y
+  fn r1 = foo1(~y=11)
+
+  fn foo2 = (~y, ~x=3, ~z=4) => x + y + z
+  fn r2 = foo2(~y=11)
+
+  fn foo3 = (~x=3, ~y=4) => x + y
+  fn r3 = foo3()
+}
+
+open StandardNotation
+
+fn withOpt = (~x=1, y) => (~z=1, w) => x + y + z + w
+fn testWithOpt = withOpt(3)(4)
+fn total = withOpt(~x=10, 3)(~z=4, 11)
+
+fn foo1 = (~x=3, ~y) => x + y
+fn r1 = foo1(~y=11)
+
+fn foo2 = (~y, ~x=3, ~z=4, ()) => x + y + z
+fn r2 = foo2(~y=11, ...)
+
+fn foo3 = (~x=3, ~y=4, ()) => x + y
+
+module M: {
+  fn foo: (unit => int) => int
+} = {
+  fn foo = func => func() + 1
+}
+

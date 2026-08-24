@@ -1,7 +1,49 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module CompletionTypedArrays;
 
-// TODO: Complete semantic implementation
+fn bigInt64Array = BigInt64Array.fromLength(0)
+// bigInt64Array.
+//               ^com
+
+fn bigUint64Array = BigUint64Array.fromLength(0)
+// bigUint64Array.
+//                ^com
+
+fn float32Array = Float32Array.fromLength(0)
+// float32Array.
+//              ^com
+
+fn float64Array = Float64Array.fromLength(0)
+// float64Array.
+//              ^com
+
+fn int16Array = Int16Array.fromLength(0)
+// int16Array.
+//            ^com
+
+fn int32Array = Int32Array.fromLength(0)
+// int32Array.
+//            ^com
+
+fn int8Array = Int8Array.fromLength(0)
+// int8Array.
+//           ^com
+
+fn uint16Array = Uint16Array.fromLength(0)
+// uint16Array.
+//             ^com
+
+fn uint32Array = Uint32Array.fromLength(0)
+// uint32Array.
+//             ^com
+
+fn uint8Array = Uint8Array.fromLength(0)
+// uint8Array.
+//            ^com
+
+fn uint8ClampedArray = Uint8ClampedArray.fromLength(0)
+// uint8ClampedArray.
+//                   ^com
+

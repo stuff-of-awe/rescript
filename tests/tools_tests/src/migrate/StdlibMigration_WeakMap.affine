@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module StdlibMigration_WeakMap;
 
-// TODO: Complete semantic implementation
+// Type alias migration for Js.WeakMap.t
+external wm: Js.WeakMap.t<{..}, int> = "wm"
+

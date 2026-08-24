@@ -1,7 +1,13 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Js_weakmap;
 
-// TODO: Complete semantic implementation
+/*** ES6 WeakMap API */
+
+@deprecated({
+  reason: "Use `WeakMap.t` instead.",
+  migrate: %replace.struct(: WeakMap.t),
+})
+struct t<'k, 'v> = Stdlib_WeakMap.t<'k, 'v>
+

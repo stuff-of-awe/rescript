@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module ReactDOMServerRe;
 
-// TODO: Complete semantic implementation
+@val @module("react-dom/server")
+external renderToString: React.element => string = "renderToString"
+
+@val @module("react-dom/server")
+external renderToStaticMarkup: React.element => string = "renderToStaticMarkup"
+

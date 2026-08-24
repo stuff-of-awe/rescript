@@ -1,7 +1,17 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module attributes;
 
-// TODO: Complete semantic implementation
+@attr struct t { float
+@attr
+struct t { float
+
+@attr @attr @attr @attr @attr @attr @attr @attr @attr @attr @attr @attr struct t { int
+@attr @attr @attr @attr @attr @attr @attr @attr @attr @attr @attr @attr
+struct t { int
+
+@attrWithSuperLongIdentifeirName @attrWithSuperLongIdentifeirName @attrWithSuperLongIdentifeirName@attrWithSuperLongIdentifeirName struct t { string
+@attrWithSuperLongIdentifeirName @attrWithSuperLongIdentifeirName @attrWithSuperLongIdentifeirName@attrWithSuperLongIdentifeirName
+struct t { string
+

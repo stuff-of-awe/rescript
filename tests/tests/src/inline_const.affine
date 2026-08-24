@@ -1,7 +1,43 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module inline_const;
 
-// TODO: Complete semantic implementation
+@inline fn x = true
+
+@inline fn f = "hello"
+
+@inline fn f1 = `a`
+
+@inline fn f2 = `中文`
+/* Do we need fix 
+  fn f2 : string = blabla
+*/
+
+module N: {
+  @inline(`中文`) fn f3: string
+} = {
+  @inline fn f3 = `中文`
+}
+
+module N1 = () => {
+  @inline fn f4 = `中文`
+  @inline fn xx = 3e-6
+  fn xx0 = 3e-6
+}
+fn h = f
+
+fn hh = f ++ f
+
+open N
+
+module H = N1()
+open H
+fn (a, b, c, d, e) = (f, f1, f2, f3, f4)
+
+@inline fn f5 = true
+
+@inline fn f6 = 1
+
+fn () = Console.log((xx, xx0))
+

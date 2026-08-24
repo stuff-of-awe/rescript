@@ -1,7 +1,13 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module GADT;
 
-// TODO: Complete semantic implementation
+// Warning here: GADT exported as opaque
+@genstruct
+struct rec t = Any('a): t | Anytwo('b, 'c): t
+
+// No warning here
+@genstruct.opaque
+struct rec tt = Any('a): tt | Anytwo('b, 'c): tt
+

@@ -1,7 +1,30 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module RecordCompletion;
 
-// TODO: Complete semantic implementation
+struct t { {n: array<string>}
+
+fn t = {n: []}
+
+struct t2 { {n2: t}
+
+fn t2 = {n2: t}
+
+// t.n->m
+//       ^com
+
+// t2.n2.n->m
+//           ^com
+
+module R = {
+  struct t { {name: string}
+}
+
+fn n = {R.name: ""}
+// n.R.
+//     ^com
+
+// n.R. xx
+//     ^com
+

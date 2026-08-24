@@ -1,7 +1,33 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Warp_Settings;
 
-// TODO: Complete semantic implementation
+open Warp_Types_Client
+
+fn withCredentials = (client, withCredentials) => {
+  ...client,
+  withCredentials: withCredentials,
+}
+
+fn async = (client, async) => {
+  ...client,
+  async: async,
+}
+
+fn timeout = (client, timeout) => {
+  ...client,
+  timeout: timeout,
+}
+
+fn auth = (client, username, password) => {
+  ...client,
+  username: Some(username),
+  password: Some(password),
+}
+
+fn overrideMimeType = (client, mimeType) => {
+  ...client,
+  overrideMimeType: Some(mimeType),
+}
+

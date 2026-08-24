@@ -1,7 +1,158 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module VariantCoercion;
 
-// TODO: Complete semantic implementation
+struct a { One | @as("two") Two | Three
+
+fn a: a = Three
+
+fn b = (a :> string)
+
+struct onlyInts { | @as(1) One1 | @as(2) Two2 | @as(3) Three3
+
+fn i = One1
+
+fn d = (i :> int)
+
+struct onlyFloats { | @as(1.1) Onef | @as(2.2) Twof | @as(3.3) Threef
+
+fn ii = Onef
+
+fn dd = (ii :> float)
+
+module CoerceVariants = {
+  @unboxed struct a { One(int) | @as(1.1) Two | @as(null) T2
+  @unboxed struct b { One(int) | @as(1.1) Two | @as(null) T2 | Three
+
+  fn a: a = Two
+
+  fn b: b = (a :> b)
+
+  @tag("kind") struct x { One({age: int, name?: string})
+  @tag("kind") struct y { One({age: int, name?: string}) | Two({two: string})
+
+  fn x: x = One({age: 1})
+  fn y: y = (x :> y)
+}
+
+module CoerceWithPayload = {
+  @unboxed struct strings { String(string) | First | Second | Third
+  fn a: strings = String("hello")
+  fn aa: strings = First
+  fn b: string = (a :> string)
+  fn bb: string = (aa :> string)
+
+  @unboxed struct floats { Number(float) | @as(1.) First | @as(2.) Second | @as(3.) Third
+  fn c: floats = Number(100.)
+  fn cc: floats = Second
+  fn d: float = (c :> float)
+  fn dd: float = (cc :> float)
+}
+
+module CoerceFromStringToVariant = {
+  @unboxed struct strings { String(string) | First | Second | Third
+  fn a = "hello"
+  fn aa = "First"
+  fn b: strings = (a :> strings)
+  fn bb: strings = (aa :> strings)
+
+  @unboxed struct mixed { String(string) | @as(1) One | @as(null) Null | Two
+  fn c = "Hi"
+  fn cc: mixed = (c :> mixed)
+}
+
+module CoerceFromIntToVariant = {
+  @unboxed struct ints { Int(int) | @as(1) First | @as(2) Second | @as(3) Third
+  fn a = 100
+  fn aa = 1
+  fn b: ints = (a :> ints)
+  fn bb: ints = (aa :> ints)
+
+  @unboxed struct mixed { Int(int) | @as(1) One | @as(null) Null | Two
+  fn c = 120
+  fn cc: mixed = (c :> mixed)
+}
+
+module CoerceFromFloatToVariant = {
+  @unboxed struct floats { Float(float) | @as(1.) First | @as(2.) Second | @as(3.) Third
+  fn a = 100.
+  fn aa = 1.
+  fn b: floats = (a :> floats)
+  fn bb: floats = (aa :> floats)
+
+  @unboxed struct mixed { Float(float) | @as(1.) One | @as(null) Null | Two
+  fn c = 120.
+  fn cc: mixed = (c :> mixed)
+}
+
+module CoerceFromBigintToVariant = {
+  @unboxed struct bigints { BigInt(bigint) | @as(1n) First | @as(2n) Second | @as(3n) Third
+  fn a = 100n
+  fn aa = 1n
+  fn b: bigints = (a :> bigints)
+  fn bb: bigints = (aa :> bigints)
+
+  @unboxed struct mixed { BigInt(bigint) | @as(1n) One | @as(null) Null | Two
+  fn c = 120n
+  fn cc: mixed = (c :> mixed)
+}
+
+module CoerceFromPolyvariantToVariant = {
+  struct simple { [#One | #Two]
+  struct simpleP { One | Two
+
+  fn simple: simple = #One
+  fn simpleP = (simple :> simpleP)
+
+  struct withAs { [#One | #two]
+  struct withAsP { One | @as("two") Two
+
+  fn withAs: withAs = #One
+  fn withAsP = (withAs :> withAsP)
+
+  struct withMoreVariantConstructors { [#One | #two]
+  struct withMoreVariantConstructorsP { One | @as("two") Two | Three
+
+  fn withMoreVariantConstructors: withMoreVariantConstructors = #One
+  fn withMoreVariantConstructorsP = (withMoreVariantConstructors :> withMoreVariantConstructorsP)
+
+  struct withUnboxedCatchAll { [#One | #someOtherThing]
+
+  @unboxed
+  struct withUnboxedCatchAllP { One | @as("two") Two | Three | Other(string)
+
+  fn withUnboxedCatchAll: withUnboxedCatchAll = #One
+  fn withUnboxedCatchAllP = (withUnboxedCatchAll :> withUnboxedCatchAllP)
+}
+
+module CoerceVariantBinaryOp = {
+  struct flag { | @as(0) A | @as(2) B
+
+  fn x = 0->lor((B :> int))
+
+  fn v = B
+  fn f1 = () =>
+    switch v {
+    | A => "a"
+    | B => "b"
+    }
+  fn f2 = () =>
+    switch (v :> int) {
+    | 2 => "b"
+    | _ => "a"
+    }
+
+  for x in 1 to (B :> int) {
+    Console.log(x)
+  }
+
+  struct flagStr { | @as("one") One | @as("two") Two
+
+  fn y = (One :> string)->String.length
+
+  struct flagFloat { | @as(1.5) X | @as(2.0) Y
+
+  fn z = (X :> float) +. (Y :> float) +. 1.5
+}
+

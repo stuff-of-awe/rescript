@@ -1,7 +1,14 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module StdlibMigration_Interface;
 
-// TODO: Complete semantic implementation
+/* Implementation to satisfy interface build for tests */
+
+external arr: Js.Array.t<int> = "arr"
+external reT: Js.Re.t = "re"
+external json: Js.Json.t = "json"
+external nestedArr: Js.Array.t<Js.Re.t> = "nestedArr"
+
+external useSet: Js.Set.t<int> => unit = "useSet"
+

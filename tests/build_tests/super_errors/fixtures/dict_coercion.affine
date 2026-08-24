@@ -1,7 +1,13 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module dict_coercion;
 
-// TODO: Complete semantic implementation
+fn dict = Dict.make()
+dict->Dict.set("someKey1", 1)
+dict->Dict.set("someKey2", 2)
+
+struct fakeDict<'t> = {dictValuesType?: 't}
+
+fn d = (dict :> fakeDict<int>)
+

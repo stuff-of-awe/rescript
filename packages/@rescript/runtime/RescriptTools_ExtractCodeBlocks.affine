@@ -1,7 +1,16 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module RescriptTools_ExtractCodeBlocks;
 
-// TODO: Complete semantic implementation
+struct codeBlock { {
+  id: string,
+  name: string,
+  code: string,
+}
+
+/**
+`decodeFromJson(json)` parse JSON generated from `rescript-tools extract-codeblocks` command
+*/
+external decodeFromJson: Stdlib_JSON.t => result<array<codeBlock>, string> = "%identity"
+

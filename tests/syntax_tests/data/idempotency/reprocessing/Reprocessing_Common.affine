@@ -1,7 +1,210 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module Reprocessing_Common;
 
-// TODO: Complete semantic implementation
+open Reasongl
+
+module Constants = RGLConstants
+
+struct strokeCapT {
+  | Round
+  | Square
+  | Project
+
+struct rectModeT {
+  | Corner
+  | Center
+  | Radius
+
+struct glState { Gl.Window.t
+
+struct glCamera { {projectionMatrix: Gl.Mat4.t}
+
+struct colorT { {
+  r: float,
+  g: float,
+  b: float,
+  a: float,
+}
+
+struct styleT { {
+  strokeColor: option<colorT>,
+  strokeWeight: int,
+  strokeCap: strokeCapT,
+  fillColor: option<colorT>,
+  tintColor: option<colorT>,
+  rectMode: rectModeT,
+}
+
+struct mouseT { {
+  mutable pos: (int, int),
+  mutable prevPos: (int, int),
+  mutable pressed: bool,
+}
+
+module KeySet = Set.Make({
+  struct t { Reprocessing_Events.keycodeT
+  fn compare = compare
+})
+
+struct keyboardT { {
+  mutable keyCode: Reprocessing_Events.keycodeT,
+  mutable pressed: KeySet.t,
+  mutable released: KeySet.t,
+  mutable down: KeySet.t,
+}
+
+struct frameT { {
+  count: int,
+  rate: int,
+  deltaTime: float,
+}
+
+struct sizeT { {
+  mutable height: int,
+  mutable width: int,
+  mutable resizeable: bool,
+}
+
+fn circularBufferSize = 6 * 10000
+
+fn vertexSize = 8
+
+struct _imageT { {
+  framebuffer: option<Gl.framebufferT>,
+  texture: Gl.textureT,
+  /* both redundant with tgls, maybe make Gl expose functions to get the width/height */
+  height: int,
+  width: int,
+}
+
+struct imageT { {
+  mutable glData: option<_imageT>,
+  mutable drawnTo: bool,
+}
+
+struct soundLoadStatusT {
+  | Loading
+  | ShouldPlay(float, bool)
+  | Loaded(Gl.Audio.t)
+
+struct soundT { ref<soundLoadStatusT>
+
+struct batchT { {
+  vertexArray: Gl.Bigarray.t<float, Gl.Bigarray.float32_elt>,
+  elementArray: Gl.Bigarray.t<int, Gl.Bigarray.int16_unsigned_elt>,
+  mutable vertexPtr: int,
+  mutable elementPtr: int,
+  mutable currTex: option<Gl.textureT>,
+  nullTex: Gl.textureT,
+}
+
+struct glEnv { {
+  camera: glCamera,
+  window: Gl.Window.t,
+  gl: Gl.contextT,
+  vertexBuffer: Gl.bufferT,
+  elementBuffer: Gl.bufferT,
+  aVertexColor: Gl.attributeT,
+  aTextureCoord: Gl.attributeT,
+  aVertexPosition: Gl.attributeT,
+  pMatrixUniform: Gl.uniformT,
+  uSampler: Gl.uniformT,
+  batch: batchT,
+  keyboard: keyboardT,
+  mouse: mouseT,
+  mutable style: styleT,
+  mutable styleStack: list<styleT>,
+  mutable frame: frameT,
+  mutable matrix: array<float>,
+  mutable matrixStack: list<array<float>>,
+  size: sizeT,
+}
+
+module struct ReProcessorT { {
+  struct t
+  fn run: (
+    ~setup: glEnv => 'a,
+    ~draw: ('a, glEnv) => 'a=?,
+    ~mouseMove: ('a, glEnv) => 'a=?,
+    ~mouseDragged: ('a, glEnv) => 'a=?,
+    ~mouseDown: ('a, glEnv) => 'a=?,
+    ~mouseUp: ('a, glEnv) => 'a=?,
+    ~keyPressed: ('a, glEnv) => 'a=?,
+    ~keyReleased: ('a, glEnv) => 'a=?,
+    ~keyTyped: ('a, glEnv) => 'a=?,
+    unit,
+  ) => unit
+}
+
+module Stream = {
+  struct t { (string, int)
+  fn empty = list{}
+  fn peekch = ((str, i): t): option<char> =>
+    if i < String.length(str) {
+      Some(String.get(str, i))
+    } else {
+      None
+    }
+  fn popch = ((str, i): t): t => (str, i + 1)
+  fn peekn = ((str, i), len) =>
+    if i + len < String.length(str) {
+      Some(String.sub(str, i, len))
+    } else {
+      None
+    }
+  fn skipWhite = ((str, i): t): t => {
+    fn len = String.length(str)
+    fn rec loop = n =>
+      if n >= len {
+        (str, n)
+      } else if String.get(str, n) === ' ' {
+        loop(n + 1)
+      } else {
+        (str, n)
+      }
+    loop(i)
+  }
+  fn popn = ((str, i), len) => (str, i + len)
+  fn match_ = (stream, matchstr) => {
+    fn len = String.length(matchstr)
+    switch peekn(stream, len) {
+    | Some(peek) if peek == matchstr => popn(stream, len)
+    | Some(peek) =>
+      failwith("Could not match '" ++ (matchstr ++ ("', got '" ++ (peek ++ "' instead."))))
+    | None => failwith("Could not match " ++ matchstr)
+    }
+  }
+  fn charsRemaining = ((str, i)) => String.length(str) - i
+  fn create = (str: string): t => (str, 0)
+}
+
+fn read = (name: string) => {
+  fn ic = open_in(name)
+  fn try_read = () =>
+    switch input_line(ic) {
+    | exception End_of_file => None
+    | x => Some(x)
+    }
+  fn rec loop = acc =>
+    switch try_read() {
+    | Some(s) => loop(list{String.make(1, '\n'), s, ...acc})
+    | None =>
+      close_in(ic)
+      List.rev(acc)
+    }
+  loop(list{})->String.concat("")
+}
+
+fn append_char = (s: string, c: char): string => s ++ String.make(1, c)
+
+fn rec split = (stream, sep, accstr, acc) =>
+  switch Stream.peekch(stream) {
+  | Some(c) if c == sep => split(Stream.popch(stream), sep, "", list{accstr, ...acc})
+  | Some(c) => split(Stream.popch(stream), sep, append_char(accstr, c), acc)
+  | None => List.rev(list{accstr, ...acc})
+  }
+
+fn split = (str, ~sep) => split(Stream.create(str), sep, "", list{})
+

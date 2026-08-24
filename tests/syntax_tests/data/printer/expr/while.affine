@@ -1,7 +1,31 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module while;
 
-// TODO: Complete semantic implementation
+fn () = while true {
+  ()
+}
+
+while true {
+  fn a = 1
+  fn b = 2
+  infiniteLoop()
+  ()
+}
+
+// adds parens when condition breaks over multiple lines
+while (
+  continuePrefix.contents &&
+  aPrefixLen.contents <= aLen &&
+  bPrefixLen.contents <= bLen
+) {
+  fn nextNonwhiteA = nextNonWhiteChar(aStr, 1, aPrefixLen.contents - 1)
+  fn nextNonwhiteB = nextNonWhiteChar(bStr, 1, bPrefixLen.contents - 1)
+  ()
+}
+
+fn x = @attr while true {
+ break()
+}
+

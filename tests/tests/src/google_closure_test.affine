@@ -1,7 +1,21 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module google_closure_test;
 
-// TODO: Complete semantic implementation
+open Mocha
+open Test_utils
+
+describe("Closure", () => {
+  test("partial", () =>
+    eq(
+      __LOC__,
+      {
+        open Test_google_closure
+        (a, b, c)
+      },
+      ("3", 101, [1, 2]),
+    )
+  )
+})
+

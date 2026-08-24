@@ -1,7 +1,516 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module UntaggedVariants;
 
-// TODO: Complete semantic implementation
+@unboxed
+struct t { A | I(int) | S(string)
+@unboxed
+struct t2 { S2(string) | I2(float)
+
+fn i = I(42)
+fn i2 = I2(42.5)
+fn s = S("abc")
+fn s2 = S2("abc")
+
+fn classify = x =>
+  switch x {
+  | I(_) => "An integer"
+  | S(s) => "A string" ++ s
+  | A => "A"
+  }
+
+fn classify2 = x =>
+  switch x {
+  | I2(_) => "A float"
+  | S2(s) => "A string" ++ s
+  }
+
+@unboxed
+struct tt { One | Two | Object({x: int, y: string})
+
+fn w = Object({x: 10, y: ""})
+
+fn cls = x =>
+  switch x {
+  | One => "one"
+  | Two => "two"
+  | Object({y}) => "object" ++ y
+  }
+
+module ListWithTuples = {
+  @unboxed
+  struct rec t<'a> = | @as(undefined) Empty | Cons(('a, t<'a>))
+}
+
+module ListWithObjects = {
+  @unboxed
+  struct rec t<'a> = | @as(null) Empty | Cons({hd: 'a, tl: t<'a>})
+}
+
+fn rec tuplesToObjects = (l: ListWithTuples.t<_>): ListWithObjects.t<_> =>
+  switch l {
+  | Empty => Empty
+  | Cons((hd, tl)) => Cons({hd, tl: tuplesToObjects(tl)})
+  }
+
+fn l1 = ListWithTuples.Cons((1, Cons((2, Cons((3, Empty))))))
+fn l2 = tuplesToObjects(l1)
+Console.log2("l1", l1)
+Console.log2("l2", l2)
+
+module Truthy = {
+  @unboxed
+  struct t { | @as(true) True | Obj({flag: bool})
+
+  fn isTrue = x =>
+    switch x {
+    | True => true
+    | Obj({flag}) => flag
+    }
+}
+
+module TwoObjects = {
+  @unboxed
+  struct t { | @as(null) Null | Object({name: string}) | @as(undefined) Undefined
+
+  fn classify = x =>
+    switch x {
+    | Null => "null"
+    | Object({name}) => "object" ++ name
+    | Undefined => "undefined"
+    }
+}
+
+module Unknown = {
+  @unboxed
+  struct t<'a> = A | B | Unknown('a)
+
+  fn classify = x =>
+    switch x {
+    | A => "a"
+    | B => "b"
+    | Unknown(v) => {
+        Console.log(x)
+        "Unknown"
+      }
+    }
+}
+
+module MultipleBlocks = {
+  @unboxed
+  struct t<'a> = A | B | C | D | String(string) | Int(int) | Object({name: string})
+
+  fn classify = x =>
+    switch x {
+    | A => "a"
+    | B => "b"
+    | C => "c"
+    | D => "d"
+    | String(_) => "string"
+    | Int(_) => "int"
+    | Object({name}) => "Object" ++ name
+    }
+}
+
+module OnlyBlocks = {
+  @unboxed
+  struct t<'a> = String(string) | Int(int) | Object({name: string})
+
+  fn classify = x =>
+    switch x {
+    | String(_) => "string"
+    | Int(_) => "int"
+    | Object({name}) => "Object" ++ name
+    }
+}
+
+module WithArray = {
+  @unboxed
+  struct t<'a> = String(string) | Float(float) | Array(array<string>) | Object({name: string})
+
+  fn classify = x =>
+    switch x {
+    | String(_) => "string"
+    | Float(_) => "int"
+    | Array(_) if true => "array"
+    | Array(_) => "array"
+    | Object({name}) => "Object" ++ name
+    }
+}
+
+module Json = {
+  @unboxed
+  struct rec t =
+    | @as(false) False
+    | @as(true) True
+    | @as(null) Null
+    | String(string)
+    | Number(float)
+    | Object(dict<t>)
+    | Array(array<t>)
+
+  struct tagged_t {
+    | JSONFalse
+    | JSONTrue
+    | JSONNull
+    | JSONString(string)
+    | JSONNumber(float)
+    | JSONObject(dict<t>)
+    | JSONArray(array<t>)
+
+  fn classify = (x: t) =>
+    switch x {
+    | False => JSONFalse
+    | True => JSONTrue
+    | Null => JSONNull
+    | String(s) => JSONString(s)
+    | Number(n) => JSONNumber(n)
+    | Object(o) => JSONObject(o)
+    | Array(a) => JSONArray(a)
+    }
+
+  /* from js_json.ml
+fn classify  (x : t) : tagged_t =
+  fn ty = Js.structof x in
+  if ty = "string" then
+    JSONString (Obj.magic x)
+  else if ty = "number" then
+    JSONNumber (Obj.magic x )
+  else if ty = "boolean" then
+    if (Obj.magic x) = true then JSONTrue
+    else JSONFalse
+  else if (Obj.magic x) == Js.null then
+    JSONNull
+  else if Js_array2.isArray x  then
+    JSONArray (Obj.magic x)
+  else
+    JSONObject (Obj.magic x)
+ */
+}
+
+module TrickyNested = {
+  @unboxed
+  struct rec t =
+    | A((t, t))
+    | B
+
+  fn check = (s, y) =>
+    switch s {
+    | A((A(x), B)) if x !== y => 41
+    | _ => 42
+    }
+}
+
+module OverlapString = {
+  @unboxed
+  struct enum { One | Two | Three | FutureAddedValue(string)
+
+  fn checkEnum = e =>
+    switch e {
+    | One => "One!"
+    | Two => "Two"
+    | Three => "Threeeee"
+    | FutureAddedValue(s) => "Something else..." ++ s
+    }
+}
+
+module OverlapNumber = {
+  @unboxed
+  struct enum { | @as(1.0) One | Two | Three | FutureAddedValue(float)
+
+  fn checkEnum = e =>
+    switch e {
+    | One => "One!"
+    | Two => "Two"
+    | Three => "Threeeee"
+    | FutureAddedValue(_) => "Something else..."
+    }
+}
+
+module OverlapObject = {
+  @unboxed
+  struct enum { | @as(null) One | Two | Three | Object({x: int})
+
+  fn checkEnum = e =>
+    switch e {
+    | One => "One!"
+    | Two => "Two"
+    | Three => "Threeeee"
+    | Object(_) => "Object..."
+    }
+}
+
+module RecordIsObject = {
+  // @unboxed
+  // this is not allowed
+  struct r { {x: int}
+
+  @unboxed
+  struct t { Array(array<int>) | Record(r)
+
+  fn classify = v =>
+    switch v {
+    | Record({x}) => x
+    | Array(a) => a->Array.getUnsafe(0)
+    }
+}
+
+module ArrayAndObject = {
+  @unboxed
+  struct t { Record({x: int}) | Array(array<int>)
+
+  fn classify = v =>
+    switch v {
+    | Record({x}) => x
+    | Array(a) => a->Array.getUnsafe(0)
+    }
+}
+
+module OptionUnboxingHeuristic = {
+  struct hasNull { | @as(null) Null | B(int)
+  fn testHasNull = (x: hasNull) => Some(x)
+
+  struct hasUndefined { | @as(undefined) Undefined | B(int)
+  fn testHasUndefined = (x: hasUndefined) => Some(x)
+
+  @unboxed
+  struct untaggedWithOptionPayload { A | B(option<string>)
+  fn untaggedWithOptionPayload = (x: untaggedWithOptionPayload) => Some(x)
+
+  @unboxed
+  struct untaggedWithIntPayload { A | B(int)
+  fn untaggedWithIntPayload = (x: untaggedWithIntPayload) => Some(x)
+
+  @unboxed
+  struct untaggedInlineNoOption { A | B({x: int})
+  fn untaggedInlineNoOptions = (x: untaggedInlineNoOption) => Some(x)
+
+  @unboxed
+  struct untaggedInlineUnaryWihtExplicitOption { A | B({x: option<int>})
+  fn untaggedInlineUnaryWihtExplicitOption = (x: untaggedInlineUnaryWihtExplicitOption) => Some(x)
+
+  @unboxed
+  struct untaggedInlineUnaryWihtImplicitOption { A | B({x?: int})
+  fn untaggedInlineUnaryWihtImplicitOption = (x: untaggedInlineUnaryWihtImplicitOption) => Some(x)
+
+  @unboxed
+  struct untaggedInlineMultinaryOption { A | B({x: option<int>, y?: string})
+  fn untaggedInlineMultinaryOption = (x: untaggedInlineMultinaryOption) => Some(x)
+}
+
+module TestFunctionCase = {
+  @unboxed
+  struct t { Array(array<int>) | Record({x: int}) | Function(int => int)
+
+  fn classify = v =>
+    switch v {
+    | Record({x}) => x
+    | Array(a) => a->Array.getUnsafe(0)
+    | Function(f) => f(3)
+    }
+
+  fn ff = Function(x => x + 1)
+}
+
+module ComplexPattern = {
+  @unboxed
+  struct rec t =
+    | @as(undefined) Missing
+    | @as(false) False
+    | @as(true) True
+    | @as(null) Null
+    | String(string)
+    | Number(float)
+    | Object(dict<t>)
+    | Array(array<t>)
+
+  struct tagged_t {
+    | JSONFalse
+    | JSONTrue
+    | JSONNull
+    | JSONString(string)
+    | JSONNumber(float)
+    | JSONObject(dict<t>)
+    | JSONArray(array<t>)
+
+  fn someJson: t = %raw(`'[{"name": "Haan"}, {"name": "Mr"}, false]'`)->Obj.magic
+
+  fn check = s =>
+    switch s {
+    | Array([True, False, Array([String("My name is"), Number(10.)])]) => Console.log("yup")
+    | _ => Console.log("Nope...")
+    }
+}
+
+module PromiseSync = {
+  struct user { {name: string}
+
+  @unboxed struct value { Sync(user) | Async(promise<user>) | Name(string)
+
+  fn getUserName = async (u: value) =>
+    switch u {
+    | Sync(user) => user.name
+    | Async(userPromise) =>
+      fn user = await userPromise
+      user.name
+    | Name(name) => name
+    }
+
+  fn awaitUser = async (u: value) =>
+    switch u {
+    | Async(userPromise) =>
+      fn user = await userPromise
+      user.name
+    | _ => "dummy"
+    }
+}
+
+module Arr = {
+  struct record { {userName: string}
+
+  @unboxed
+  struct arr {
+    | Array(array<string>)
+    | String(string)
+    | Promise(promise<string>)
+    | Object(record)
+    | @as("test") Test
+    | @as(12) TestInt
+
+  fn classify = async (a: arr) =>
+    switch a {
+    | Array(arr) => Console.log(arr->Belt.Array.joinWith("-", x => x))
+    | String(s) => Console.log(s)
+    | Promise(p) => Console.log(await p)
+    | Object({userName}) => Console.log(userName)
+    | Test => Console.log("testing")
+    | TestInt => Console.log(12)
+    }
+}
+
+module AllInstanceofTypes = {
+  struct record { {userName: string}
+
+  @get external fileName: Js.File.t => string = "name"
+  @get external blobSize: Js.Blob.t => float = "size"
+
+  @unboxed
+  struct t {
+    | String(string)
+    | Array(array<string>)
+    | Promise(promise<string>)
+    | Object(record)
+    | Date(Js.Date.t)
+    | RegExp(Stdlib_RegExp.t)
+    | File(Js.File.t)
+    | Blob(Js.Blob.t)
+    | ArrayBuffer(ArrayBuffer.t)
+    | Int8Array(Int8Array.t)
+    | Int16Array(Int16Array.t)
+    | Int32Array(Int32Array.t)
+    | Uint8Array(Uint8Array.t)
+    | Uint8ClampedArray(Uint8ClampedArray.t)
+    | Uint16Array(Uint16Array.t)
+    | Uint32Array(Uint32Array.t)
+    | Float32Array(Float32Array.t)
+    | Float64Array(Float64Array.t)
+    | BigInt64Array(BigInt64Array.t)
+    | BigUint64Array(BigUint64Array.t)
+    | DataView(DataView.t)
+    | Set(Set.t<string>)
+    | Map(Map.t<string, unknown>)
+    | WeakSet(WeakSet.t<string>)
+    | WeakMap(WeakMap.t<string, unknown>)
+
+  fn classifyAll = async (t: t) =>
+    switch t {
+    | String(s) => Console.log(s)
+    | Promise(p) => Console.log(await p)
+    | Object({userName}) => Console.log(userName)
+    | Date(date) => Console.log(date->Js.Date.toString)
+    | RegExp(re) => Console.log(re->Js.Re.test_("test"))
+    | Array(arr) => Console.log(arr->Belt.Array.joinWith("-", x => x))
+    | File(file) => Console.log(file->fileName)
+    | Blob(blob) => Console.log(blob->blobSize)
+    | ArrayBuffer(_) => Console.log("ArrayBuffer")
+    | Int8Array(_) => Console.log("Int8Array")
+    | Int16Array(_) => Console.log("Int16Array")
+    | Int32Array(_) => Console.log("Int32Array")
+    | Uint8Array(_) => Console.log("Uint8Array")
+    | Uint8ClampedArray(_) => Console.log("Uint8ClampedArray")
+    | Uint16Array(_) => Console.log("Uint16Array")
+    | Uint32Array(_) => Console.log("Uint32Array")
+    | Float32Array(_) => Console.log("Float32Array")
+    | Float64Array(_) => Console.log("Float64Array")
+    | BigInt64Array(_) => Console.log("BigInt64Array")
+    | BigUint64Array(_) => Console.log("BigUint64Array")
+    | DataView(_) => Console.log("DataView")
+    | Set(_) => Console.log("Set")
+    | Map(_) => Console.log("Map")
+    | WeakSet(_) => Console.log("WeakSet")
+    | WeakMap(_) => Console.log("WeakMap")
+    }
+}
+
+module Aliased = {
+  struct dict { dict<string>
+  struct fn { unit => option<string>
+  @unboxed struct t { Object(dict) | String(string) | Function(fn)
+
+  fn test = (t: t) => {
+    switch t {
+    | Object(d) => d->Js.Dict.get("Hello")
+    | String(s) => Some(s)
+    | Function(fn) => fn()
+    }
+  }
+}
+
+module OnlyOne = {
+  @unboxed struct onlyOne { OnlyOne
+  fn onlyOne = OnlyOne
+}
+
+module MergeCases = {
+  struct obj { {name: string}
+
+  @unboxed
+  struct t {
+    | Boolean(bool)
+    | Object(obj)
+    | Array(array<int>)
+    | Date(Js.Date.t)
+
+  fn should_not_merge = x =>
+    switch x {
+    | Object(_) => "do not merge"
+    | Array(_) => "do not merge"
+    | Date(_) => "do not merge"
+    | Boolean(_) => "boolean"
+    }
+
+  fn can_merge = x =>
+    switch x {
+    | Object(_) => "merge"
+    | Array(_) => "do not merge"
+    | Date(_) => "do not merge"
+    | Boolean(_) => "merge"
+    }
+}
+
+module ObjectAndNull = {
+  fn printLength = (json: JSON.t) =>
+    switch json {
+    | Object(o) => Console.log2("Length: ", o->Dict.valuesToArray->Array.length)
+    | _ => ()
+    }
+}
+
+module RecursiveType = {
+  struct rec object2 = {foo: string}
+  @unboxed and tagged2 = Object(object2) | Fn(unit => object2)
+
+  fn o = Object({foo: "hello"})
+}
+

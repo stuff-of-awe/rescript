@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module BootloaderResource;
 
-// TODO: Complete semantic implementation
+/* NOTE: This is a spooky interface that provides no struct safety. It should be
+ * improved. Use with caution. */
+@module("BootloaderResource") external read: JSResource.t<'a> => 'a = "read"
+

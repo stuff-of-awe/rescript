@@ -1,7 +1,101 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module CoursesReview__IndexSubmission;
 
-// TODO: Complete semantic implementation
+struct status { {
+  passedAt: option<Js.Date.t>,
+  feedbackSent: bool,
+}
+
+struct t { {
+  id: string,
+  title: string,
+  createdAt: Js.Date.t,
+  levelId: string,
+  userNames: string,
+  status: option<status>,
+  coachIds: array<string>,
+}
+
+fn id = t => t.id
+fn title = t => t.title
+fn levelId = t => t.levelId
+fn userNames = t => t.userNames
+fn coachIds = t => t.coachIds
+
+fn failed = t =>
+  switch t.status {
+  | None => false
+  | Some(status) => status.passedAt->OptionUtils.mapWithDefault(_ => false, true)
+  }
+
+fn pendingReview = t => t.status->OptionUtils.mapWithDefault(_ => false, true)
+
+fn feedbackSent = t => t.status->OptionUtils.mapWithDefault(status => status.feedbackSent, false)
+
+fn createdAtPretty = t => t.createdAt->DateFns.format("MMMM D, YYYY")
+
+fn timeDistance = t => t.createdAt->DateFns.distanceInWordsToNow(~addSuffix=true)
+
+fn sortArray = (sortDirection, submissions) => {
+  fn sortDescending =
+    submissions->ArrayUtils.copyAndSort((x, y) =>
+      DateFns.differenceInSeconds(y.createdAt, x.createdAt)->int_of_float
+    )
+  switch sortDirection {
+  | #Descending => sortDescending
+  | #Ascending => sortDescending->Js.Array.reverseInPlace
+  }
+}
+
+fn make = (~id, ~title, ~createdAt, ~levelId, ~userNames, ~status, ~coachIds) => {
+  id: id,
+  title: title,
+  createdAt: createdAt,
+  levelId: levelId,
+  userNames: userNames,
+  status: status,
+  coachIds: coachIds,
+}
+
+fn makeStatus = (~passedAt, ~feedbackSent) => {passedAt: passedAt, feedbackSent: feedbackSent}
+
+fn decodeJs = details =>
+  details->Js.Array.map(s =>
+    switch s {
+    | Some(submission) =>
+      fn status =
+        submission["evaluatedAt"]->OptionUtils.map(_ =>
+          makeStatus(
+            ~passedAt=submission["passedAt"]->OptionUtils.map(DateFns.parseString),
+            ~feedbackSent=submission["feedbackSent"],
+          )
+        )
+
+      list{
+        make(
+          ~id=submission["id"],
+          ~title=submission["title"],
+          ~createdAt=submission["createdAt"]->DateFns.parseString,
+          ~levelId=submission["levelId"],
+          ~userNames=submission["userNames"],
+          ~status,
+          ~coachIds=submission["coachIds"],
+        ),
+      }
+    | None => list{}
+    }
+  )
+
+fn replace = (e, l) => l->Array.map(s => s.id == e.id ? e : s)
+
+fn statusEq = (overlaySubmission, t) =>
+  switch (t.status, overlaySubmission->CoursesReview__OverlaySubmission.evaluatedAt) {
+  | (None, None) => true
+  | (Some({passedAt}), Some(_)) =>
+    passedAt == CoursesReview__OverlaySubmission.passedAt(overlaySubmission)
+  | (Some(_), None)
+  | (None, Some(_)) => false
+  }
+

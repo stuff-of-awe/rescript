@@ -1,7 +1,13 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module StdlibMigration_Js_typed_array;
 
-// TODO: Complete semantic implementation
+fn arr1 = Js.Typed_array.Int8Array.make([1, 2, 3])
+
+fn len = arr1->Js.Typed_array.Int8Array.length
+
+fn bytes = Js.Typed_array.Int8Array._BYTES_PER_ELEMENT
+fn off = Js.Typed_array.Int8Array.fromBufferOffset(ArrayBuffer.make(8), 2)
+fn range = Js.Typed_array.Int8Array.fromBufferRange(ArrayBuffer.make(8), ~offset=2, ~length=2)
+

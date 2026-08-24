@@ -1,7 +1,38 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module sideEffects;
 
-// TODO: Complete semantic implementation
+foo()
+bar()
+
+fn () = {
+  foo()
+  bar()
+}
+
+fn () = {
+  fn x = 1
+  sideEffect()
+  fn y = 2
+  sideEffect2()
+  fn z = 3
+  sideEffect3()
+}
+
+while true {
+  sideEffect1()
+  fn x = 1
+  sideEffect2()
+  fn y = 2
+  sideEffect3()
+}
+
+switch color  {
+  | Blue =>
+    getResult()
+    sideEffect()
+    fn x = 1
+    sideEffect2()
+}
+

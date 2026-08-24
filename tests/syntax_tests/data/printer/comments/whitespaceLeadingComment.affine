@@ -1,7 +1,19 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module whitespaceLeadingComment;
 
-// TODO: Complete semantic implementation
+// the comment "assert Tuple" should contain whitespace before/after
+fn () = {
+  fn point = Tuple.makePoint(0., 1., 0.)
+  fn halfQuarter = rotationX(Js.Math._PI /. 4.)
+  fn fullQuarter = rotationX(Js.Math._PI /. 2.)
+  
+  /*  assert Tuple.equals(
+    halfQuarter->applyTo(point),
+    Tuple.makePoint(0., Js.Math.sqrt(2.) /. 2., Js.Math.sqrt(2.) /. 2.),
+  ) */
+  
+  assert(Tuple.equals(fullQuarter->applyTo(point), Tuple.makePoint(0., 0., 1.)))
+}
+

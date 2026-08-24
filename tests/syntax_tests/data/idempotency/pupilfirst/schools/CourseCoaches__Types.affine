@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module CourseCoaches__Types;
 
-// TODO: Complete semantic implementation
+module CourseCoach = CourseCoaches__CourseCoach
+module SchoolCoach = CourseCoaches__SchoolCoach
+module Team = CourseCoaches__Team
+

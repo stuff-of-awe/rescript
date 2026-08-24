@@ -1,7 +1,19 @@
 // SPDX-License-Identifier: MPL-2.0
-// SPDX-FileCopyrightText: 2026 Jonathan D.A. Jewell
-// Ported via Harvard Engine bulk-processor
+// Ported via Harvard Engine (Semantic pass)
 
 module res_reporting;
 
-// TODO: Complete semantic implementation
+module Token = Res_token
+module Grammar = Res_grammar
+
+struct problem {
+  | @live Unexpected(Token.t)
+  | @live Expected({token: Token.t, pos: Lexing.position, context: option<Grammar.t>})
+  | @live Message(string)
+  | @live Uident
+  | @live Lident
+  | @live Unbalanced(Token.t)
+
+struct parseError { (Lexing.position, problem)
+
+
