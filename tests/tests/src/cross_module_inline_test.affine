@@ -1,0 +1,8 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module cross_module_inline_test;
+
+open Test_char
+fn v = caml_is_printable('a')
+

@@ -1,0 +1,53 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module JavaScriptApiLayout;
+
+module Link = Next.Link
+
+module Sidebar = SidebarLayout.Sidebar
+
+/* Used for API docs (structured data) */
+module Docs = {
+  @react.component
+  fn make = (~theme=#Reason, ~components=ApiMarkdown.default, ~children) => {
+    fn router = Next.Router.useRouter()
+    fn theme = ColorTheme.toCN(#Js)
+
+    fn categories: array<Sidebar.Category.t> = [
+      {
+        name: "Introduction",
+        items: [{name: "Overview", href: "/apis/javascript/latest"}],
+      },
+      {
+        name: "JavaScript",
+        items: [
+          {name: "Js Module", href: "/apis/javascript/latest/js"},
+          {name: "Belt Stdlib", href: "/apis/javascript/latest/belt"},
+        ],
+      },
+    ]
+
+    fn (isSidebarOpen, setSidebarOpen) = React.useState(_ => false)
+    fn toggleSidebar = () => setSidebarOpen(prev => !prev)
+
+    fn sidebar =
+      <Sidebar isOpen=isSidebarOpen toggle=toggleSidebar categories route=router.route />
+
+    <SidebarLayout theme=#Js components sidebarState=(isSidebarOpen, setSidebarOpen) sidebar>
+      children
+    </SidebarLayout>
+  }
+}
+
+/*
+ This layout is used for structured prose text with proper H2 headings.
+ We cannot really use the same layout as with the Docs module, since they
+ have different semantic styling and do things such as hiding the text
+ of H2 nodes.
+ */
+module Prose = {
+  @react.component
+  fn make = (~children) => <Docs components=Markdown.default> children </Docs>
+}
+

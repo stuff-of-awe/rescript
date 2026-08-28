@@ -1,0 +1,19 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module PrismJs;
+
+open Webapi.Dom
+
+@module("./prismjsWrapper")
+external highlightAllUnderJs: Dom.element => unit = "default"
+
+fn highlightAllUnder = elementId => {
+  fn wrapperElement = document->Document.getElementById(elementId)
+
+  switch wrapperElement {
+  | Some(element) => highlightAllUnderJs(element)
+  | None => ()
+  }
+}
+

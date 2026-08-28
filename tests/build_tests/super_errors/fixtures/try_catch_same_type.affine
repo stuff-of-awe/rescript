@@ -1,0 +1,9 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module try_catch_same_type;
+
+fn x = try {1} catch {
+| _ => "hello"
+}
+

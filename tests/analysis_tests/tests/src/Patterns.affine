@@ -1,0 +1,38 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Patterns;
+
+module A = {
+  fn makeX = () => (1, 2)
+
+  fn (xxx, yyy) = makeX()
+
+  struct t { {name: string, age: int}
+
+  fn makeT = () => {name: "", age: 0}
+
+  fn {name, age} = makeT()
+
+  fn (a | a, b) = makeX()
+
+  struct rec arr = A(array<arr>)
+
+  fn A([v1, _, _]) | _ as v1 = assert false
+
+}
+
+fn y = A.xxx
+//        ^def
+
+fn z = A.yyy
+
+fn n1 = A.name
+//         ^def
+
+fn n2 = A.a
+//         ^def
+
+fn n3 = A.v1
+//         ^def
+

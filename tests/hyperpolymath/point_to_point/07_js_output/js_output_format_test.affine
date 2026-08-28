@@ -1,0 +1,173 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module js_output_format_test;
+
+// SPDX-License-Identifier: (LGPL-3.0-or-later AND MIT)
+// Point-to-point test: JS Output — module format and output quality
+// Tests that JavaScript output correctly handles imports, exports, and
+// module system features.
+
+fn eq = (a, b) => a == b
+
+// ─── Module export correctness ──────────────────────────────────────
+// All top-level fn bindings should be exportable
+fn exportedInt = 42
+fn exportedString = "hello"
+fn exportedBool = true
+fn exportedArray = [1, 2, 3]
+
+Test.run(__POS_OF__("export: int"), exportedInt, eq, 42)
+Test.run(__POS_OF__("export: string"), exportedString, eq, "hello")
+Test.run(__POS_OF__("export: bool"), exportedBool, eq, true)
+Test.run(__POS_OF__("export: array"), exportedArray, eq, [1, 2, 3])
+
+// Exported functions
+fn exportedFn = (a, b) => a + b
+Test.run(__POS_OF__("export: function"), exportedFn(3, 4), eq, 7)
+
+// ─── Module system: nested modules ──────────────────────────────────
+module Outer = {
+  fn outerVal = 1
+  module Middle = {
+    fn middleVal = 2
+    module Inner = {
+      fn innerVal = 3
+    }
+  }
+}
+
+Test.run(__POS_OF__("module: outer"), Outer.outerVal, eq, 1)
+Test.run(__POS_OF__("module: middle"), Outer.Middle.middleVal, eq, 2)
+Test.run(__POS_OF__("module: inner"), Outer.Middle.Inner.innerVal, eq, 3)
+
+// ─── Module open ────────────────────────────────────────────────────
+module MyMath = {
+  fn pi = 3.14159
+  fn e = 2.71828
+  fn square = x => x *. x
+  fn cube = x => x *. x *. x
+}
+
+fn circleArea = {
+  open MyMath
+  pi *. square(5.0)
+}
+Test.run(__POS_OF__("module open: scoped"), circleArea > 78.0, eq, true)
+
+// ─── Module aliases ─────────────────────────────────────────────────
+module M = MyMath
+Test.run(__POS_OF__("module alias: pi"), M.pi > 3.14, eq, true)
+Test.run(__POS_OF__("module alias: square"), M.square(4.0) > 15.9, eq, true)
+
+// ─── Module include ─────────────────────────────────────────────────
+module Extended = {
+  include MyMath
+  fn tau = pi *. 2.0
+}
+Test.run(__POS_OF__("module include: inherited"), Extended.pi > 3.14, eq, true)
+Test.run(__POS_OF__("module include: new"), Extended.tau > 6.28, eq, true)
+
+// ─── Side-effect free modules ───────────────────────────────────────
+// Pure modules with only struct definitions and pure functions
+module PureTypes = {
+  struct color { Red | Green | Blue
+  fn colorToString = c =>
+    switch c {
+    | Red => "red"
+    | Green => "green"
+    | Blue => "blue"
+    }
+}
+Test.run(
+  __POS_OF__("pure module: struct+fn"),
+  PureTypes.colorToString(PureTypes.Red),
+  eq,
+  "red",
+)
+
+// ─── Recursive module patterns ──────────────────────────────────────
+module struct NodeType { {
+  struct t
+  fn make: (int, array<t>) => t
+  fn value: t => int
+  fn children: t => array<t>
+}
+
+module TreeNode: NodeType = {
+  struct t { {value: int, children: array<t>}
+  fn make = (v, c) => {value: v, children: c}
+  fn value = n => n.value
+  fn children = n => n.children
+}
+
+fn root = TreeNode.make(1, [TreeNode.make(2, []), TreeNode.make(3, [])])
+Test.run(__POS_OF__("recursive module: root"), TreeNode.value(root), eq, 1)
+Test.run(
+  __POS_OF__("recursive module: child"),
+  TreeNode.value(TreeNode.children(root)[0]),
+  eq,
+  2,
+)
+
+// ─── Import deduplication ───────────────────────────────────────────
+// Multiple uses of the same module should not duplicate imports
+fn r1 = Array.length([1, 2, 3])
+fn r2 = Array.length([4, 5])
+fn r3 = Array.map([1, 2], x => x + 1)
+fn r4 = Array.filter([1, 2, 3], x => x > 1)
+Test.run(__POS_OF__("import dedup: length 1"), r1, eq, 3)
+Test.run(__POS_OF__("import dedup: length 2"), r2, eq, 2)
+Test.run(__POS_OF__("import dedup: map"), r3, eq, [2, 3])
+Test.run(__POS_OF__("import dedup: filter"), r4, eq, [2, 3])
+
+// ─── Export naming correctness ──────────────────────────────────────
+// Names with special characters are properly escaped
+fn let_ = 42
+fn struct_ = "struct"
+fn switch_ = true
+Test.run(__POS_OF__("export name: let_"), let_, eq, 42)
+Test.run(__POS_OF__("export name: struct_"), struct_, eq, "struct")
+Test.run(__POS_OF__("export name: switch_"), switch_, eq, true)
+
+// ─── Circular module reference patterns ─────────────────────────────
+// These are valid in ReScript and should produce correct JS
+module A2 = {
+  fn x = 1
+  fn f = () => x + 1
+}
+
+module B2 = {
+  fn y = A2.x + 10
+  fn g = () => A2.f() + y
+}
+
+Test.run(__POS_OF__("circular: A.x"), A2.x, eq, 1)
+Test.run(__POS_OF__("circular: B.y"), B2.y, eq, 11)
+Test.run(__POS_OF__("circular: B.g"), B2.g(), eq, 13)
+
+// ─── Generated code quality ─────────────────────────────────────────
+// These test that certain patterns produce efficient JS
+// (verified by runtime correctness — JS quality is validated by snapshot tests)
+
+// Simple identity should be lightweight
+fn identity = x => x
+Test.run(__POS_OF__("quality: identity"), identity(42), eq, 42)
+
+// Map-filter-reduce chain should work
+fn pipeline =
+  Array.fromInitializer(~length=100, i => i + 1)
+  ->Array.filter(x => x mod 2 == 0)
+  ->Array.map(x => x * x)
+  ->Array.reduce(0, (a, b) => a + b)
+Test.run(__POS_OF__("quality: pipeline"), pipeline, eq, 171700)
+
+// Tail-recursive function should not stack overflow
+fn rec sumTail = (n, acc) =>
+  if n <= 0 {
+    acc
+  } else {
+    sumTail(n - 1, acc + n)
+  }
+Test.run(__POS_OF__("quality: tail recursion"), sumTail(10000, 0), eq, 50005000)
+

@@ -1,0 +1,20 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module debug_mode_value;
+
+@@config({
+  flags: [
+    /* "-drawlambda"; */
+    /* "-dlambda"; */
+    /* "-dstructdtree"; */
+    /* "-bs-diagnose" */
+    "-bs-g",
+  ],
+})
+
+struct t { A(int, int)
+
+fn u = A(1, 2)
+fn h = list{1}
+

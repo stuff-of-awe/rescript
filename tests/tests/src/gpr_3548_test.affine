@@ -1,0 +1,13 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module gpr_3548_test;
+
+@deriving(jsConverter)
+struct orientation { [
+  | @as("horizontal") #Horizontal
+  | @as("vertical") #Vertical
+]
+
+fn () = Console.log(orientationToJs(#Horizontal))
+

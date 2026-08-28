@@ -1,0 +1,25 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module omit_trailing_undefined_in_external_calls;
+
+@@uncurried
+
+struct dateFormatOptions { {someOption?: bool}
+
+@module("SomeModule")
+external formatDate: (Js.Date.t, ~options: dateFormatOptions=?, ~done: bool=?) => string =
+  "formatDate"
+
+fn x = formatDate(Js.Date.make())
+fn x = formatDate(Js.Date.make(), ~options={someOption: true})
+fn x = formatDate(Js.Date.make(), ~done=true)
+
+@send external floatToString: (float, ~radix: int=?) => string = "toString"
+
+fn x = floatToString(42.)
+
+@new external regExpFromString: (string, ~flags: string=?) => Js.Re.t = "RegExp"
+
+fn x = regExpFromString("ab+c")
+

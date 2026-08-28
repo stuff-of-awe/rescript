@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module FC;
+
+module struct ReplacebleComponent { {
+  @react.component
+  fn make: unit => React.element
+}
+
+fn foo = (~impl: module(ReplacebleComponent)) => {
+  fn module(X) = impl
+  X.make
+}
+
+Js.log(foo)
+

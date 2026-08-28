@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module OptionalInlineImplIntf;
+
+module M: {
+  struct t { A({x?: int})
+} = {
+  struct t { A({x: int})
+}
+

@@ -1,0 +1,30 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module exotic_labels_test;
+
+struct \"Type1"
+
+struct \"Type2" = string
+
+struct \"Type3" = \"Type1"
+
+struct \"Type4" = {field: string}
+fn fn1 = v => v.field
+
+struct dict { {
+  key: int,
+  \"KEY": int,
+}
+
+fn dict = {
+  key: 1,
+  \"KEY": 1,
+}
+
+struct t { {\"🎉": int}
+
+fn x = {
+  \"🎉": 42,
+}
+

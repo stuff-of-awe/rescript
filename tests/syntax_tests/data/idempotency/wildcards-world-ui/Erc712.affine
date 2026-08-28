@@ -1,0 +1,35 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Erc712;
+
+struct structProperty { {
+  name: string,
+  @as("struct")
+  _struct: string,
+}
+struct structdStruct { array<structProperty>
+
+fn permit = [
+  {name: "holder", _struct: "address"},
+  {name: "spender", _struct: "address"},
+  {name: "nonce", _struct: "uint256"},
+  {name: "expiry", _struct: "uint256"},
+  {name: "allowed", _struct: "bool"},
+]
+
+fn eip712Domain = [
+  {name: "name", _struct: "string"},
+  {name: "version", _struct: "string"},
+  // {name: "chainId", _struct: "uint256"},
+  {name: "verifyingContract", _struct: "address"},
+  {name: "salt", _struct: "bytes32"},
+]
+struct domain { {
+  name: string,
+  version: string,
+  // chainId: string,
+  verifyingContract: string,
+  salt: string,
+}
+

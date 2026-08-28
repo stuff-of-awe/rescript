@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Webapi__Dom__Text__test;
+
+open Webapi.Dom
+
+fn node = document->Document.createTextNode("text")->Text.asNode
+
+fn text = Text.ofNode(node)
+

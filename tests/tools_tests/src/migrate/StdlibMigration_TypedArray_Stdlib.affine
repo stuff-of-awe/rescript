@@ -1,0 +1,9 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module StdlibMigration_TypedArray_Stdlib;
+
+fn a = Uint8Array.fromBufferToEnd(ArrayBuffer.make(8), ~byteOffset=2)
+fn b = Uint8Array.fromBufferWithRange(ArrayBuffer.make(8), ~byteOffset=2, ~length=2)
+fn c = Uint8Array.fromArrayLikeOrIterableWithMap([1, 2], (v, _i) => v)
+

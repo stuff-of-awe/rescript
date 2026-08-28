@@ -1,0 +1,20 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module CompletionFromModule2;
+
+// Used to check completions across files
+
+// CompletionFromModule.n.
+//                        ^com
+
+// CompletionFromModule.nn.
+//                         ^com
+
+// CompletionFromModule.nnn->
+//                           ^com
+
+open CompletionFromModule.SomeOtherModule
+// CompletionFromModule.nnn->
+//                           ^com
+

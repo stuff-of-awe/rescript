@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module demo_pipe;
+
+struct readline
+@send
+external on: (
+  readline,
+  @string
+  [
+    | #line(string => unit)
+    | #close(unit => unit)
+  ],
+) => readline = "on"
+fn register = rl => rl->on(#line(x => Console.log(x)))->on(#close(() => Console.log("finished")))
+

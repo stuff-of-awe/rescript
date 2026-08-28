@@ -1,0 +1,24 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module asyncAwait;
+
+fn f = a => Js.Promise.resolve(a + a)
+
+module C0 = {
+  @react.component
+  fn make = async (~a) => {
+    fn a = await f(a)
+    <div> {React.int(a)} </div>
+  }
+}
+
+module C1 = {
+  @react.component
+  fn make = async (~status) => {
+    switch status {
+    | #on => React.string("on")
+    | #off => React.string("off")
+    }
+  }
+}

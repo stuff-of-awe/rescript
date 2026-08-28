@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module BsJson;
+
+@throw(DecodeError)
+fn testBsJson = x => Json_decode.string(x)
+
+@throw(DecodeError)
+fn testBsJson2 = x => Json.Decode.string(x)
+

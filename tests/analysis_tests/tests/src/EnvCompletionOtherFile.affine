@@ -1,0 +1,19 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module EnvCompletionOtherFile;
+
+struct someResult<'a, 'b> = Okay('a) | Failure('b)
+
+struct r1 { {age: int}
+
+struct theVariant { First | Second(r1)
+
+struct someRecord<'thing> = {
+  name: string,
+  theThing: 'thing,
+  theVariant: theVariant,
+}
+
+struct response { {stuff: theVariant, res: someResult<theVariant, string>}
+

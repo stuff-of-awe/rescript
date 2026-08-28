@@ -1,0 +1,9 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module math_operator_float;
+
+fn num = 0
+
+fn x = num +. 12.
+

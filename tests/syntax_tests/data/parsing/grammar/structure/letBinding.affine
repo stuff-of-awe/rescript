@@ -1,0 +1,24 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module letBinding;
+
+fn a = 1
+
+@onFirstBinding
+fn a = 1
+
+@onFirstBinding
+fn a = 1
+@onSecondBinding
+and b = 2
+
+// locally abstract structs
+fn f: struct t. foo<t> = (sideEffect) => {
+  module M = { exception E(t) }
+  sideEffect()
+  x => M.E(x)
+}
+
+fn f: struct t x u. list<(t, x, y)> = (l) => f(l)
+

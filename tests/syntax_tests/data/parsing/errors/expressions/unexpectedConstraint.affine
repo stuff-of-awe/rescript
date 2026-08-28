@@ -1,0 +1,13 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module unexpectedConstraint;
+
+fn x = {
+  fn a = 1
+  fn b = 2
+  a + b : int
+}
+
+fn x = "hi": string 
+

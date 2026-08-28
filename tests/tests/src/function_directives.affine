@@ -1,0 +1,7 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module function_directives;
+
+fn testFnWithDirective = @directive("'use memo'") (name: string) => "Hello " ++ name
+

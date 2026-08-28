@@ -1,0 +1,7 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Webapi__Performace__test;
+
+fn _ = Webapi.Dom.window->Webapi.Dom.Window.performance->Webapi.Performance.now
+

@@ -1,0 +1,15 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module TransitiveType3;
+
+@genType
+struct t3 { {
+  i: int,
+  s: string,
+}
+
+@genType
+fn convertT3 = (x: t3) => x
+
+

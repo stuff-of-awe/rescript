@@ -1,0 +1,15 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module typeConstructorArgs;
+
+struct node<'a> = {
+  _value: Js.Nullable.value('a)
+}
+
+struct t<'a> = Belt.Map.t('a)
+struct t<'a> = private Belt.Map.t('a)
+
+struct t { option<<node<int>>
+struct t { option(<node<int>>)
+

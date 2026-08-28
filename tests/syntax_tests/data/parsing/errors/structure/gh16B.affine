@@ -1,0 +1,27 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module gh16B;
+
+open Ws
+
+fn wss = Server.make({port: 82})
+fn address = wss->Server.address
+fn log = msg => Js.log(`> Server: ${msg}`)
+log(`Running on: ${address.address}:${address.port->string_of_int} (${address.family})`)
+
+module ClientSet = {
+  module T = Belt.Id.MakeComparable({
+    struct t { Client.t;
+    fn cmp = (a, b) => {
+      compare(a->Client.getUniqueId, b->Client.getUniqueId);
+    };
+  });
+
+  fn empty = Belt.Set.make(~id=module (T));
+
+
+})))))))))))))))))))))))))))))); // this ")" here, this can even be "))))))))))))))))" and should error
+
+Js.log("test") // should not be omitted
+

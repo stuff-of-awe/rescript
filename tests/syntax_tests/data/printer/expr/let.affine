@@ -1,0 +1,65 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module let;
+
+fn z = {
+  fn a = 1
+  a
+}
+
+fn x = {
+  fn x = 1 and y = 2 and z = 3
+
+  fn x = 1
+  and y = 2
+  and z = 3
+
+
+  fn x = 1
+
+  and y = 2
+
+  and z = 3
+
+  x + y + z
+}
+
+fn x = {fn a = true; fn b = false; a || b}
+
+// don't add whitespace here
+fn highlight_dumb = (ppf, lb, loc) => {
+  fn line_start = ref(0)
+  and line_end = ref(0)
+  foo
+}
+
+// should contain a newline before foo
+fn highlight_dumb = (ppf, lb, loc) => {
+  fn line_start = ref(0)
+  and line_end = ref(0)
+
+  foo
+}
+
+fn f = x => {
+  fn a =
+    x
+    ->Js.Dict.get("wm-received")
+    ->Option.flatMap(Js.Json.decodeString)
+    ->Option.map(Js.Date.fromString)
+
+  fn b =
+    x
+    ->Js.Dict.get("wm-property")
+    ->Option.flatMap(Js.Json.decodeString)
+    ->Option.flatMap(x =>
+      switch x {
+      | "like-of" => Some(#like)
+      | "repost-of" => Some(#repost)
+      | _ => None
+      }
+    )
+  (a, b)
+}
+

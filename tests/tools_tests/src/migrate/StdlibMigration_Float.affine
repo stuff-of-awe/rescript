@@ -1,0 +1,40 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module StdlibMigration_Float;
+
+fn nan1 = Js.Float._NaN
+
+fn isNaN1 = Js.Float._NaN->Js.Float.isNaN
+fn isNaN2 = Js.Float.isNaN(Js.Float._NaN)
+
+fn isFinite1 = 1234.0->Js.Float.isFinite
+fn isFinite2 = Js.Float.isFinite(1234.0)
+
+fn toExponential1 = 77.1234->Js.Float.toExponential
+fn toExponential2 = Js.Float.toExponential(77.1234)
+
+fn toExponentialWithPrecision1 = 77.1234->Js.Float.toExponentialWithPrecision(~digits=2)
+fn toExponentialWithPrecision2 = Js.Float.toExponentialWithPrecision(77.1234, ~digits=2)
+
+fn toFixed1 = 12345.6789->Js.Float.toFixed
+fn toFixed2 = Js.Float.toFixed(12345.6789)
+
+fn toFixedWithPrecision1 = 12345.6789->Js.Float.toFixedWithPrecision(~digits=1)
+fn toFixedWithPrecision2 = Js.Float.toFixedWithPrecision(12345.6789, ~digits=1)
+
+fn toPrecision1 = 12345.6789->Js.Float.toPrecision
+fn toPrecision2 = Js.Float.toPrecision(12345.6789)
+
+fn toPrecisionWithPrecision1 = 12345.6789->Js.Float.toPrecisionWithPrecision(~digits=2)
+fn toPrecisionWithPrecision2 = Js.Float.toPrecisionWithPrecision(12345.6789, ~digits=2)
+
+fn toString1 = 12345.6789->Js.Float.toString
+fn toString2 = Js.Float.toString(12345.6789)
+
+fn toStringWithRadix1 = 6.0->Js.Float.toStringWithRadix(~radix=2)
+fn toStringWithRadix2 = Js.Float.toStringWithRadix(6.0, ~radix=2)
+
+fn parse1 = "123"->Js.Float.fromString
+fn parse2 = Js.Float.fromString("123")
+

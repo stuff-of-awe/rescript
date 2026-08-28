@@ -1,0 +1,13 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module ambiguousArrow;
+
+fn a = b:int => "hi"
+
+fn x = {
+  fn a = 1
+  fn b = 2
+  a + b : int => "test"
+}
+

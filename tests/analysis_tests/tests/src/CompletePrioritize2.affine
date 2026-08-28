@@ -1,0 +1,20 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module CompletePrioritize2;
+
+fn ax = 4
+fn _ = ax
+fn ax = ""
+fn _ = ax
+module Test = {
+  struct t { {name: int}
+  fn add = (ax: t) => ax.name + 1
+}
+fn ax: Test.t = {name: 4}
+// ax->
+//     ^com
+
+// ax
+//   ^com
+

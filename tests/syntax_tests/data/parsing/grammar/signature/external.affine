@@ -1,0 +1,20 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module external;
+
+module struct Signature { {
+  struct t
+
+  @send
+  external linkProgram: (t, ~program: webGlProgram) => unit = "linkProgram"
+
+  external add_nat: (nat, int, int) => int = "add_nat_bytecode"
+
+
+  // with semicolon
+  external svg: () => React.element = "svg";
+  // without semicolon
+  external svg: () => React.element = "svg"
+}
+

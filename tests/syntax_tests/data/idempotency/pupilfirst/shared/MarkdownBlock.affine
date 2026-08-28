@@ -1,0 +1,44 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module MarkdownBlock;
+
+%raw(`require("./MarkdownBlock.css")`)
+
+fn randomId = () => {
+  fn randomComponent = Js.Math.random()->Js.Float.toString->Js.String.substr(~from=2)
+  "markdown-block-" ++ randomComponent
+}
+
+fn profileClasses = (profile: Markdown.profile) =>
+  switch profile {
+  | Comment => "markdown-block__comment "
+  | QuestionAndAnswer => "markdown-block__question-and-answer "
+  | Permissive => "markdown-block__permissive "
+  | AreaOfText => "markdown-block__area-of-text "
+  }
+
+fn markdownBlockClasses = (profile, className) => {
+  fn defaultClasses = "markdown-block " ++ profileClasses(profile)
+  switch className {
+  | Some(className) => defaultClasses ++ className
+  | None => defaultClasses
+  }
+}
+
+@react.component
+fn make = (~markdown, ~className=?, ~profile) => {
+  fn (id, _setId) = React.useState(() => randomId())
+
+  React.useEffect1(() => {
+    PrismJs.highlightAllUnder(id)
+    None
+  }, [markdown])
+
+  <div
+    className={markdownBlockClasses(profile, className)}
+    id
+    dangerouslySetInnerHTML={"__html": markdown->Markdown.parse(profile)}
+  />
+}
+

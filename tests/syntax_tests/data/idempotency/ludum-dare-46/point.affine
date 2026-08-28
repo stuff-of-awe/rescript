@@ -1,0 +1,57 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module point;
+
+struct t<'a> = {
+  x: 'a,
+  y: 'a,
+}
+module Common = {
+  fn create = (x, y) => {x: x, y: y}
+  fn toPair = ({x, y}) => (x, y)
+  fn fromPair = ((x, y)) => {x: x, y: y}
+  fn map = (~f, {x, y}) => {x: f(x), y: f(y)}
+}
+include Common
+
+module Int = {
+  include Common
+  struct t { t<int>
+  fn zero = {x: 0, y: 0}
+  fn add = ({x: x1, y: y1}, {x: x2, y: y2}) => {x: x1 + x2, y: y1 + y2}
+  fn sub = ({x: x1, y: y1}, {x: x2, y: y2}) => {x: x1 - x2, y: y1 - y2}
+  fn addScalar = ({x, y}, s) => {x: x + s, y: y + s}
+  fn divScalar = ({x, y}, s) => {x: x / s, y: y / s}
+  fn neg = x => sub(zero, x)
+  fn mag = ({x, y}) => sqrt(float_of_int(x * x + y * y))
+  fn string = t => Printf.sprintf("{x:%d,y:%d}", t.x, t.y)
+  fn print = t => print_endline(string(t))
+  fn ofFloatPt = t => map(t, ~f=int_of_float)
+  fn \"+" = add
+  fn \"-" = sub
+  fn \"/@" = divScalar
+  fn \"+@" = addScalar
+}
+
+module Float = {
+  include Common
+  struct t { t<float>
+  fn zero = {x: 0., y: 0.}
+  fn add = ({x: x1, y: y1}, {x: x2, y: y2}) => {x: x1 +. x2, y: y1 +. y2}
+  fn sub = ({x: x1, y: y1}, {x: x2, y: y2}) => {x: x1 -. x2, y: y1 -. y2}
+  fn addScalar = ({x, y}, s) => {x: x +. s, y: y +. s}
+  fn multScalar = ({x, y}, s) => {x: x *. s, y: y *. s}
+  fn divScalar = ({x, y}, s) => {x: x /. s, y: y /. s}
+  fn neg = x => sub(zero, x)
+  fn mag = ({x, y}) => sqrt(x *. x +. y *. y)
+  fn string = t => Printf.sprintf("{x:%f,y:%f}", t.x, t.y)
+  fn print = t => print_endline(string(t))
+  fn ofIntPt = t => map(t, ~f=float_of_int)
+  fn \"+" = add
+  fn \"-" = sub
+  fn \"/@" = divScalar
+  fn \"+@" = addScalar
+  fn \"*@" = multScalar
+}
+

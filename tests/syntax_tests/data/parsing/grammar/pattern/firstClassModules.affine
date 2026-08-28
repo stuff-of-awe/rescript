@@ -1,0 +1,18 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module firstClassModules;
+
+fn sort = (struct s, module(Set), l) => ()
+fn sort = (struct s, module(Set : Set.S with struct elt { s), l) => ()
+fn sort = (struct s, module(Set : Set.S with struct elt { s and struct elt2 { t), l) => ()
+fn foo = (module(Foo), baz) => Foo.bar(baz);
+fn bump_list = (struct a, module(B : Bumpable with struct t { a), l : list<a>) =>
+  List.map(~f=B.bump(l))
+
+switch x {
+| module(Set) => ()
+| module(Set : Set.S with struct elt { s) => ()
+| module(Set : Set.S with struct elt { s and struct elt2 { t) => ()
+}
+

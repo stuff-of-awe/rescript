@@ -1,0 +1,14 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module typeDefinition;
+
+struct t { string
+struct t { string and s = int
+struct t { string and s = int and u = float
+
+struct rec t = node<t>
+struct rec t = string and s = int
+struct rec t = string and s = int and u = float
+
+

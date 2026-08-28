@@ -1,0 +1,93 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module CurriculumEditor__QuizQuestion;
+
+struct id { string
+
+struct t { {
+  id: id,
+  question: string,
+  answerOptions: array<CurriculumEditor__AnswerOption.t>,
+}
+
+fn id = t => t.id
+
+fn question = t => t.question
+
+fn answerOptions = t => t.answerOptions
+
+fn empty = id => {
+  id: id,
+  question: "",
+  answerOptions: [
+    CurriculumEditor__AnswerOption.empty("0", true),
+    CurriculumEditor__AnswerOption.empty("1", false),
+  ],
+}
+
+fn updateQuestion = (question, t) => {...t, question: question}
+
+fn newAnswerOption = (id, t) => {
+  fn answerOption = CurriculumEditor__AnswerOption.empty(id, false)
+  fn newAnswerOptions = t.answerOptions->ArrayUtils.copyAndPush(answerOption)
+  {...t, answerOptions: newAnswerOptions}
+}
+
+fn removeAnswerOption = (id, t) => {
+  fn newAnswerOptions =
+    t.answerOptions->Js.Array.filter(a => a->CurriculumEditor__AnswerOption.id !== id)
+  {...t, answerOptions: newAnswerOptions}
+}
+
+fn replace = (id, answerOptionB, t) => {
+  fn newAnswerOptions =
+    t.answerOptions->Array.map(a =>
+      a->CurriculumEditor__AnswerOption.id == id ? answerOptionB : a
+    )
+  {...t, answerOptions: newAnswerOptions}
+}
+
+fn markAsCorrect = (id, t) => {
+  fn newAnswerOptions =
+    t.answerOptions->Array.map(a =>
+      a->CurriculumEditor__AnswerOption.id == id
+        ? CurriculumEditor__AnswerOption.markAsCorrect(a)
+        : CurriculumEditor__AnswerOption.markAsIncorrect(a)
+    )
+  {...t, answerOptions: newAnswerOptions}
+}
+
+fn isValidQuizQuestion = t => {
+  fn validQuestion = t.question->Js.String.trim->Js.String.length >= 1
+  fn hasZeroInvalidAnswerOptions =
+    t.answerOptions
+    ->Js.Array.filter(answerOption =>
+      answerOption->CurriculumEditor__AnswerOption.isValidAnswerOption != true
+    )
+    ->ArrayUtils.isEmpty
+  fn hasOnlyOneCorrectAnswerOption =
+    t.answerOptions
+    ->Js.Array.filter(answerOption =>
+      answerOption->CurriculumEditor__AnswerOption.correctAnswer == true
+    )
+    ->Array.length == 1
+  validQuestion && (hasZeroInvalidAnswerOptions && hasOnlyOneCorrectAnswerOption)
+}
+
+fn makeFromJs = quizData => {
+  id: quizData["id"],
+  question: quizData["question"],
+  answerOptions: quizData["answerOptions"]->Array.map(answerOption =>
+    answerOption->CurriculumEditor__AnswerOption.makeFromJs
+  ),
+}
+
+fn quizAsJsObject = quiz =>
+  quiz->Array.map(quiz =>
+    {
+      "question": quiz.question,
+      "answerOptions": CurriculumEditor__AnswerOption.quizAnswersAsJsObject(quiz.answerOptions),
+    }
+  )
+

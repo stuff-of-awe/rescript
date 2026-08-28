@@ -1,7 +1,0 @@
-{
-  "name": "unicode",
-  "sources": {
-    "dir": "src",
-    "subdirs": true
-  }
-}

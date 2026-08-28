@@ -1,0 +1,9 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module BadWords;
+
+struct t
+@new @module("bad-words") external make: unit => t = "default"
+@send external clean: (t, string) => string = "clean"
+

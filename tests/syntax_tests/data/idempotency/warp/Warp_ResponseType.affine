@@ -1,0 +1,35 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Warp_ResponseType;
+
+open Warp_Types_Client
+
+fn setText = client => {
+  ...client,
+  responseType: Warp_Types_ResponseType.TextResponse(None),
+  onLoad: None,
+  onLoadWithStatusCode: None,
+}
+
+fn setDocument = client => {
+  ...client,
+  responseType: Warp_Types_ResponseType.DocumentResponse(None),
+  onLoad: None,
+  onLoadWithStatusCode: None,
+}
+
+fn setJson = client => {
+  ...client,
+  responseType: Warp_Types_ResponseType.JSONResponse(None),
+  onLoad: None,
+  onLoadWithStatusCode: None,
+}
+
+fn setArrayBuffer = client => {
+  ...client,
+  responseType: Warp_Types_ResponseType.ArrayBufferResponse(None),
+  onLoad: None,
+  onLoadWithStatusCode: None,
+}
+

@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module CoursesStudents__Teams;
+
+struct t {
+  | Unloaded
+  | PartiallyLoaded(array<CoursesStudents__TeamInfo.t>, string)
+  | FullyLoaded(array<CoursesStudents__TeamInfo.t>)
+
+fn toArray = t =>
+  switch t {
+  | Unloaded => []
+  | PartiallyLoaded(teams, _) => teams
+  | FullyLoaded(teams) => teams
+  }
+

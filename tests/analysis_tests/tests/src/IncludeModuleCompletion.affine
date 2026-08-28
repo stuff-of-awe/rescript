@@ -1,0 +1,97 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module IncludeModuleCompletion;
+
+module Types = {
+  struct comp
+
+  struct context
+
+  struct vec2
+}
+
+module PosComp = (
+  T: {
+    struct t
+  },
+) => {
+  open Types
+
+  @send
+  external addPos: (context, float, float) => comp = "pos"
+
+  @send
+  external addPosFromVec2: (context, vec2) => comp = "pos"
+}
+
+module SpriteComp = (
+  T: {
+    struct t
+  },
+) => {
+  open Types
+
+  @send
+  external addSprite: (context, string) => comp = "sprite"
+}
+
+external k: Types.context = "k"
+
+@send
+external add: (Types.context, array<Types.comp>) => 't = "add"
+
+module Wall = {
+  struct t
+
+  include PosComp({struct t { t})
+
+  fn blah = (k: Types.context) => ""
+
+  fn make = () => {
+    [
+      // k.
+      //   ^com
+      // add
+      //    ^com
+    ]
+  }
+
+  fn makeWith = x => {
+    k->add([
+      k->addPos(1.0, 2.0),
+
+      // addP
+      //     ^com
+    ])
+  }
+
+  module Poster = {
+    struct t
+
+    include SpriteComp({struct t { t})
+
+    fn make = () => {
+      [
+        // k.
+        //   ^com
+      ]
+    }
+  }
+}
+
+module M = {
+  fn lex = (a: int) => "foo"
+}
+
+module N = {
+  include M
+
+  fn a = 4
+  // fn o = a.l
+  //            ^com
+
+  // fn _ = l
+  //          ^com
+}
+

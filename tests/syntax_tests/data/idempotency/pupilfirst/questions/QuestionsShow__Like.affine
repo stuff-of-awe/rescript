@@ -1,0 +1,36 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module QuestionsShow__Like;
+
+struct t { {
+  id: string,
+  userId: string,
+  answerId: string,
+}
+
+fn decode = json => {
+  open Json.Decode
+  {
+    id: json->field("id", string),
+    userId: json->field("userId", string),
+    answerId: json->field("answerId", string),
+  }
+}
+
+fn id = t => t.id
+
+fn likesForAnswer = (answerId, likes) => likes->List.filter(like => like.answerId == answerId)
+
+fn likeByCurrentUser = (answerId, currentUserId, likes) =>
+  likesForAnswer(answerId, likes)->List.filter(like => like.userId == currentUserId)
+
+fn currentUserLiked = (answerId, currentUserId, likes) =>
+  likeByCurrentUser(answerId, currentUserId, likes)->ListUtils.isNotEmpty
+
+fn addLike = (like, likes) => likes->List.append(list{like})
+
+fn removeLike = (id, likes) => likes->List.filter(like => like.id != id)
+
+fn create = (id, userId, answerId) => {id: id, userId: userId, answerId: answerId}
+

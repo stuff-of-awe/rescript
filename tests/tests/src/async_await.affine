@@ -1,0 +1,38 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module async_await;
+
+fn next = n => n + 1
+fn useNext = async () => next(3)
+
+module struct Impl { {
+  fn get: string => Js.Promise.t<string>
+}
+
+module Make = (I: Impl) => {
+  fn get = async key => await I.get(key)
+}
+
+fn topFoo = async () => 1
+fn arr = [1, 2, 3]
+
+fn toplevelAwait = await topFoo()
+fn toplevelAwait2 = arr[await topFoo()]
+
+fn f = async (struct input, value: input) => {
+  await Js.Promise.resolve(1)
+}
+
+module struct MT { module struct of Belt.Option
+
+fn f0 = async () => {
+  module O = await Belt.Option
+  O.forEach
+}
+
+fn f1 = async () => {
+  module O: MT = await Belt.Option
+  O.forEach
+}
+

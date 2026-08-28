@@ -1,0 +1,9 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module function_directives_no_inline;
+
+fn testFnWithDirective = @directive("'use server'") (name: string) => "Hello " ++ name
+
+fn x = testFnWithDirective("test")
+

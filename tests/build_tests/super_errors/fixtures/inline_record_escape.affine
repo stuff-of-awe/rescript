@@ -1,0 +1,12 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module inline_record_escape;
+
+struct x { One({test: bool})
+
+fn g = (v: x) =>
+  switch v {
+  | One(r) => r
+  }
+

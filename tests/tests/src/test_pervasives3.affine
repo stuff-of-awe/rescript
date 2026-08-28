@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module test_pervasives3;
+
+module Pervasives = {
+  include Pervasives
+  include Belt.List
+}
+fn v = Pervasives.\"@"
+

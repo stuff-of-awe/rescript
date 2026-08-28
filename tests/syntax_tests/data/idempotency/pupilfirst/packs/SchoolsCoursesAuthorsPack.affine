@@ -1,0 +1,20 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module SchoolsCoursesAuthorsPack;
+
+open CourseAuthors__Types
+
+fn decodeProps = json => {
+  open Json.Decode
+  (json->field("courseId", string), json->field("authors", array(Author.decode)))
+}
+
+fn (courseId, authors) =
+  DomUtils.parseJsonTag(~id="schools-courses-authors__props", ())->decodeProps
+
+ReactDOMRe.renderToElementWithId(
+  <CourseAuthors__Root courseId authors />,
+  "schools-courses-authors__root",
+)
+

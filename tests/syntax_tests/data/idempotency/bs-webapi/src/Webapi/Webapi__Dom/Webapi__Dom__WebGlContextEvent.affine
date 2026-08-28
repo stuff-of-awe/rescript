@@ -1,0 +1,16 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Webapi__Dom__WebGlContextEvent;
+
+struct t { Dom.webGlContextEvent
+
+include Webapi__Dom__Event.Impl({
+  struct t { t
+})
+
+@new external make: string => t = "WebGLContextEvent"
+@new external makeWithOptions: (string, {..}) => t = "WebGLContextEvent"
+
+@get external statusMessage: t => string = ""
+

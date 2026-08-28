@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module tupleVsDivision;
+
+foo() / 1
+
+foo()
+(1, 2)->printTuple
+
+fn f = () => {
+  foo() / 1
+
+  foo()
+  (1, 2)->printTuple
+}
+

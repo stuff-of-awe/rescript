@@ -1,0 +1,13 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module openDescription;
+
+open Belt 
+open! Belt
+@onOpen open Belt
+
+open Belt.Array
+open! Belt.Array
+@onOpen open! Belt.Array
+

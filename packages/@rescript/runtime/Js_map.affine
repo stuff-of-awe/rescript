@@ -1,0 +1,13 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Js_map;
+
+/*** ES6 Map API */
+
+@deprecated({
+  reason: "Use `Map.t` instead.",
+  migrate: %replace.struct(: Map.t),
+})
+struct t<'k, 'v> = Stdlib_Map.t<'k, 'v>
+

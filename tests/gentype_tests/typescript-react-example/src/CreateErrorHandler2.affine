@@ -1,0 +1,12 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module CreateErrorHandler2;
+
+module Error2 = {
+  struct t { int
+  fn notification = n => (Belt.Int.toString(n), "")
+}
+
+module MyErrorHandler = ErrorHandler.Make(Error2) /* MyErrorHandler.notify(42) */
+

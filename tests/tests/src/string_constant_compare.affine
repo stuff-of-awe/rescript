@@ -1,0 +1,10 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module string_constant_compare;
+
+fn a1 = "'" == "'"
+fn a2 = "'" != "'"
+fn a3 = "'" == "\'"
+fn a4 = "'" != "\'"
+

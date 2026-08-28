@@ -1,0 +1,116 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Variants;
+
+@genType
+struct weekday { [
+  | #monday
+  | #tuesday
+  | #wednesday
+  | #thursday
+  | #friday
+  | #saturday
+  | #sunday
+]
+
+@genType
+fn isWeekend = (x: weekday) =>
+  switch x {
+  | #saturday | #sunday => true
+  | _ => false
+  }
+
+@genType fn monday = #monday
+@genType fn saturday = #saturday
+@genType fn sunday = #sunday
+
+@genType fn onlySunday = (_: [#sunday]) => ()
+
+@genType
+fn swap = x =>
+  switch x {
+  | #sunday => #saturday
+  | #saturday => #sunday
+  }
+
+@genType
+struct testGenTypeAs { [
+  | #struct_
+  | #module_
+  | #fortytwo
+]
+
+@genType fn testConvert = (x: testGenTypeAs) => x
+
+@genType fn fortytwoOK: testGenTypeAs = #fortytwo
+
+/* Exporting this is BAD: struct inference means it's not mapped to "42" */
+@genType fn fortytwoBAD = #fortytwo
+
+@genType
+struct testGenTypeAs2 { [
+  | #struct_
+  | #"module"
+  | #42
+]
+
+/* Since testGenTypeAs2 is the same struct as testGenTypeAs1,
+ share the conversion map. */
+@genType fn testConvert2 = (x: testGenTypeAs2) => x
+
+@genType
+struct testGenTypeAs3 { [
+  | #struct_
+  | #"module"
+  | #42
+]
+
+/* Since testGenTypeAs3 has a different representation:
+ use a new conversion map. */
+@genType fn testConvert3 = (x: testGenTypeAs3) => x
+
+/* This converts between testGenTypeAs2 and testGenTypeAs3 */
+@genType fn testConvert2to3 = (x: testGenTypeAs2): testGenTypeAs3 => x
+
+@genType struct x1 { [#x | @genType.as("same") #x1]
+
+@genType struct x2 { [#x | @genType.as("same") #x2]
+
+@genType fn id1 = (x: x1) => x
+
+@genType fn id2 = (x: x2) => x
+
+@genType @genType.as("struct")
+struct struct_ { | @genType.as("struct") Type
+
+@genType
+struct rec myList = E | C(int, myList)
+
+@genType
+struct builtinList { list<int>
+
+@genType
+fn polyWithOpt = foo =>
+  foo === "bar"
+    ? None
+    : switch foo !== "baz" {
+      | true => Some(#One(foo))
+      | false => Some(#Two(1))
+      }
+
+@genType
+struct result1<'a, 'b> =
+  | Ok('a)
+  | Error('b)
+
+@genType struct result2<'a, 'b> = result<'a, 'b>
+
+@genType struct result3<'a, 'b> = Belt.Result.t<'a, 'b>
+
+@genType fn restResult1 = (x: result1<int, string>) => x
+
+@genType fn restResult2 = (x: result2<int, string>) => x
+
+@genType fn restResult3 = (x: result3<int, string>) => x
+

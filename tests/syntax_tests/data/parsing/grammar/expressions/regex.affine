@@ -1,0 +1,488 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module regex;
+
+fn re = /a*[^a|b]/
+fn re = /.*[^a|b]/
+
+// Test cases borrowed from https://hg.python.org/cpython/file/tip/Lib/test/re_tests.py
+
+// Test ?P< and ?P= extensions
+fn re = /(?P<foo_123', '/      // Unterminated group identifier
+fn re = /(?P<1>a)/             // Begins with a digit
+fn re = /(?P<!>a)/             // Begins with an illegal char
+fn re = /(?P<foo!>a)/          // Begins with an illegal char
+
+// Same tests, for the ?P= form
+fn re = /(?P<foo_123>a)(?P=foo_123/
+fn re = /(?P<foo_123>a)(?P=1)/
+fn re = /(?P<foo_123>a)(?P=!)/
+fn re = /(?P<foo_123>a)(?P=foo_124/  // Backref to undefined group
+
+fn re = /(?P<foo_123>a)/
+fn re = /(?P<foo_123>a)(?P=foo_123)/
+
+// Test octal escapes
+fn re = /\\1/    // Backreference
+fn re = /[\\1]/  // Character
+fn re = /\\09/
+fn re = /\\141/
+fn re = /(a)(b)(c)(d)(e)(f)(g)(h)(i)(j)(k)(l)\\119/
+
+// Test \0 is handled everywhere
+fn re = /\0/
+fn re = /[\0a]/
+fn re = /[a\0]/
+fn re = /[^a\0]/
+
+// Test various letter escapes
+fn re = /\a[\b]\f\n\r\t\v/
+fn re = /[\a][\b][\f][\n][\r][\t][\v]/
+// NOTE: not an error under PCRE/PRE:
+fn re = /\u/    // A Perl escape
+//fn re = /\c\e\g\h\i\j\k\m\o\p\q\y\z/
+fn re = /\xff/
+// new \x semantics
+fn re = /\x00ffffffffffffff/
+fn re = /\x00f/
+fn re = /\x00fe/
+//fn re = /\x00ffffffffffffff/
+//fn re = /\x00f/
+//fn re = /\x00fe/
+
+fn re = /^\w+=(\\[\000-\277]|[^\n\\])*", "SRC=eval.c g.c blah blah blah \\\\\n\tapes.c/
+
+// Test that . only matches \n in DOTALL mode
+fn re = /a.b/
+fn re = /a.b/
+fn re = /a.*b/
+fn re = /a.{4,5}b/
+fn re = /a.b/
+fn re = /(?s)a.b/
+fn re = /(?s)a.*b/
+fn re = /(?s)a.{4,5}b/
+fn re = /(?s)a.b/
+
+fn re = /)/    // Unmatched right bracket
+// fn re = //     // Empty pattern
+fn re = /abc/
+fn re = /abc/
+fn re = /abc/
+fn re = /abc/
+fn re = /abc/
+fn re = /abc/
+fn re = /ab*c/
+fn re = /ab*bc/
+fn re = /ab*bc/
+fn re = /ab*bc/
+fn re = /ab+bc/
+fn re = /ab+bc/
+fn re = /ab+bc/
+fn re = /ab+bc/
+fn re = /ab?bc/
+fn re = /ab?bc/
+fn re = /ab?bc/
+fn re = /ab?c/
+fn re = /^abc$/
+fn re = /^abc$/
+fn re = /^abc/
+fn re = /^abc$/
+fn re = /abc$/
+fn re = /^/
+fn re = /$/
+fn re = /a.c/
+fn re = /a.c/
+fn re = /a.*c/
+fn re = /a.*c/
+fn re = /a[bc]d/
+fn re = /a[bc]d/
+fn re = /a[b-d]e/
+fn re = /a[b-d]e/
+fn re = /a[b-d]/
+fn re = /a[-b]/
+fn re = /a[\\-b]/
+// NOTE: not an error under PCRE/PRE:
+//fn re = /a[b-]/
+fn re = /a[]b/
+fn re = /a\\/
+fn re = /a]/
+fn re = /a[]]b/
+fn re = /a[\\]]b/
+fn re = /a[^bc]d/
+fn re = /a[^bc]d/
+fn re = /a[^-b]c/
+fn re = /a[^-b]c/
+fn re = /a[^]b]c/
+fn re = /a[^]b]c/
+fn re = /\\ba\\b/
+fn re = /\\ba\\b/
+fn re = /\\ba\\b/
+fn re = /\\by\\b/
+fn re = /\\by\\b/
+fn re = /\\by\\b/
+fn re = /x\\b/
+fn re = /x\\B/
+fn re = /\\Bz/
+fn re = /z\\B/
+fn re = /\\Bx/
+fn re = /\\Ba\\B/
+fn re = /\\Ba\\B/
+fn re = /\\Ba\\B/
+fn re = /\\By\\B/
+fn re = /\\By\\B/
+fn re = /\\By\\b/
+fn re = /\\by\\B/
+fn re = /\\By\\B/
+fn re = /ab|cd/
+fn re = /ab|cd/
+fn re = /()ef/
+fn re = /$b/
+fn re = /a\\(b/
+fn re = /a\\(*b/
+fn re = /a\\(*b/
+fn re = /a\\\\b/
+fn re = /((a))/
+fn re = /(a)b(c)/
+fn re = /a+b+c/
+fn re = /(a+|b)*/
+fn re = /(a+|b)+/
+fn re = /(a+|b)?/
+fn re = /)(/
+fn re = /[^ab]*/
+fn re = /abc/
+fn re = /a*/
+fn re = /a|b|c|d|e/
+fn re = /(a|b|c|d|e)f/
+fn re = /abcd*efg/
+fn re = /ab*/
+fn re = /ab*/
+fn re = /(ab|cd)e/
+fn re = /[abhgefdc]ij/
+fn re = /^(ab|cd)e/
+fn re = /(abc|)ef/
+fn re = /(a|b)c*d/
+fn re = /(ab|ab*)bc/
+fn re = /a([bc]*)c*/
+fn re = /a([bc]*)(c*d)/
+fn re = /a([bc]+)(c*d)/
+fn re = /a([bc]*)(c+d)/
+fn re = /a[bcd]*dcdcde/
+fn re = /a[bcd]+dcdcde/
+fn re = /(ab|a)b*c/
+fn re = /((a)(b)c)(d)/
+fn re = /[a-zA-Z_][a-zA-Z0-9_]*/
+fn re = /^a(bc+|b[eh])g|.h$/
+fn re = /(bc+d$|ef*g.|h?i(j|k))/
+fn re = /(bc+d$|ef*g.|h?i(j|k))/
+fn re = /(bc+d$|ef*g.|h?i(j|k))/
+fn re = /(bc+d$|ef*g.|h?i(j|k))/
+fn re = /(bc+d$|ef*g.|h?i(j|k))/
+fn re = /(((((((((a)))))))))/
+fn re = /multiple words of text/
+fn re = /multiple words/
+fn re = /(.*)c(.*)/
+fn re = /\\((.*), (.*)\\)/
+fn re = /[k]/
+fn re = /a[-]?c/
+fn re = /(abc)\\1/
+fn re = /([a-c]*)\\1/
+fn re = /^(.+)?B/
+fn re = /(a+).\\1$/
+fn re = /^(a+).\\1$/
+fn re = /(abc)\\1/
+fn re = /([a-c]+)\\1/
+fn re = /(a)\\1/
+fn re = /(a+)\\1/
+fn re = /(a+)+\\1/
+fn re = /(a).+\\1/
+fn re = /(a)ba*\\1/
+fn re = /(aa|a)a\\1$/
+fn re = /(a|aa)a\\1$/
+fn re = /(a+)a\\1$/
+fn re = /([abc]*)\\1/
+fn re = /(a)(b)c|ab/
+fn re = /(a)+x/
+fn re = /([ac])+x/
+// fn re = /([^/]*/)*sub1//
+fn re = /([^.]*)\\.([^:]*):[T ]+(.*)/
+fn re = /([^N]*N)+/
+fn re = /([^N]*N)+/
+fn re = /([abc]*)x/
+fn re = /([abc]*)x/
+fn re = /([xyz]*)x/
+fn re = /(a)+b|aac/
+
+// Test symbolic groups
+
+fn re = /(?P<i d>aaa)a/
+fn re = /(?P<id>aaa)a/
+fn re = /(?P<id>aa)(?P=id)/
+fn re = /(?P<id>aa)(?P=xd)/
+
+// Test octal escapes/memory references
+
+fn re = /\\1/
+fn re = /\\09/
+fn re = /\\141/
+fn re = /(a)(b)(c)(d)(e)(f)(g)(h)(i)(j)(k)(l)\\119/
+
+// All tests from Perl
+
+fn re = /abc/
+fn re = /abc/
+fn re = /abc/
+fn re = /abc/
+fn re = /abc/
+fn re = /abc/
+fn re = /ab*c/
+fn re = /ab*bc/
+fn re = /ab*bc/
+fn re = /ab*bc/
+fn re = /ab{0,}bc/
+fn re = /ab+bc/
+fn re = /ab+bc/
+fn re = /ab+bc/
+fn re = /ab{1,}bc/
+fn re = /ab+bc/
+fn re = /ab{1,}bc/
+fn re = /ab{1,3}bc/
+fn re = /ab{3,4}bc/
+fn re = /ab{4,5}bc/
+fn re = /ab?bc/
+fn re = /ab?bc/
+fn re = /ab{0,1}bc/
+fn re = /ab?bc/
+fn re = /ab?c/
+fn re = /ab{0,1}c/
+fn re = /^abc$/
+fn re = /^abc$/
+fn re = /^abc/
+fn re = /^abc$/
+fn re = /abc$/
+fn re = /^/
+fn re = /$/
+fn re = /a.c/
+fn re = /a.c/
+fn re = /a.*c/
+fn re = /a.*c/
+fn re = /a[bc]d/
+fn re = /a[bc]d/
+fn re = /a[b-d]e/
+fn re = /a[b-d]e/
+fn re = /a[b-d]/
+fn re = /a[-b]/
+fn re = /a[b-]/
+fn re = /a[b-a]/
+fn re = /a[]b/
+fn re = /a]/
+fn re = /a[]]b/
+fn re = /a[^bc]d/
+fn re = /a[^bc]d/
+fn re = /a[^-b]c/
+fn re = /a[^-b]c/
+fn re = /a[^]b]c/
+fn re = /a[^]b]c/
+fn re = /ab|cd/
+fn re = /ab|cd/
+fn re = /()ef/
+// fn re = /*a/
+fn re = /(*)b/
+fn re = /$b/
+fn re = /a\\/
+fn re = /a\\(b/
+fn re = /a\\(*b/
+fn re = /a\\(*b/
+fn re = /a\\\\b/
+fn re = /((a))/
+fn re = /(a)b(c)/
+fn re = /a+b+c/
+fn re = /a{1,}b{1,}c/
+fn re = /a**/
+fn re = /a.+?c/
+fn re = /(a+|b)*/
+fn re = /(a+|b){0,}/
+fn re = /(a+|b)+/
+fn re = /(a+|b){1,}/
+fn re = /(a+|b)?/
+fn re = /(a+|b){0,1}/
+fn re = /)(/
+fn re = /[^ab]*/
+fn re = /abc/
+fn re = /a*/
+fn re = /([abc])*d/
+fn re = /([abc])*bcd/
+fn re = /a|b|c|d|e/
+fn re = /(a|b|c|d|e)f/
+fn re = /abcd*efg/
+fn re = /ab*/
+fn re = /ab*/
+fn re = /(ab|cd)e/
+fn re = /[abhgefdc]ij/
+fn re = /^(ab|cd)e/
+fn re = /(abc|)ef/
+fn re = /(a|b)c*d/
+fn re = /(ab|ab*)bc/
+fn re = /a([bc]*)c*/
+fn re = /a([bc]*)(c*d)/
+fn re = /a([bc]+)(c*d)/
+fn re = /a([bc]*)(c+d)/
+fn re = /a[bcd]*dcdcde/
+fn re = /a[bcd]+dcdcde/
+fn re = /(ab|a)b*c/
+fn re = /((a)(b)c)(d)/
+fn re = /[a-zA-Z_][a-zA-Z0-9_]*/
+fn re = /^a(bc+|b[eh])g|.h$/
+fn re = /(bc+d$|ef*g.|h?i(j|k))/
+fn re = /(bc+d$|ef*g.|h?i(j|k))/
+fn re = /(bc+d$|ef*g.|h?i(j|k))/
+fn re = /(bc+d$|ef*g.|h?i(j|k))/
+fn re = /(bc+d$|ef*g.|h?i(j|k))/
+fn re = /((((((((((a))))))))))/
+fn re = /((((((((((a))))))))))\\10/
+// Python does not have the same rules for \\41 so this is a syntax error
+//fn re = /((((((((((a))))))))))\\41/
+//fn re = /((((((((((a))))))))))\\41/
+fn re = /((((((((((a))))))))))\\41/
+fn re = /(?i)((((((((((a))))))))))\\41/
+fn re = /(((((((((a)))))))))/
+fn re = /multiple words of text/
+fn re = /multiple words/
+fn re = /(.*)c(.*)/
+fn re = /\\((.*), (.*)\\)/
+fn re = /[k]/
+fn re = /a[-]?c/
+fn re = /(abc)\\1/
+fn re = /([a-c]*)\\1/
+fn re = /a(?!b)./
+fn re = /a(?=d)./
+fn re = /a(?=c|d)./
+fn re = /a(?:b|c|d)(.)/
+fn re = /a(?:b|c|d)*(.)/
+fn re = /a(?:b|c|d)+?(.)/
+fn re = /a(?:b|(c|e){1,2}?|d)+?(.)/
+fn re = /^(.+)?B/
+
+// lookbehind: split by : but not if it is escaped by -.
+fn re = /(?<!-):(.*?)(?<!-):/
+// escaping with \ as we know it
+fn re = /(?<!\\\\):(.*?)(?<!\\\\):/
+// terminating with ' and escaping with ? as in edifact
+fn re = /(?<!\\?)'(.*?)(?<!\\?)'/
+
+// Comments using the (?#...) syntax
+
+fn re = /w(?# comment/
+fn re = /w(?# comment 1)xy(?# comment 2)z/
+
+// Check odd placement of embedded pattern modifiers
+
+// not an error under PCRE/PRE:
+fn re = /(?i)w/
+//fn re = /w(?i)/
+
+// Comments using the x embedded pattern modifier
+
+//     ("""(?x)w# comment 1
+//         x y
+// // comment 2
+//         z""", 'wxyz', SUCCEED, 'found', 'wxyz'),
+
+// using the m embedded pattern modifier
+
+//     ('^abc', """jkl
+// abc
+// xyz""", FAIL),
+//     ('(?m)^abc', """jkl
+// abc
+// xyz""", SUCCEED, 'found', 'abc'),
+
+//     ('(?m)abc$', """jkl
+// xyzabc
+// 123""", SUCCEED, 'found', 'abc'),
+
+// using the s embedded pattern modifier
+
+fn re = /a.b/
+fn re = /(?s)a.b/
+
+// test \w, etc. both inside and outside character classes
+
+fn re = /\\w+/
+fn re = /[\\w]+/
+fn re = /\\D+/
+fn re = /[\\D]+/
+fn re = /[\\da-fA-F]+/
+// not an error under PCRE/PRE:
+//fn re = /[\\d-x]/
+fn re = /([\s]*)([\S]*)([\s]*)/
+fn re = /(\s*)(\S*)(\s*)/
+
+fn re = /\xff/
+// new \x semantics
+fn re = /\x00ff/
+//fn re = /\x00ff/
+fn re = /\t\n\v\r\f\a/
+fn re = /\t\n\v\r\f\a/
+fn re = /\t\n\v\r\f\a/
+fn re = /[\t][\n][\v][\r][\f][\b]/
+
+//
+// post-1.5.2 additions
+
+// xmllib problem
+fn re = /(([a-z]+):)?([a-z]+)$/
+// bug 110866: reference to undefined group
+fn re = /((.)\1+)/
+// bug 111869: search (PRE/PCRE fails on this one, SRE doesn't)
+fn re = /.*d/
+// bug 112468: various expected syntax errors
+fn re = /(', '/
+fn re = /[\41]/
+// bug 114033: nothing to repeat
+fn re = /(x?)?/
+// bug 115040: rescan if flags are modified inside pattern
+fn re = /(?x) foo /
+// bug 115618: negative lookahead
+fn re = /(?<!abc)(d.f)/
+// bug 116251: character class bug
+fn re = /[\w-]+/
+// bug 123769+127259: non-greedy backtracking bug
+fn re = /.*?\S *:/
+fn re = /a[ ]*?\ (\d+).*/
+fn re = /a[ ]*?\ (\d+).*/
+// bug 127259: \Z shouldn't depend on multiline mode
+fn re = /(?ms).*?x\s*\Z(.*)/
+// bug 128899: uppercase literals under the ignorecase flag
+fn re = /(?i)M+/
+fn re = /(?i)m+/
+fn re = /(?i)[M]+/
+fn re = /(?i)[m]+/
+// bug 130748: ^* should be an error (nothing to repeat)
+fn re = /^*/
+// bug 133283: minimizing repeat problem
+fn re = /"(?:\\"|[^"])*?"/
+// bug 477728: minimizing repeat problem
+fn re = /^.*?$/
+// bug 483789: minimizing repeat problem
+fn re = /a[^>]*?b/
+// bug 490573: minimizing repeat problem
+fn re = /^a*?$/
+// bug 470582: nested groups problem
+fn re = /^((a)c)?(ab)$/
+// another minimizing repeat problem (capturing groups in assertions)
+fn re = /^([ab]*?)(?=(b)?)c/
+fn re = /^([ab]*?)(?!(b))c/
+fn re = /^([ab]*?)(?<!(a))c/
+
+fn re = /\.[^/.]+$/
+
+// Leading ']' is literal; '/' inside class must not terminate
+fn re = /[^]]/
+fn re = /[/]/
+
+// Additional leading ']' edge cases
+fn re = /[]]/
+fn re = /[\]]/
+fn re = /[[]]/
+

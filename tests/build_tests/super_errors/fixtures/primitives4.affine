@@ -1,0 +1,9 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module primitives4;
+
+/* Not a function */
+fn x = 10
+x(10)
+

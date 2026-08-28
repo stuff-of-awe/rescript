@@ -1,0 +1,20 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module TestPromise;
+
+@genType
+struct promise<'a> = Js.Promise.t<'a>
+
+@genType
+struct fromPayload { {
+  x: int,
+  s: string,
+}
+
+@genType
+struct toPayload { {result: string}
+
+@genType
+fn convert = Js.Promise.then_(({s}) => Js.Promise.resolve({result: s}))
+

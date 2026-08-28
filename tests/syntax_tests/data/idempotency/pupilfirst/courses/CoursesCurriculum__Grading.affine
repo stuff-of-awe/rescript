@@ -1,0 +1,63 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module CoursesCurriculum__Grading;
+
+struct t { {
+  criterionId: string,
+  criterionName: string,
+  grade: option<int>,
+}
+
+fn decode = json => {
+  open Json.Decode
+  {
+    criterionId: json->field("criterionId", string),
+    criterionName: json->field("criterionName", string),
+    grade: json->field("grade", nullable(int))->Js.Null.toOption,
+  }
+}
+
+fn grade = t => t.grade
+
+fn pending = evaluation => evaluation->List.exists(grading => grading.grade == None)
+
+fn isFail = (passGrade, grading) =>
+  switch grading.grade {
+  | Some(grade) => grade < passGrade
+  | None => false
+  }
+
+fn anyFail = (passGrade, evaluation) =>
+  evaluation->List.exists(grading => grading->isFail(passGrade))
+
+fn criterionId = t => t.criterionId
+
+fn criterionName = t => t.criterionName
+
+fn updateGrade = (newGrade, t) => {
+  criterionId: t.criterionId,
+  criterionName: t.criterionName,
+  grade: Some(newGrade),
+}
+
+fn gradingEncoder = grading => {
+  open Json.Encode
+  object_(list{
+    ("criterionId", grading.criterionId->string),
+    (
+      "grade",
+      switch grading.grade {
+      | Some(grade) => grade->int
+      | None => null
+      },
+    ),
+  })
+}
+
+fn make = (~criterionId, ~criterionName, ~grade) => {
+  criterionId: criterionId,
+  criterionName: criterionName,
+  grade: Some(grade),
+}
+

@@ -1,0 +1,15 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module CompletionNullNullable;
+
+fn x: null<unit> = Stdlib_Null.null
+
+// x.
+//   ^com
+
+fn y: nullable<unit> = null
+
+// y.
+//   ^com
+

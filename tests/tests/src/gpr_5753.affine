@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module gpr_5753;
+
+@@config({
+  flags: ["-w", "-8"],
+})
+
+'文'->Console.log
+

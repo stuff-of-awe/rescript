@@ -1,0 +1,22 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Css;
+
+include Css_Legacy_Core
+include Css_Colors
+
+include Css_Legacy_Core.Make({
+  exception NotImplemented
+
+  fn make = (_) => throw(NotImplemented)
+  fn mergeStyles = (_) => throw(NotImplemented)
+  fn injectRule = (_) => ()
+  fn injectRaw = (_) => ()
+  fn makeKeyFrames = (_) => throw(NotImplemented)
+})
+
+external unsafeJsonToStyles: Js.Json.t => ReactDOMRe.Style.t = "%identity"
+
+fn style = rules => rules->toJson->unsafeJsonToStyles
+

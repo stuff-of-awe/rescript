@@ -1,0 +1,15 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module switch_different_types;
+
+@val external foo: string = "foo"
+external someFunction: unit => string = "someFunction"
+
+fn bar = () => {
+  switch foo {
+  | "world" => ()
+  | _ => someFunction()
+  }
+}
+

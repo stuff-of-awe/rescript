@@ -1,0 +1,15 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Stdlib_ErrorTests;
+
+fn panicTest = () => {
+  fn caught = try panic("uh oh") catch {
+  | JsExn(err) => JsExn.message(err)
+  }
+
+  Test.run(__POS_OF__("Should resolve test"), caught, \"===", Some("Panic! uh oh"))
+}
+
+panicTest()
+

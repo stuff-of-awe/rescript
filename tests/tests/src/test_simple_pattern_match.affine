@@ -1,0 +1,13 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module test_simple_pattern_match;
+
+@module("node:os")
+external platform: unit => string = "platform"
+
+fn (a, b) = switch platform() {
+| "linux" | "darwin" => (1, 2)
+| _ => (3, 4)
+}
+

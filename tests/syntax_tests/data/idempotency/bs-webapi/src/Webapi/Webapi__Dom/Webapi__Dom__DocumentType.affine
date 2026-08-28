@@ -1,0 +1,21 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Webapi__Dom__DocumentType;
+
+struct t { Dom.documentType
+
+include Webapi__Dom__Node.Impl({
+  struct t { t
+})
+include Webapi__Dom__EventTarget.Impl({
+  struct t { t
+})
+include Webapi__Dom__ChildNode.Impl({
+  struct t { t
+})
+
+@get external name: t => string = ""
+@get external publicId: t => string = ""
+@get external systemId: t => string = ""
+

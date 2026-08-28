@@ -1,0 +1,14 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Opaque;
+
+@genType.opaque
+struct opaqueFromRecords { A(Records.coord)
+
+@genType fn noConversion = (x: opaqueFromRecords) => x
+
+@genType struct pair { (opaqueFromRecords, opaqueFromRecords)
+
+@genType fn testConvertNestedRecordFromOtherFile = (x: Records.business) => x
+

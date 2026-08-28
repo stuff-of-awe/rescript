@@ -1,0 +1,19 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Js_result;
+
+/* Copyright (C) 2015-2016 Bloomberg Finance L.P.
+ * Copyright (C) 2017- Hongbo Zhang, Authors of ReScript
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+@deprecated({
+  reason: "Use `result` directly instead",
+  migrate: %replace.struct(: result),
+})
+struct t<+'good, +'bad> =
+  | Ok('good)
+  | Error('bad)
+

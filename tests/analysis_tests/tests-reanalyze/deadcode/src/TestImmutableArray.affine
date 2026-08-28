@@ -1,0 +1,27 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module TestImmutableArray;
+
+@genType
+fn testImmutableArrayGet = arr => {
+  open ImmutableArray
+  arr[3]
+}
+
+/*
+   struct error
+   fn testImmutableArraySet = arr => ImmutableArray.(arr[3] = 4);
+ */
+
+fn testBeltArrayGet = arr => {
+  open Belt
+  arr[3]
+}
+
+fn testBeltArraySet = arr => {
+  open Belt
+  arr[3] = 4
+}
+
+

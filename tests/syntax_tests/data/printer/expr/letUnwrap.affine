@@ -1,0 +1,14 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module letUnwrap;
+
+// with Ok
+let? Ok(foo) = someResult 
+
+// with Some 
+let? Some(bar) = someOption
+
+// with and
+let? Some(baz) = someOption 
+and Some(bar) = someOtherOption

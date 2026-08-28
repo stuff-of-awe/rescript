@@ -1,0 +1,14 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module belt_result_alias_test;
+
+/* Make sure Belt.Result.t / Pervasives.result can be used interchangiably */
+
+fn _ = Ok("Test")->Belt.Result.map(r => "Value: " ++ r)
+
+fn _ = {
+  open Belt.Result
+  Error("error")->map(r => "Value: " ++ r)->getWithDefault("success")
+}
+

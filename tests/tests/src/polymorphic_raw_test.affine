@@ -1,0 +1,24 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module polymorphic_raw_test;
+
+@@config({
+  flags: [],
+})
+
+open Mocha
+open Test_utils
+
+fn f: _ => string = %raw(` (a) => structof a  `)
+
+fn a = f(3)
+fn b = f("3")
+
+describe(__MODULE__, () => {
+  test("polymorphic raw test", () => {
+    eq(__LOC__, a, "number")
+    eq(__LOC__, b, "string")
+  })
+})
+

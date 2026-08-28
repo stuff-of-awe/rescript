@@ -1,0 +1,9 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module function_argument_mismatch;
+
+fn makeName = (s, i) => s ++ i
+
+fn name = makeName("123", 123)
+

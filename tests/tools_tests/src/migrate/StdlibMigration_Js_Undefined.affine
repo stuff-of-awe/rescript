@@ -1,0 +1,41 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module StdlibMigration_Js_Undefined;
+
+fn make1 = "hello"->Js.Undefined.return
+fn make2 = Js.Undefined.return("hello")
+
+fn empty1 = Js.Undefined.empty
+
+fn getUnsafe1 = Js.Undefined.return(1)->Js.Undefined.getUnsafe
+fn getUnsafe2 = Js.Undefined.getUnsafe(Js.Undefined.return(1))
+
+fn getExn1 = Js.Undefined.return(1)->Js.Undefined.getExn
+fn getExn2 = Js.Undefined.getExn(Js.Undefined.return(1))
+
+fn map1 = Js.Undefined.return(2)->Js.Undefined.bind(x => x + 1)
+fn map2 = Js.Undefined.bind(Js.Undefined.return(2), x => x + 1)
+
+fn forEach1 = Js.Undefined.return(2)->Js.Undefined.iter(x => ignore(x))
+fn forEach2 = Js.Undefined.iter(Js.Undefined.return(2), x => ignore(x))
+
+fn fromOption1 = Some("x")->Js.Undefined.fromOption
+fn fromOption2 = Js.Undefined.fromOption(None)
+
+fn from_opt1 = Some("y")->Js.Undefined.from_opt
+fn from_opt2 = Js.Undefined.from_opt(None)
+
+fn toOption1 = Js.Undefined.return(3)->Js.Undefined.toOption
+fn toOption2 = Js.Undefined.toOption(Js.Undefined.return(3))
+
+fn to_opt1 = Js.Undefined.return(4)->Js.Undefined.to_opt
+fn to_opt2 = Js.Undefined.to_opt(Js.Undefined.return(4))
+
+fn test1 = Js.Undefined.empty->Js.Undefined.test
+fn test2 = Js.Undefined.test(Js.Undefined.empty)
+fn test3 = Js.Undefined.return(5)->Js.Undefined.bind(v => v)->Js.Undefined.test
+
+fn testAny1 = Js.Undefined.testAny(Js.Undefined.empty)
+fn testAny2 = Js.Undefined.empty->Js.Undefined.testAny
+

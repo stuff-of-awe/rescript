@@ -1,0 +1,58 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module QuestionsShow__Comment;
+
+struct t { {
+  id: string,
+  value: string,
+  commentableId: string,
+  commentableType: string,
+  creatorId: string,
+  createdAt: string,
+}
+
+fn decode = json => {
+  open Json.Decode
+  {
+    id: json->field("id", string),
+    value: json->field("value", string),
+    creatorId: json->field("creatorId", string),
+    commentableId: json->field("commentableId", string),
+    commentableType: json->field("commentableType", string),
+    createdAt: json->field("createdAt", string),
+  }
+}
+
+fn creatorId = t => t.creatorId
+
+fn value = t => t.value
+
+fn id = t => t.id
+
+fn createdAt = t => t.createdAt
+fn commentsForQuestion = comments =>
+  comments->List.filter(comment => comment.commentableType == "Question")
+
+fn commentsForAnswer = (answerId, comments) =>
+  comments
+  ->List.filter(comment => comment.commentableType == "Answer")
+  ->List.filter(comment => comment.commentableId == answerId)
+
+fn addComment = (comments, comment) =>
+  comments->List.rev->List.append(list{comment})->List.rev
+
+fn delete = (id, comments) => comments->List.filter(c => c.id != id)
+
+fn create = (id, value, creatorId, commentableId, commentableType, createdAt) => {
+  id: id,
+  value: value,
+  creatorId: creatorId,
+  commentableId: commentableId,
+  commentableType: commentableType,
+  createdAt: createdAt,
+}
+
+fn sort = comments =>
+  comments->List.sort((c1, c2) => (c1.id->int_of_string) - (c2.id->int_of_string))
+

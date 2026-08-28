@@ -1,0 +1,7 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module duplicate_as_tag_inline_record;
+
+struct animal { Cat({@as("catName") @as("catName2") name: string})
+

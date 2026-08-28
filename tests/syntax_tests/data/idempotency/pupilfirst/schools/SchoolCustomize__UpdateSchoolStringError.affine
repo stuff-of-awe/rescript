@@ -1,0 +1,14 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module SchoolCustomize__UpdateSchoolStringError;
+
+struct t { [#InvalidKey | #InvalidLengthValue | #InvalidValue]
+
+fn notification = error =>
+  switch error {
+  | #InvalidKey => ("InvalidKey", "")
+  | #InvalidValue => ("InvalidValue", "")
+  | #InvalidLengthValue => ("InvalidLengthValue", "")
+  }
+

@@ -1,0 +1,14 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module string_constant_to_polyvariant;
+
+fn doStuff = (a: int, b: [#ONE | #TWO]) => {
+  switch b {
+  | #ONE => a + 1
+  | #TWO => a + 2
+  }
+}
+
+fn x = doStuff(1, "ONE")
+

@@ -1,0 +1,15 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module infix;
+
+a->f(b)
+
+"string1" ++ "string2"
+
+a != b
+a !== b
+
+a == b
+a === b
+

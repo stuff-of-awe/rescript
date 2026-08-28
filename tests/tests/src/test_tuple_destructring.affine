@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module test_tuple_destructring;
+
+module N = {
+  fn b = 3
+}
+
+fn v = N.b
+
+/** TODO: 
+    (3,4) belongs to ImmutableBlock
+ */
+fn (u, h) = (3, 4)
+fn (g, gg) = (u, h)
+

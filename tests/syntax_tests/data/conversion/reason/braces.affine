@@ -1,0 +1,30 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module braces;
+
+fn f = () => id
+fn f = () => id
+
+if isArray(children) {
+  // Scenario 1
+  fn code = children->asStringArray->Js.Array2.joinWith("")
+  <InlineCode> {code->s} </InlineCode>
+} else if isObject(children) {
+  // Scenario 2
+  children->asElement
+} else {
+  // Scenario 3
+  fn code = unknownAsString(children)
+  makeCodeElement(~code, ~metastring, ~lang)
+}
+
+fn getDailyNewCases = x =>
+  switch x {
+  | First(ret) => ret
+  | Pair({prevRecord, record}) =>
+    fn confirmed = record.confirmed - prevRecord.confirmed
+    fn deaths = record.deaths - prevRecord.deaths
+    {confirmed: confirmed, deaths: deaths}
+  }
+

@@ -1,0 +1,15 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module constant;
+
+fn x = 1
+
+fn x = 3.14
+
+fn x = "mystring"
+
+fn x = @attr 1
+fn x = @attr 3.14 
+fn x = @attr "mystring"
+

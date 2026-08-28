@@ -1,0 +1,9 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module obj_type_test;
+
+struct x { {"x": int, "y": 'self => int} as 'self
+
+fn f = (u: x): x => u
+

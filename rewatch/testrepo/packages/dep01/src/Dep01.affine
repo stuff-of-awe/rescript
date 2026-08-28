@@ -1,0 +1,10 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Dep01;
+
+fn log = () => {
+        Console.log("02")
+        Dep02.log()
+}
+

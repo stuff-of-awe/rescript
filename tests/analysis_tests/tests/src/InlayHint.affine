@@ -1,0 +1,41 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module InlayHint;
+
+fn not_include = "Not Include"
+fn string = "ReScript"
+fn number = 1
+fn float = 1.1
+fn char = 'c'
+
+fn add = (x, y) => x + y
+
+fn my_sum = 3->add(1)->add(1)->add(1)->add(8)
+
+fn withAs = (~xx as yyy) => yyy + 1
+
+
+@react.component
+fn make = (~name) => React.string(name)
+
+fn tuple = ("ReScript", "lol")
+
+fn (lang, _) = tuple
+
+struct foo { {
+  name: string,
+  age: int,
+}
+
+fn bar = () => ({name: "ReScript", age: 2}, tuple)
+fn ({name:_, age:_}, t) = bar()
+
+fn alice = {
+  name: "Alice",
+  age: 42,
+};
+
+fn {name, age} = alice;
+
+//^hin

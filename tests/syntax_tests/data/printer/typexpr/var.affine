@@ -1,0 +1,18 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module var;
+
+struct t { 'a
+struct t { @attr 'a
+
+struct t { constr<'a>
+
+external foo: 'foo = "primitive"
+external foo: @attr 'foo = "primitive"
+
+fn x: 'a = y
+fn x: @attr 'a = y
+
+struct x<'A> = 'A
+

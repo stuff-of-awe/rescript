@@ -1,0 +1,39 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module for_side_effect_test;
+
+fn tst = () =>
+  for i in {
+    Console.log("hi")
+    0
+  } to {
+    Console.log("hello")
+    3
+  } {
+    ()
+  }
+
+fn test2 = () => {
+  fn v = ref(0)
+  for i in {
+    v := 3
+    0
+  } to {
+    v := 10
+    1
+  } {
+    ()
+  }
+  v.contents
+}
+
+open Mocha
+open Test_utils
+
+describe(__MODULE__, () => {
+  test("for_order", () => {
+    eq(__LOC__, 10, test2())
+  })
+})
+

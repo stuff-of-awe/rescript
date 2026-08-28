@@ -1,0 +1,28 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module RecModules;
+
+module rec A: {
+  struct t
+
+  @send external child: t => B.t = "child"
+} = A
+
+and B: {
+  struct t
+
+  @send external parent: t => A.t = "parent"
+} = B
+
+module C = {
+  struct t
+
+  @send external createA: t => A.t = "createA"
+}
+
+module MC = C
+//          ^hov
+module MA = A
+//          ^hov
+

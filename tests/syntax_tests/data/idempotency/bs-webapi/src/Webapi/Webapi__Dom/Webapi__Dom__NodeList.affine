@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Webapi__Dom__NodeList;
+
+struct t { Dom.nodeList
+
+@val external toArray: t => array<Dom.node> = "Array.protostruct.slice.call"
+
+@get external length: t => int = ""
+

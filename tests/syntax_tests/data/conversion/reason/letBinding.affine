@@ -1,0 +1,20 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module letBinding;
+
+fn deltaMode: t => Webapi__Dom__Types.deltaMode = self =>
+  Webapi__Dom__Types.decodeDeltaMode(deltaMode(self))
+
+fn fromJs: ResourceIo.campaignWeeklyPlanning => t = weeklyPlanning => (
+  weeklyPlanning["monday"]->dayFromJs,
+  weeklyPlanning["tuesday"]->dayFromJs,
+  weeklyPlanning["wednesday"]->dayFromJs,
+  weeklyPlanning["thursday"]->dayFromJs,
+  weeklyPlanning["friday"]->dayFromJs,
+  weeklyPlanning["saturday"]->dayFromJs,
+  weeklyPlanning["sunday"]->dayFromJs,
+)
+
+fn newChapter: Video.chapter = {startTime: percent *. duration}
+

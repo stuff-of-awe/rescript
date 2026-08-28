@@ -1,0 +1,15 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module test_u;
+
+fn f = x => {
+  fn v = ref(x)
+  fn sum = ref(0)
+  while v.contents > 0 {
+    sum := sum.contents + v.contents
+    decr(v)
+  }
+  sum.contents
+}
+

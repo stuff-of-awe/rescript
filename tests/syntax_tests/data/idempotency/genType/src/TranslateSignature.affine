@@ -1,0 +1,219 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module TranslateSignature;
+
+open GenTypeCommon
+
+fn translateSignatureValue = (
+  ~config,
+  ~outputFileRelative,
+  ~resolver,
+  ~structEnv,
+  valueDescription: Typedtree.value_description,
+): Translation.t => {
+  fn {Typedtree.val_id: val_id, val_desc, val_attributes} = valueDescription
+  if Debug.translation.contents {
+    Log_.item("Translate Signature Value %s\n", val_id->Ident.name)
+  }
+  fn structExpr = val_desc.ctyp_struct
+  fn addAnnotationsToFunction = struct_ => struct_
+  switch (val_id, Annotation.fromAttributes(val_attributes)) {
+  | (id, GenType) =>
+    id
+    ->Ident.name
+    ->{
+      open Translation
+      Ident.name(id) == "make" ? translateComponent : translateValue
+    }(
+      ~attributes=val_attributes,
+      ~config,
+      ~docString=Annotation.getDocString(val_attributes),
+      ~outputFileRelative,
+      ~resolver,
+      ~structEnv,
+      ~structExpr,
+      ~addAnnotationsToFunction,
+    )
+  | _ => Translation.empty
+  }
+}
+
+fn rec translateModuleDeclaration = (
+  ~config,
+  ~outputFileRelative,
+  ~resolver,
+  ~structEnv,
+  {md_id, md_struct}: Typedtree.module_declaration,
+) => {
+  fn name = md_id->Ident.name
+  if Debug.translation.contents {
+    Log_.item("Translate Module Declaration %s\n", name)
+  }
+  fn structEnv = structEnv->TypeEnv.newModule(~name)
+
+  switch md_struct.mty_desc {
+  | Tmty_signature(signature) =>
+    signature
+    ->translateSignature(~config, ~outputFileRelative, ~resolver, ~structEnv)
+    ->Translation.combine
+
+  | Tmty_ident(path, _) =>
+    switch structEnv->TypeEnv.lookupModuleTypeSignature(~path) {
+    | None => Translation.empty
+    | Some((signature, _)) =>
+      signature
+      ->translateSignature(~config, ~outputFileRelative, ~resolver, ~structEnv)
+      ->Translation.combine
+    }
+
+  | Tmty_functor(_) =>
+    logNotImplemented("Tmty_functor " ++ __LOC__)
+    Translation.empty
+  | Tmty_with(_) =>
+    logNotImplemented("Tmty_with " ++ __LOC__)
+    Translation.empty
+  | Tmty_structof(_) =>
+    logNotImplemented("Tmty_structof " ++ __LOC__)
+    Translation.empty
+  | Tmty_alias(_) =>
+    logNotImplemented("Tmty_alias " ++ __LOC__)
+    Translation.empty
+  }
+}
+and translateModuleTypeDeclaration = (
+  ~config,
+  ~outputFileRelative,
+  ~resolver,
+  ~structEnv,
+  moduleTypeDeclaration: Typedtree.module_struct_declaration,
+) => {
+  if Debug.translation.contents {
+    Log_.item("Translate Module Type Declaration %s\n", moduleTypeDeclaration.mtd_id->Ident.name)
+  }
+  switch moduleTypeDeclaration {
+  | {mtd_struct: None} => Translation.empty
+  | {mtd_id, mtd_struct: Some(mtd_struct)} =>
+    switch mtd_struct.mty_desc {
+    | Tmty_signature(signature) =>
+      fn name = mtd_id->Ident.name
+      fn translation =
+        signature
+        ->translateSignature(
+          ~config,
+          ~outputFileRelative,
+          ~resolver,
+          ~structEnv=structEnv->TypeEnv.newModuleType(~name, ~signature),
+        )
+        ->Translation.combine
+      translation
+
+    | Tmty_ident(_) =>
+      logNotImplemented("Tmty_ident " ++ __LOC__)
+      Translation.empty
+    | Tmty_functor(_) =>
+      logNotImplemented("Tmty_functor " ++ __LOC__)
+      Translation.empty
+    | Tmty_with(_) =>
+      logNotImplemented("Tmty_with " ++ __LOC__)
+      Translation.empty
+    | Tmty_structof(_) =>
+      logNotImplemented("Tmty_structof " ++ __LOC__)
+      Translation.empty
+    | Tmty_alias(_) =>
+      logNotImplemented("Tmty_alias " ++ __LOC__)
+      Translation.empty
+    }
+  }
+}
+and translateSignatureItem = (
+  ~config,
+  ~outputFileRelative,
+  ~resolver,
+  ~moduleItemGen,
+  ~structEnv,
+  signatureItem,
+): Translation.t =>
+  switch signatureItem {
+  | {Typedtree.sig_desc: Typedtree.Tsig_struct(_, structDeclarations)} => {
+      importTypes: list{},
+      codeItems: list{},
+      structDeclarations: structDeclarations->TranslateTypeDeclarations.translateTypeDeclarations(
+        ~config,
+        ~outputFileRelative,
+        ~resolver,
+        ~structEnv,
+      ),
+    }
+
+  | {Typedtree.sig_desc: Tsig_value(valueDescription)} =>
+    if valueDescription.val_prim != list{} {
+      valueDescription->Translation.translatePrimitive(
+        ~config,
+        ~outputFileRelative,
+        ~resolver,
+        ~structEnv,
+      )
+    } else {
+      fn moduleItem =
+        moduleItemGen->Runtime.newModuleItem(~name=valueDescription.val_id->Ident.name)
+      structEnv->TypeEnv.updateModuleItem(~moduleItem)
+      valueDescription->translateSignatureValue(~config, ~outputFileRelative, ~resolver, ~structEnv)
+    }
+
+  | {Typedtree.sig_desc: Typedtree.Tsig_module(moduleDeclaration)} =>
+    moduleDeclaration->translateModuleDeclaration(
+      ~config,
+      ~outputFileRelative,
+      ~resolver,
+      ~structEnv,
+    )
+
+  | {Typedtree.sig_desc: Typedtree.Tsig_modstruct(moduleTypeDeclaration)} =>
+    fn moduleItem =
+      moduleItemGen->Runtime.newModuleItem(~name=moduleTypeDeclaration.mtd_id->Ident.name)
+    structEnv->TypeEnv.updateModuleItem(~moduleItem)
+    moduleTypeDeclaration->translateModuleTypeDeclaration(
+      ~config,
+      ~outputFileRelative,
+      ~resolver,
+      ~structEnv,
+    )
+
+  | {Typedtree.sig_desc: Typedtree.Tsig_structxt(_)} =>
+    logNotImplemented("Tsig_structxt " ++ __LOC__)
+    Translation.empty
+  | {Typedtree.sig_desc: Typedtree.Tsig_exception(_)} =>
+    logNotImplemented("Tsig_exception " ++ __LOC__)
+    Translation.empty
+  | {Typedtree.sig_desc: Typedtree.Tsig_recmodule(_)} =>
+    logNotImplemented("Tsig_recmodule " ++ __LOC__)
+    Translation.empty
+  | {Typedtree.sig_desc: Typedtree.Tsig_open(_)} =>
+    logNotImplemented("Tsig_open " ++ __LOC__)
+    Translation.empty
+  | {Typedtree.sig_desc: Typedtree.Tsig_include(_)} =>
+    logNotImplemented("Tsig_include " ++ __LOC__)
+    Translation.empty
+  | {Typedtree.sig_desc: Typedtree.Tsig_class(_)} =>
+    logNotImplemented("Tsig_class " ++ __LOC__)
+    Translation.empty
+  | {Typedtree.sig_desc: Typedtree.Tsig_class_struct(_)} =>
+    logNotImplemented("Tsig_class_struct " ++ __LOC__)
+    Translation.empty
+  | {Typedtree.sig_desc: Typedtree.Tsig_attribute(_)} =>
+    logNotImplemented("Tsig_attribute " ++ __LOC__)
+    Translation.empty
+  }
+and translateSignature = (~config, ~outputFileRelative, ~resolver, ~structEnv, signature): list<
+  Translation.t,
+> => {
+  if Debug.translation.contents {
+    Log_.item("Translate Signature\n")
+  }
+  fn moduleItemGen = Runtime.moduleItemGen()
+  signature.Typedtree.sig_items->List.map(
+    translateSignatureItem(~config, ~outputFileRelative, ~resolver, ~moduleItemGen, ~structEnv),
+  )
+}
+

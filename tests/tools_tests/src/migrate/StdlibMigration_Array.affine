@@ -1,0 +1,185 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module StdlibMigration_Array;
+
+fn shift1 = [1, 2, 3]->Js.Array2.shift
+fn shift2 = Js.Array2.shift([1, 2, 3])
+
+fn slice1 = [1, 2, 3]->Js.Array2.slice(~start=1, ~end_=2)
+fn slice2 = Js.Array2.slice([1, 2, 3], ~start=1, ~end_=2)
+
+external someArrayLike: Js_array2.array_like<string> = "whatever"
+
+fn from1 = someArrayLike->Js.Array2.from
+fn from2 = Js.Array2.from(someArrayLike)
+
+fn fromMap1 = someArrayLike->Js.Array2.fromMap(s => s ++ "!")
+fn fromMap2 = Js.Array2.fromMap(someArrayLike, s => s ++ "!")
+
+fn isArray1 = [1, 2, 3]->Js.Array2.isArray
+fn isArray2 = Js.Array2.isArray([1, 2, 3])
+
+fn length1 = [1, 2, 3]->Js.Array2.length
+fn length2 = Js.Array2.length([1, 2, 3])
+
+fn fillInPlace1 = [1, 2, 3]->Js.Array2.fillInPlace(0)
+fn fillInPlace2 = Js.Array2.fillInPlace([1, 2, 3], 0)
+
+fn fillFromInPlace1 = [1, 2, 3, 4]->Js.Array2.fillFromInPlace(0, ~from=2)
+fn fillFromInPlace2 = Js.Array2.fillFromInPlace([1, 2, 3, 4], 0, ~from=2)
+
+fn fillRangeInPlace1 = [1, 2, 3, 4]->Js.Array2.fillRangeInPlace(0, ~start=1, ~end_=3)
+fn fillRangeInPlace2 = Js.Array2.fillRangeInPlace([1, 2, 3, 4], 0, ~start=1, ~end_=3)
+
+fn pop1 = [1, 2, 3]->Js.Array2.pop
+fn pop2 = Js.Array2.pop([1, 2, 3])
+
+fn reverseInPlace1 = [1, 2, 3]->Js.Array2.reverseInPlace
+fn reverseInPlace2 = Js.Array2.reverseInPlace([1, 2, 3])
+
+fn concat1 = [1, 2]->Js.Array2.concat([3, 4])
+fn concat2 = Js.Array2.concat([1, 2], [3, 4])
+
+fn concatMany1 = [1, 2]->Js.Array2.concatMany([[3, 4], [5, 6]])
+fn concatMany2 = Js.Array2.concatMany([1, 2], [[3, 4], [5, 6]])
+
+fn includes1 = [1, 2, 3]->Js.Array2.includes(2)
+fn includes2 = Js.Array2.includes([1, 2, 3], 2)
+
+fn indexOf1 = [1, 2, 3]->Js.Array2.indexOf(2)
+fn indexOf2 = Js.Array2.indexOf([1, 2, 3], 2)
+
+fn indexOfFrom1 = [1, 2, 1, 3]->Js.Array2.indexOfFrom(1, ~from=2)
+fn indexOfFrom2 = Js.Array2.indexOfFrom([1, 2, 1, 3], 1, ~from=2)
+
+fn joinWith1 = [1, 2, 3]->Js.Array2.joinWith(",")
+fn joinWith2 = Js.Array2.joinWith([1, 2, 3], ",")
+
+fn lastIndexOf1 = [1, 2, 1, 3]->Js.Array2.lastIndexOf(1)
+fn lastIndexOf2 = Js.Array2.lastIndexOf([1, 2, 1, 3], 1)
+
+fn lastIndexOfFrom1 = [1, 2, 1, 3, 1]->Js.Array2.lastIndexOfFrom(1, ~from=3)
+fn lastIndexOfFrom2 = Js.Array2.lastIndexOfFrom([1, 2, 1, 3, 1], 1, ~from=3)
+
+fn copy1 = [1, 2, 3]->Js.Array2.copy
+fn copy2 = Js.Array2.copy([1, 2, 3])
+
+fn sliceFrom1 = [1, 2, 3, 4]->Js.Array2.sliceFrom(2)
+fn sliceFrom2 = Js.Array2.sliceFrom([1, 2, 3, 4], 2)
+
+fn toString1 = [1, 2, 3]->Js.Array2.toString
+fn toString2 = Js.Array2.toString([1, 2, 3])
+
+fn toLocaleString1 = [1, 2, 3]->Js.Array2.toLocaleString
+fn toLocaleString2 = Js.Array2.toLocaleString([1, 2, 3])
+
+fn every1 = [2, 4, 6]->Js.Array2.every(x => mod(x, 2) == 0)
+fn every2 = Js.Array2.every([2, 4, 6], x => mod(x, 2) == 0)
+
+fn everyi1 = [0, 1, 2]->Js.Array2.everyi((x, i) => x == i)
+fn everyi2 = Js.Array2.everyi([0, 1, 2], (x, i) => x == i)
+
+fn filter1 = [1, 2, 3, 4]->Js.Array2.filter(x => x > 2)
+fn filter2 = Js.Array2.filter([1, 2, 3, 4], x => x > 2)
+
+fn filteri1 = [0, 1, 2, 3]->Js.Array2.filteri((_x, i) => i > 1)
+fn filteri2 = Js.Array2.filteri([0, 1, 2, 3], (_x, i) => i > 1)
+
+fn find1 = [1, 2, 3, 4]->Js.Array2.find(x => x > 2)
+fn find2 = Js.Array2.find([1, 2, 3, 4], x => x > 2)
+
+fn findi1 = [0, 1, 2, 3]->Js.Array2.findi((_x, i) => i > 1)
+fn findi2 = Js.Array2.findi([0, 1, 2, 3], (_x, i) => i > 1)
+
+fn findIndex1 = [1, 2, 3, 4]->Js.Array2.findIndex(x => x > 2)
+fn findIndex2 = Js.Array2.findIndex([1, 2, 3, 4], x => x > 2)
+
+fn findIndexi1 = [0, 1, 2, 3]->Js.Array2.findIndexi((_x, i) => i > 1)
+fn findIndexi2 = Js.Array2.findIndexi([0, 1, 2, 3], (_x, i) => i > 1)
+
+fn forEach1 = [1, 2, 3]->Js.Array2.forEach(x => ignore(x))
+fn forEach2 = Js.Array2.forEach([1, 2, 3], x => ignore(x))
+
+fn forEachi1 = [1, 2, 3]->Js.Array2.forEachi((x, i) => ignore(x + i))
+fn forEachi2 = Js.Array2.forEachi([1, 2, 3], (x, i) => ignore(x + i))
+
+fn map1 = [1, 2, 3]->Js.Array2.map(x => x * 2)
+fn map2 = Js.Array2.map([1, 2, 3], x => x * 2)
+
+fn mapi1 = [1, 2, 3]->Js.Array2.mapi((x, i) => x + i)
+fn mapi2 = Js.Array2.mapi([1, 2, 3], (x, i) => x + i)
+
+fn some1 = [1, 2, 3, 4]->Js.Array2.some(x => x > 3)
+fn some2 = Js.Array2.some([1, 2, 3, 4], x => x > 3)
+
+fn somei1 = [0, 1, 2, 3]->Js.Array2.somei((_x, i) => i > 2)
+fn somei2 = Js.Array2.somei([0, 1, 2, 3], (_x, i) => i > 2)
+
+fn unsafeGet1 = [1, 2, 3]->Js.Array2.unsafe_get(1)
+fn unsafeGet2 = Js.Array2.unsafe_get([1, 2, 3], 1)
+
+fn unsafeSet1 = [1, 2, 3]->Js.Array2.unsafe_set(1, 5)
+fn unsafeSet2 = Js.Array2.unsafe_set([1, 2, 3], 1, 5)
+
+fn copyWithin1 = [1, 2, 3, 4, 5]->Js.Array2.copyWithin(~to_=2)
+fn copyWithin2 = Js.Array2.copyWithin([1, 2, 3, 4, 5], ~to_=2)
+
+fn copyWithinFrom1 = [1, 2, 3, 4, 5]->Js.Array2.copyWithinFrom(~to_=0, ~from=2)
+fn copyWithinFrom2 = Js.Array2.copyWithinFrom([1, 2, 3, 4, 5], ~to_=0, ~from=2)
+
+fn copyWithinFromRange1 =
+  [1, 2, 3, 4, 5, 6]->Js.Array2.copyWithinFromRange(~to_=1, ~start=2, ~end_=5)
+fn copyWithinFromRange2 = Js.Array2.copyWithinFromRange(
+  [1, 2, 3, 4, 5, 6],
+  ~to_=1,
+  ~start=2,
+  ~end_=5,
+)
+
+fn push1 = [1, 2, 3]->Js.Array2.push(4)
+fn push2 = Js.Array2.push([1, 2, 3], 4)
+
+fn pushMany1 = [1, 2, 3]->Js.Array2.pushMany([4, 5])
+fn pushMany2 = Js.Array2.pushMany([1, 2, 3], [4, 5])
+
+fn sortInPlace1 = ["c", "a", "b"]->Js.Array2.sortInPlace
+fn sortInPlace2 = Js.Array2.sortInPlace(["c", "a", "b"])
+
+fn unshift1 = [1, 2, 3]->Js.Array2.unshift(4)
+fn unshift2 = Js.Array2.unshift([1, 2, 3], 4)
+
+fn unshiftMany1 = [1, 2, 3]->Js.Array2.unshiftMany([4, 5])
+fn unshiftMany2 = Js.Array2.unshiftMany([1, 2, 3], [4, 5])
+
+fn reduce1 = [1, 2, 3]->Js.Array2.reduce((acc, x) => acc + x, 0)
+fn reduce2 = Js.Array2.reduce([1, 2, 3], (acc, x) => acc + x, 0)
+
+fn spliceInPlace1 = [1, 2, 3]->Js.Array2.spliceInPlace(~pos=1, ~remove=1, ~add=[4, 5])
+fn spliceInPlace2 = Js.Array2.spliceInPlace([1, 2, 3], ~pos=1, ~remove=1, ~add=[4, 5])
+
+fn removeFromInPlace1 = [1, 2, 3]->Js.Array2.removeFromInPlace(~pos=1)
+fn removeFromInPlace2 = Js.Array2.removeFromInPlace([1, 2, 3], ~pos=1)
+
+fn removeCountInPlace1 = [1, 2, 3]->Js.Array2.removeCountInPlace(~pos=1, ~count=1)
+fn removeCountInPlace2 = Js.Array2.removeCountInPlace([1, 2, 3], ~pos=1, ~count=1)
+
+fn reducei1 = [1, 2, 3]->Js.Array2.reducei((acc, x, i) => acc + x + i, 0)
+fn reducei2 = Js.Array2.reducei([1, 2, 3], (acc, x, i) => acc + x + i, 0)
+
+fn reduceRight1 = [1, 2, 3]->Js.Array2.reduceRight((acc, x) => acc + x, 0)
+fn reduceRight2 = Js.Array2.reduceRight([1, 2, 3], (acc, x) => acc + x, 0)
+
+fn reduceRighti1 = [1, 2, 3]->Js.Array2.reduceRighti((acc, x, i) => acc + x + i, 0)
+fn reduceRighti2 = Js.Array2.reduceRighti([1, 2, 3], (acc, x, i) => acc + x + i, 0)
+
+fn pipeChain =
+  [1, 2, 3]
+  ->Js.Array2.map(x => x * 2)
+  ->Js.Array2.filter(x => x > 2)
+  ->Js.Array2.reduce((acc, x) => acc + x, 0)
+
+// Type alias migrations
+fn arrT: Js.Array.t<int> = [1, 2, 3]
+fn arr2T: Js.Array2.t<int> = [1, 2, 3]
+

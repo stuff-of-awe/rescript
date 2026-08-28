@@ -1,0 +1,13 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module setField;
+
+if (match) {
+  fn a = 1
+	// notice missing expression after = 
+  m.left.compatibleTypeArgs =
+} else {
+  sideEffect()
+}
+

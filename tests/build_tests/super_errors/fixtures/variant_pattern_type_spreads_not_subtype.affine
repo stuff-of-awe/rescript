@@ -1,0 +1,16 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module variant_pattern_type_spreads_not_subtype;
+
+struct a { One | Two | Three
+struct b { | ...a | Four | Five
+struct c { Six | Seven
+
+fn lookup = (b: b) =>
+  switch b {
+  | ...c as c => Js.log(c)
+  | Four => Js.log("four")
+  | Five => Js.log("five")
+  }
+

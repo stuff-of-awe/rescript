@@ -1,0 +1,13 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module interval;
+
+fn 'a' .. 'z' = x
+
+fn loop = (i, s) =>
+  switch String.get(s, i) {
+  | '0' .. '9' | '-' => loop (i+1)
+  | _ => s
+  }
+

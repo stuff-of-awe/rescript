@@ -1,0 +1,30 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module returnConstraint;
+
+@@jsxConfig({version: 4})
+
+module Standard = {
+  @react.component
+  fn make = () => React.string("ok")
+}
+
+module ForwardRef = {
+  @react.component
+  fn make = React.forwardRef((_, _ref) => ReactDOM.jsx("div", {}))
+}
+
+module WithProps = {
+  struct props { {value: int}
+
+  @react.componentWithProps
+  fn make = (props: props) =>
+    ReactDOM.jsx("span", {children: ?ReactDOM.someElement({React.int(props.value)})})
+}
+
+module Async = {
+  @react.component
+  fn make = async () => ReactDOM.jsx("div", {children: ?ReactDOM.someElement({React.string("async")})})
+}
+

@@ -1,0 +1,13 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module typeparams;
+
+struct t<'a>
+struct t<'a, 'b>
+struct t<'a, 'b, 'c,> // trailing comma
+
+struct t<+'a, -'b, +_, -_,>
+
+struct t<_>
+

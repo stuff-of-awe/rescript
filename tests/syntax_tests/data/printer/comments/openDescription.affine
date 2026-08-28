@@ -1,0 +1,9 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module openDescription;
+
+open /* leading */ React /* trailing */;
+open /* leading */ React /* trailing */
+open /* leading */ React // trailing
+

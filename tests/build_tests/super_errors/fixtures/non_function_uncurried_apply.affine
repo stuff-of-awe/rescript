@@ -1,0 +1,8 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module non_function_uncurried_apply;
+
+fn nonfun = 2
+fn _ = nonfun(3)
+

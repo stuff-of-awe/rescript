@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module object_type_spreads;
+
+struct a { {"one": string, "two": int}
+
+struct b { {
+  one: string,
+  two: int,
+}
+
+struct variant { One({...a}) | Two({...b})
+
+fn a = One({"one": "1", "two": 2})
+fn b = Two({one: "1", two: 2})
+

@@ -1,0 +1,33 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module typext;
+
+// note: we overparse Pext_rebindg
+struct t += Foo
+struct Foo.Bar.t += Foo
+struct t<'a, 'b> += Foo('a)
+struct Foo.Bar.t<'a, 'b> += Foo('a)
+
+struct t += private Foo
+struct t += private Foo | Bar
+struct t += private | Foo
+struct t += private | Foo | Bar
+
+struct t += Circle(string, int) | Point({x: int, y: int})
+struct t += | Circle(string, int) | Point({x: int, y: int})
+
+struct t += Foo = Bar
+struct t += Foo = Bar | Circle = Circle2
+struct t += Foo = Bar | Circle = Geo.Circle2
+struct t += private Foo = Bar
+struct t += private Foo = Bar | Circle = Circle2
+struct t += private Foo = Bar | Circle = Geo.Circle2
+struct t += | Foo = Bar
+struct t += | Foo = Bar | Circle = Circle2
+struct t += | Foo = Bar | Circle = Geo.Circle2
+struct t += private | Foo = Bar
+struct t += private | Foo = Bar | Circle = Circle2
+struct t += private | Foo = Bar | Circle = Geo.Circle2
+struct t += Foo = Geo.Metry.Bar
+

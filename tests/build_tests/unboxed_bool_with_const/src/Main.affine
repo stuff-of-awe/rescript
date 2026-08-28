@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Main;
+
+@unboxed
+struct t<'a> =
+  | Bool(bool)
+  | @as(false) False
+  | @as(true) True
+

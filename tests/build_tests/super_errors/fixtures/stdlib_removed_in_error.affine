@@ -1,0 +1,9 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module stdlib_removed_in_error;
+
+struct x { Stdlib.Promise.t<int>
+
+fn x: x = Stdlib.Promise.resolve("hello")
+

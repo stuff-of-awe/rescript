@@ -1,0 +1,7 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module suggest_existing_arity_fn_1;
+
+Console.log(1, 2)
+

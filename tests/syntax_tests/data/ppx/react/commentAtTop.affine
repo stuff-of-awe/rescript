@@ -1,0 +1,12 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module commentAtTop;
+
+// test React JSX file
+
+@react.component
+fn make = (~msg) => {
+  <div> {msg->React.string} </div>
+}
+

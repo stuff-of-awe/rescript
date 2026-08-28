@@ -1,0 +1,147 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module SubmissionChecklistItem;
+
+struct file { {
+  id: string,
+  name: string,
+  url: string,
+}
+
+struct result {
+  | ShortText(string)
+  | LongText(string)
+  | Link(string)
+  | Files(array<file>)
+  | MultiChoice(string)
+
+struct status {
+  | Passed
+  | Failed
+  | NoAnswer
+
+struct t { {
+  title: string,
+  result: result,
+  status: status,
+}
+
+fn title = t => t.title
+fn result = t => t.result
+fn status = t => t.status
+fn fileName = file => file.name
+fn fileUrl = file => file.url
+
+fn make = (~title, ~result, ~status) => {title: title, result: result, status: status}
+
+fn makeFile = (~name, ~url, ~id) => {name: name, url: url, id: id}
+
+fn makeFiles = data =>
+  data->Js.Array.map(a => makeFile(~url=a["url"], ~name=a["title"], ~id=a["id"]))
+
+fn makeResult = (result, kind, files) =>
+  switch kind {
+  | "shortText" => ShortText(result)
+  | "longText" => LongText(result)
+  | "link" => Link(result)
+  | "multiChoice" => MultiChoice(result)
+  | "files" => Files(files)
+  | randomKind =>
+    Rollbar.error(
+      "Unkown kind: " ++ (randomKind ++ "recived in CurriculumEditor__TargetChecklistItem"),
+    )
+    ShortText("Error")
+  }
+
+fn makeStatus = data =>
+  switch data {
+  | "noAnswer" => NoAnswer
+  | "passed" => Passed
+  | "failed" => Failed
+  | unkownStatus =>
+    Rollbar.error(
+      "Unkown status:" ++ (unkownStatus ++ "recived in CourseReview__SubmissionChecklist"),
+    )
+    NoAnswer
+  }
+
+fn makeArrayFromJs = (files, checklist) =>
+  checklist->Js.Array.map(c =>
+    make(
+      ~title=c["title"],
+      ~result=makeResult(c["result"], c["kind"], makeFiles(files)),
+      ~status=makeStatus(c["status"]),
+    )
+  )
+
+fn decodeFile = json => {
+  open Json.Decode
+  {
+    name: json->field("name", string),
+    url: json->field("url", string),
+    id: json->field("id", string),
+  }
+}
+
+fn decode = (files, json) => {
+  open Json.Decode
+  {
+    result: makeResult(json->field("result", string), json->field("kind", string), files),
+    status: makeStatus(json->field("status", string)),
+    title: json->field("title", string),
+  }
+}
+
+fn updateStatus = (checklist, index, status) =>
+  checklist->Array.mapi((i, t) =>
+    i == index ? make(~title=t.title, ~result=t.result, ~status) : t
+  )
+
+fn makeNoAnswer = (index, checklist) => updateStatus(checklist, index, NoAnswer)
+
+fn makeFailed = (index, checklist) => updateStatus(checklist, index, Failed)
+
+fn makePassed = (index, checklist) => updateStatus(checklist, index, Passed)
+
+fn encodeKind = t =>
+  switch t.result {
+  | ShortText(_) => "shortText"
+  | LongText(_) => "longText"
+  | Link(_) => "link"
+  | Files(_) => "files"
+  | MultiChoice(_) => "multiChoice"
+  }
+
+fn encodeResult = t =>
+  switch t.result {
+  | ShortText(t)
+  | LongText(t)
+  | Link(t) => t
+  | MultiChoice(_)
+  | Files(_) => "files"
+  }
+
+fn encodeStatus = t =>
+  switch t.status {
+  | NoAnswer => "noAnswer"
+  | Passed => "passed"
+  | Failed => "failed"
+  }
+
+fn encode = t => {
+  open Json.Encode
+  object_(list{
+    ("title", t.title->string),
+    ("kind", encodeKind(t)->string),
+    ("status", encodeStatus(t)->string),
+    ("result", encodeResult(t)->string),
+  })
+}
+
+fn encodeArray = checklist =>
+  checklist->{
+    open Json.Encode
+    array(encode)
+  }
+

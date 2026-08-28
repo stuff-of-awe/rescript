@@ -1,0 +1,15 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Webapi__Dom__NonDocumentTypeChildNode;
+
+/* Mixin */
+module Impl = (
+  T: {
+    struct t
+  },
+) => {
+  @get @return(nullable) external previousElementSibling: T.t => option<Dom.element> = ""
+  @get @return(nullable) external nextElementSibling: T.t => option<Dom.element> = ""
+}
+

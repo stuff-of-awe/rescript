@@ -1,0 +1,37 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module BeltTest;
+
+open Belt.List
+
+@raises(Not_found)
+fn lstHead1 = l => l->Belt.List.headExn
+
+@raises(Not_found)
+fn lstHead2 = l => l->Belt_List.headExn
+
+@raises(Not_found)
+fn mapGetExn1 = (s, k) => s->Belt.Map.Int.getExn(k)
+
+@raises(Not_found)
+fn mapGetExn2 = (s, k) => s->Belt_Map.Int.getExn(k)
+
+@raises(Not_found)
+fn mapGetExn3 = (s, k) => s->Belt_MapInt.getExn(k)
+
+@raises(Not_found)
+fn mapGetExn4 = (s, k) => s->Belt.Map.String.getExn(k)
+
+@raises(Not_found)
+fn mapGetExn5 = (s, k) => s->Belt_Map.String.getExn(k)
+
+@raises(Not_found)
+fn mapGetExn6 = (s, k) => s->Belt_MapString.getExn(k)
+
+@raises(Not_found)
+fn mapGetExn7 = (s, k) => s->Belt.Map.getExn(k)
+
+@raises(Not_found)
+fn mapGetExn8 = (s, k) => s->Belt_Map.getExn(k)
+

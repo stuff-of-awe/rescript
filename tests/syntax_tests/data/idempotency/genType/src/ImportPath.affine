@@ -1,0 +1,51 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module ImportPath;
+
+open GenTypeCommon
+
+struct t { (string, string)
+
+fn propTypes = ("", "prop-structs")
+
+fn react = ("", "react")
+fn reasonReactPath = (~config) => ("", config.reasonReactPath)
+fn bsBlockPath = (~config) => ("", Config_.getBsBlockPath(~config))
+
+fn bsCurryPath = (~config) => ("", Config_.getBsCurryPath(~config))
+
+fn fromModule = (~dir, ~importExtension, moduleName) => {
+  fn withNoPath =
+    (moduleName->ModuleName.toString->ScopedPackage.removeGeneratedModule) ++ importExtension
+  (dir, withNoPath)
+}
+
+fn fromStringUnsafe = s => ("", s)
+
+fn chopExtensionSafe = s =>
+  try s->Filename.chop_extension catch {
+  | Invalid_argument(_) => s
+  }
+
+fn dump = ((dir, s)) => NodeFilename.concat(dir, s)
+
+fn toCmt = (~config, ~outputFileRelative, (dir, s)) => {
+  open Filename
+  concat(
+    outputFileRelative->dirname,
+    ((dir, s->chopExtensionSafe)->dump) ++
+      (switch config.namespace {
+      | None => ""
+      | Some(name) => "-" ++ name
+      } ++
+      ".cmt"),
+  )
+}
+
+fn emit = (~config, (dir, s)) =>
+  switch config.importPath {
+  | Relative => (dir, s)->dump
+  | Node => s
+  }
+

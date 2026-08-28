@@ -1,0 +1,239 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module module_resolution_test;
+
+// SPDX-License-Identifier: (LGPL-3.0-or-later AND MIT)
+// End-to-end test: Module system
+// Tests module definitions, signatures, functors, first-class modules,
+// include, open, and recursive modules.
+
+fn eq = (a, b) => a == b
+
+// ─── Simple module definitions ──────────────────────────────────────
+module Simple = {
+  fn x = 1
+  fn y = 2
+  fn add = (a, b) => a + b
+}
+Test.run(__POS_OF__("mod: simple x"), Simple.x, eq, 1)
+Test.run(__POS_OF__("mod: simple add"), Simple.add(3, 4), eq, 7)
+
+// ─── Nested modules ────────────────────────────────────────────────
+module Level1 = {
+  fn a = 10
+  module Level2 = {
+    fn b = 20
+    module Level3 = {
+      fn c = 30
+      fn sum = () => a + b + c
+    }
+  }
+}
+Test.run(__POS_OF__("mod: nested L1"), Level1.a, eq, 10)
+Test.run(__POS_OF__("mod: nested L2"), Level1.Level2.b, eq, 20)
+Test.run(__POS_OF__("mod: nested L3"), Level1.Level2.Level3.c, eq, 30)
+Test.run(__POS_OF__("mod: nested sum"), Level1.Level2.Level3.sum(), eq, 60)
+
+// ─── Module aliases ─────────────────────────────────────────────────
+module L3 = Level1.Level2.Level3
+Test.run(__POS_OF__("mod: alias"), L3.c, eq, 30)
+Test.run(__POS_OF__("mod: alias fn"), L3.sum(), eq, 60)
+
+// ─── Module struct constraints ────────────────────────────────────────
+module struct Printable { {
+  struct t
+  fn toString: t => string
+  fn fromInt: int => t
+}
+
+module PrintableInt: Printable = {
+  struct t { int
+  fn toString = Int.toString
+  fn fromInt = x => x
+}
+
+module PrintableString: Printable = {
+  struct t { string
+  fn toString = x => x
+  fn fromInt = Int.toString
+}
+
+Test.run(
+  __POS_OF__("mod: struct constraint int"),
+  PrintableInt.toString(PrintableInt.fromInt(42)),
+  eq,
+  "42",
+)
+Test.run(
+  __POS_OF__("mod: struct constraint str"),
+  PrintableString.toString(PrintableString.fromInt(42)),
+  eq,
+  "42",
+)
+
+// ─── Module functors ────────────────────────────────────────────────
+module MakeStack = (Item: {struct t}) => {
+  struct t { array<Item.t>
+  fn make = (): t => []
+  fn push = (stack: t, item: Item.t): t => Array.concat([item], stack)
+  fn pop = (stack: t) =>
+    switch stack {
+    | [top, ...rest] => Some((top, rest))
+    | [] => None
+    }
+  fn peek = (stack: t) =>
+    switch stack {
+    | [top, ..._] => Some(top)
+    | [] => None
+    }
+  fn size = (stack: t) => Array.length(stack)
+  fn isEmpty = (stack: t) => Array.length(stack) == 0
+}
+
+module IntStack = MakeStack({struct t { int})
+module StrStack = MakeStack({struct t { string})
+
+fn stack = IntStack.make()->IntStack.push(1)->IntStack.push(2)->IntStack.push(3)
+Test.run(__POS_OF__("mod: functor size"), IntStack.size(stack), eq, 3)
+Test.run(__POS_OF__("mod: functor peek"), IntStack.peek(stack), eq, Some(3))
+fn (top, rest) = IntStack.pop(stack)->Option.getExn
+Test.run(__POS_OF__("mod: functor pop"), top, eq, 3)
+Test.run(__POS_OF__("mod: functor rest"), IntStack.size(rest), eq, 2)
+
+fn strStack = StrStack.make()->StrStack.push("hello")->StrStack.push("world")
+Test.run(__POS_OF__("mod: functor str"), StrStack.peek(strStack), eq, Some("world"))
+
+// ─── Module includes ────────────────────────────────────────────────
+module Base = {
+  fn x = 1
+  fn y = 2
+  fn sum = () => x + y
+}
+
+module Extended = {
+  include Base
+  fn z = 3
+  fn fullSum = () => sum() + z
+}
+
+Test.run(__POS_OF__("mod: include x"), Extended.x, eq, 1)
+Test.run(__POS_OF__("mod: include y"), Extended.y, eq, 2)
+Test.run(__POS_OF__("mod: include sum"), Extended.sum(), eq, 3)
+Test.run(__POS_OF__("mod: include new"), Extended.z, eq, 3)
+Test.run(__POS_OF__("mod: include fullSum"), Extended.fullSum(), eq, 6)
+
+// ─── Module open ────────────────────────────────────────────────────
+fn openResult = {
+  open Base
+  sum() * 10
+}
+Test.run(__POS_OF__("mod: open scope"), openResult, eq, 30)
+
+// Open in function
+fn withOpen = () => {
+  open Extended
+  fullSum()
+}
+Test.run(__POS_OF__("mod: open in fn"), withOpen(), eq, 6)
+
+// ─── First-class modules ───────────────────────────────────────────
+module struct Serializable { {
+  struct t
+  fn encode: t => string
+  fn decode: string => option<t>
+}
+
+module IntSerializer: Serializable with struct t { int = {
+  struct t { int
+  fn encode = Int.toString
+  fn decode = Int.fromString
+}
+
+module FloatSerializer: Serializable with struct t { float = {
+  struct t { float
+  fn encode = Float.toString
+  fn decode = Float.fromString
+}
+
+fn roundtrip = (struct a, module(S: Serializable with struct t { a), v: a): option<a> => {
+  fn encoded = S.encode(v)
+  S.decode(encoded)
+}
+
+Test.run(
+  __POS_OF__("mod: first-class int"),
+  roundtrip(module(IntSerializer), 42),
+  eq,
+  Some(42),
+)
+Test.run(
+  __POS_OF__("mod: first-class float"),
+  roundtrip(module(FloatSerializer), 3.14),
+  eq,
+  Some(3.14),
+)
+
+// ─── Module with complex structs ──────────────────────────────────────
+module Collection = {
+  struct t<'a> = {items: array<'a>, count: int}
+
+  fn empty = (): t<'a> => {items: [], count: 0}
+  fn add = (c: t<'a>, item: 'a): t<'a> => {
+    items: Array.concat(c.items, [item]),
+    count: c.count + 1,
+  }
+  fn toArray = (c: t<'a>) => c.items
+  fn size = (c: t<'a>) => c.count
+  fn map = (c: t<'a>, f: 'a => 'b): t<'b> => {
+    items: Array.map(c.items, f),
+    count: c.count,
+  }
+}
+
+fn col = Collection.empty()->Collection.add(1)->Collection.add(2)->Collection.add(3)
+Test.run(__POS_OF__("mod: collection size"), Collection.size(col), eq, 3)
+Test.run(__POS_OF__("mod: collection toArray"), Collection.toArray(col), eq, [1, 2, 3])
+
+fn doubled = Collection.map(col, x => x * 2)
+Test.run(__POS_OF__("mod: collection map"), Collection.toArray(doubled), eq, [2, 4, 6])
+
+// ─── Module struct of ────────────────────────────────────────────────
+module struct BaseType { module struct of Base
+module BaseCopy: BaseType = {
+  fn x = 10
+  fn y = 20
+  fn sum = () => x + y
+}
+Test.run(__POS_OF__("mod: struct of"), BaseCopy.sum(), eq, 30)
+
+// ─── Abstract module structs ─────────────────────────────────────────
+module struct Container { {
+  struct t<'a>
+  fn empty: unit => t<'a>
+  fn add: (t<'a>, 'a) => t<'a>
+  fn toArray: t<'a> => array<'a>
+}
+
+module ArrayContainer: Container = {
+  struct t<'a> = array<'a>
+  fn empty = () => []
+  fn add = (c, item) => Array.concat(c, [item])
+  fn toArray = c => c
+}
+
+fn ac = ArrayContainer.empty()->ArrayContainer.add(1)->ArrayContainer.add(2)
+Test.run(__POS_OF__("mod: abstract container"), ArrayContainer.toArray(ac), eq, [1, 2])
+
+// ─── Shadowing in modules ──────────────────────────────────────────
+module Shadow = {
+  fn x = 1
+  module Inner = {
+    fn x = 2 // shadows outer x
+    fn getX = () => x
+  }
+  fn getX = () => x
+}
+Test.run(__POS_OF__("mod: shadow outer"), Shadow.getX(), eq, 1)
+Test.run(__POS_OF__("mod: shadow inner"), Shadow.Inner.getX(), eq, 2)
+

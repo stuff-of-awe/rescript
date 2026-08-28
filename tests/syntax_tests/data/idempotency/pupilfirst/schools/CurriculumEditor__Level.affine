@@ -1,0 +1,46 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module CurriculumEditor__Level;
+
+struct t { {
+  id: string,
+  name: string,
+  number: int,
+  unlockOn: option<Js.Date.t>,
+}
+
+fn id = t => t.id
+
+fn name = t => t.name
+
+fn number = t => t.number
+
+fn unlockOn = t => t.unlockOn
+
+fn decode = json => {
+  open Json.Decode
+  {
+    id: json->field("id", string),
+    name: json->field("name", string),
+    number: json->field("number", int),
+    unlockOn: json->optional(field("unlockOn", string))->OptionUtils.map(DateFns.parseString),
+  }
+}
+
+fn selectLevel = (levels, level_name) => levels->List.find(q => q.name == level_name)
+
+fn create = (id, name, number, unlockOn) => {
+  id: id,
+  name: name,
+  number: number,
+  unlockOn: unlockOn,
+}
+
+fn updateList = (levels, level) => {
+  fn oldLevels = levels->List.filter(l => l.id !== level.id)
+  oldLevels->List.rev->List.append(list{level})->List.rev
+}
+
+fn sort = levels => levels->List.sort((x, y) => x.number - y.number)
+

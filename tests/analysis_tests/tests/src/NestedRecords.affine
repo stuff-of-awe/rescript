@@ -1,0 +1,34 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module NestedRecords;
+
+//
+struct options { {
+  extra: {
+    name: string,
+    superExtra: {age: int},
+  },
+}
+
+fn options = {
+  extra: {
+    name: "test",
+    superExtra: {
+      age: 2222,
+    },
+  },
+}
+
+// options
+//   ^hov
+
+// options.extra
+//           ^hov
+
+// options.extra.superExtra
+//                        ^hov
+
+// options.extra.superExtra.age
+//                           ^hov
+

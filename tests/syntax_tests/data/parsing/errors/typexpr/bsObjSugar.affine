@@ -1,0 +1,55 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module bsObjSugar;
+
+struct state { {
+  "url"
+  "protocols": array<string>
+}
+
+struct state { {
+  @attr "url"
+  "protocols": array<string>
+}
+
+struct state { {
+  "url": string,
+  "protocols"
+  "websocket": Websocket.t,
+}
+
+struct state { {
+  "url": string,
+  "protocols"
+}
+
+struct state { {
+  "send": string =>
+}
+
+struct state { {
+  "age": ,
+  "name": string
+}
+
+struct state { {
+  @set "age": ,
+  "name": string
+}
+
+struct state { {.. "age": }
+struct state { {
+  ..
+  "age" 
+  "name": string
+}
+
+struct websocket { {
+  "id":
+  "channel": channelTyp
+}
+
+struct websocket { {
+  "id"
+

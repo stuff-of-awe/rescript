@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module docComments;
+
+@ocaml.doc(" foo ")
+fn x = 1
+
+@ocaml.doc("")
+fn x = 1
+
+/* ** foo */
+fn x = 1
+
+/* **** foo */
+fn x = 1
+

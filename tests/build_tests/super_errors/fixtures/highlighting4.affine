@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module highlighting4;
+
+@@warnerror("A")
+/* single char highlighted */
+@deprecated
+struct a { int
+struct b { a
+

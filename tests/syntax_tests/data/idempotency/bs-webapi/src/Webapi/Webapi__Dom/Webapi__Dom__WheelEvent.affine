@@ -1,0 +1,27 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Webapi__Dom__WheelEvent;
+
+struct t { Dom.wheelEvent
+
+include Webapi__Dom__Event.Impl({
+  struct t { t
+})
+include Webapi__Dom__UiEvent.Impl({
+  struct t { t
+})
+include Webapi__Dom__MouseEvent.Impl({
+  struct t { t
+})
+
+@new external make: string => t = "WheelEvent"
+@new external makeWithOptions: (string, {..}) => t = "WheelEvent"
+
+@get external deltaX: t => float = ""
+@get external deltaY: t => float = ""
+@get external deltaZ: t => float = ""
+@get external deltaMode: t => int = ""
+fn deltaMode: t => Webapi__Dom__Types.deltaMode = self =>
+  Webapi__Dom__Types.decodeDeltaMode(deltaMode(self))
+

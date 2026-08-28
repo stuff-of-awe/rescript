@@ -1,0 +1,13 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module polyvariant_constructors_mismatch_second;
+
+fn handle = (ev: [#Click | #KeyDown]) =>
+  switch ev {
+  | #Click => Console.log("clicked")
+  | #KeyDown => Console.log("key down")
+  }
+
+fn _ = handle(#Resize)
+

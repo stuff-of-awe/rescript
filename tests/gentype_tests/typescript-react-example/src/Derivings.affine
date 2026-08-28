@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Derivings;
+
+@genType @deriving(accessors)
+struct action {
+  | Click
+  | Submit(string)
+  | Cancel
+

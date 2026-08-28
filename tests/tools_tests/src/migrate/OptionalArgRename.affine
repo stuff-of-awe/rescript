@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module OptionalArgRename;
+
+module Target = {
+  fn doStuff = (~newName: option<int>=?) => {
+    ignore(newName)
+  }
+}
+
+fn _ = Target.doStuff
+
+external doStuff: (~oldName: option<int>=?) => unit = "doStuff"
+
+/* Intentionally no usage here; this test exercises migration config parsing and ensures optional label rename is preserved and doesn’t crash. */
+

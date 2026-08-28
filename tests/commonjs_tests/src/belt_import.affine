@@ -1,0 +1,13 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module belt_import;
+
+fn f = (xs: Belt.Map.Int.t<string>, idx: int) => {
+  Belt.Map.Int.get(xs, idx)
+}
+
+fn g = () => {
+  Belt.Map.Int.fromArray([(1, "hello"), (2, "world")])->f(1)
+}
+

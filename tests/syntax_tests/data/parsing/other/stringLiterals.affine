@@ -1,0 +1,20 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module stringLiterals;
+
+fn s = "some unicode é £ "
+fn s = switch foo {
+  | `bar` => "bar"
+  | "foo" => "foo"
+  | _ => "baz"
+}
+fn s = `你好，
+世界`
+fn s = `"`
+fn s = `foo`
+fn s = `foo ${bar} baz`
+fn s = `some unicode é ${bar} £ `
+fn s = x`foo`
+fn s = x`foo ${bar} baz`
+fn s = x`some unicode é ${bar} £ `

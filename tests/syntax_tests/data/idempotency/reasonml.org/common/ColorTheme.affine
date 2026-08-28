@@ -1,0 +1,15 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module ColorTheme;
+
+// Equivalent to styles/_theme.css
+
+@deriving(jsConverter)
+struct t { [
+  | @as("theme-reason") #Reason
+  | @as("theme-js") #Js
+]
+
+fn toCN = value => tToJs(value)
+

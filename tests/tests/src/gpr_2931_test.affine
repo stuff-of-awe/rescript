@@ -1,0 +1,24 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module gpr_2931_test;
+
+open Mocha
+open Test_utils
+
+fn fake_c2 = (a_struct, b_struct) =>
+  switch (a_struct, b_struct) {
+  | ("undefined", _) => -1
+  | (_, "undefined") => 1
+  | ("string", _) => 1
+  | ("number", "number") => 33
+  | ("number", _) => 3
+  | _ => 0
+  }
+
+describe(__MODULE__, () => {
+  test("fake comparison function", () => {
+    eq(__LOC__, 3, fake_c2("number", "xx"))
+  })
+})
+

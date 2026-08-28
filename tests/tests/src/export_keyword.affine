@@ -1,0 +1,10 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module export_keyword;
+
+fn case = 3
+fn window = 2
+
+fn \"switch" = 3
+

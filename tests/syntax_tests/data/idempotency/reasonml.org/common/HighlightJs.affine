@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module HighlightJs;
+
+@deriving(abstract)
+struct highlightResult { {value: string}
+
+@module("highlight.js/lib/highlight")
+external highlight: (~lang: string, ~value: string) => highlightResult = "highlight"
+

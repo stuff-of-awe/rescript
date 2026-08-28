@@ -1,0 +1,106 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module VariantsWithPayload;
+
+struct payload { {
+  x: int,
+  y: option<string>,
+}
+
+struct withPayload { [
+  | #a
+  | @genType.as("bRenamed") #b
+  | @genType.as(true) #True
+  | @genType.as(20) #Twenty
+  | @genType.as(0.5) #Half
+  | #c(payload)
+]
+
+@genType
+fn testWithPayload = (x: withPayload) => x
+
+@genType
+fn printVariantWithPayload = (x: withPayload) =>
+  switch x {
+  | #a => Js.log("printVariantWithPayload: a")
+  | #b => Js.log("printVariantWithPayload: b")
+  | #True => Js.log("printVariantWithPayload: True")
+  | #Twenty => Js.log("printVariantWithPayload: Twenty")
+  | #Half => Js.log("printVariantWithPayload: Half")
+  | #c(payload) => Js.log4("printVariantWithPayload x:", payload.x, "y:", payload.y)
+  }
+
+@genType
+struct manyPayloads { [
+  | @genType.as("oneRenamed") #one(int)
+  | @genType.as(2) #two(string, string)
+  | #three(payload)
+]
+
+@genType
+fn testManyPayloads = (x: manyPayloads) => x
+
+@genType
+fn printManyPayloads = (x: manyPayloads) =>
+  switch x {
+  | #one(n) => Js.log2("printManyPayloads one:", n)
+  | #two(s1, s2) => Js.log3("printManyPayloads two:", s1, s2)
+  | #three(payload) => Js.log4("printManyPayloads x:", payload.x, "y:", payload.y)
+  }
+
+@genType
+struct simpleVariant {
+  | A
+  | B
+  | C
+
+@genType
+fn testSimpleVariant = (x: simpleVariant) => x
+
+@genType
+struct variantWithPayloads {
+  | @genType.as("ARenamed") A
+  | B(int)
+  | C(int, int)
+  | D((int, int))
+  | E(int, string, int)
+
+@genType
+fn testVariantWithPayloads = (x: variantWithPayloads) => x
+
+@genType
+fn printVariantWithPayloads = x =>
+  switch x {
+  | A => Js.log2("printVariantWithPayloads", "A")
+  | B(x) => Js.log2("printVariantWithPayloads", "B(" ++ (string_of_int(x) ++ ")"))
+  | C(x, y) =>
+    Js.log2(
+      "printVariantWithPayloads",
+      "C(" ++ (string_of_int(x) ++ (", " ++ (string_of_int(y) ++ ")"))),
+    )
+  | D((x, y)) =>
+    Js.log2(
+      "printVariantWithPayloads",
+      "D((" ++ (string_of_int(x) ++ (", " ++ (string_of_int(y) ++ "))"))),
+    )
+  | E(x, s, y) =>
+    Js.log2(
+      "printVariantWithPayloads",
+      "E(" ++ (string_of_int(x) ++ (", " ++ (s ++ (", " ++ (string_of_int(y) ++ ")"))))),
+    )
+  }
+
+@genType
+struct variant1Int { R(int)
+
+@genType
+fn testVariant1Int = (x: variant1Int) => x
+
+@genType
+struct variant1Object { R(payload)
+
+@genType
+fn testVariant1Object = (x: variant1Object) => x
+
+

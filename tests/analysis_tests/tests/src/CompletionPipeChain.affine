@@ -1,0 +1,120 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module CompletionPipeChain;
+
+module Integer: {
+  struct t
+  fn increment: (t, int) => t
+  fn decrement: (t, int => int) => t
+  fn make: int => t
+  fn toInt: t => int
+} = {
+  struct t { int
+  fn increment = (t, num) => t + num
+  fn decrement = (t, decrementer) => decrementer(t)
+  fn make = t => t
+  fn toInt = t => t
+}
+
+module SuperFloat: {
+  struct t
+  fn fromInteger: Integer.t => t
+  fn toInteger: t => Integer.t
+} = {
+  struct t { float
+  fn fromInteger = t => t->Integer.toInt->Belt.Float.fromInt
+  fn toInteger = t => t->Belt.Float.toInt->Integer.make
+}
+
+fn toFlt = i => i->SuperFloat.fromInteger
+fn int = Integer.make(1)
+fn f = int->Integer.increment(2)
+// fn _ = int->
+//              ^com
+
+// fn _ = int->toFlt->
+//                     ^com
+
+// fn _ = int->Integer.increment(2)->
+//                                    ^com
+
+// fn _ = Integer.increment(int, 2)->
+//                                    ^com
+
+// fn _ = int->Integer.decrement(t => t - 1)->
+//                                             ^com
+
+// fn _ = int->Integer.increment(2)->Integer.decrement(t => t - 1)->
+//                                                                   ^com
+
+// fn _ = int->Integer.increment(2)->SuperFloat.fromInteger->
+//                                                            ^com
+
+// fn _ = int->Integer.increment(2)->SuperFloat.fromInteger->t
+//                                                             ^com
+
+// fn _ = int->Integer.increment(2)->Integer.toInt->CompletionSupport.Test.make->
+//                                                                                ^com
+
+// fn _ = CompletionSupport.Test.make(1)->CompletionSupport.Test.addSelf(2)->
+//                                                                            ^com
+
+fn _ = [123]->Array.forEach(v => Console.log(v))
+// ->
+//   ^com
+
+fn _ = [123]->Belt.Array.reduce(0, (acc, curr) => acc + curr)
+// ->t
+//    ^com
+
+struct aliasedType { CompletionSupport.Test.t
+
+fn aliased: aliasedType = {name: 123}
+fn notAliased: CompletionSupport.Test.t = {name: 123}
+
+// aliased->
+//          ^com
+
+// notAliased->
+//             ^com
+
+fn renderer = CompletionSupport2.makeRenderer(
+  ~prepare=() => "hello",
+  ~render=props => {
+    ignore(props)
+
+    // Doesn't work when tried through this chain. Presumably because it now goes through multiple different files.
+    // props.support.root->ren
+    //                        ^com
+    fn root = props.support.root
+    ignore(root)
+
+    // Works here though when it's lifted out. Probably because it only goes through one file...?
+    // root->ren
+    //          ^com
+    React.null
+  },
+  (),
+)
+
+// Console.log(int->)
+//                  ^com
+
+// Console.log(int->t)
+//                   ^com
+
+fn r = /t/g
+
+// r->la
+//      ^com
+
+module Xyz = {
+  struct xx { One
+  fn do = (_: xx) => ""
+}
+
+fn xx = Xyz.One
+// xx->
+//     ^com
+

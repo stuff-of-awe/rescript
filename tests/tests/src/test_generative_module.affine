@@ -1,0 +1,15 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module test_generative_module;
+
+module M = (): {
+  struct t
+  fn v: t
+} => {
+  struct t { int
+  fn v = 3
+}
+
+module V = M()
+

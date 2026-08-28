@@ -1,0 +1,212 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module MultiselectDropdown__Example;
+
+fn str = React.string
+
+module DetailedExample = {
+  module Selectable = {
+    struct rec t =
+      | City(name)
+      | State(name)
+      | Country(name)
+      | Search(string)
+    and name = string
+
+    fn label = t => {
+      fn labelString = switch t {
+      | City(_) => "City"
+      | State(_) => "State"
+      | Country(_) => "Country"
+      | Search(_) => "Search"
+      }
+      Some(labelString)
+    }
+
+    fn value = t =>
+      switch t {
+      | City(name) => name
+      | State(name) => name
+      | Country(name) => name
+      | Search(input) => input
+      }
+
+    fn searchString = t =>
+      switch t {
+      | City(name) => "city " ++ name
+      | State(name) => "state" ++ name
+      | Country(name) => "country" ++ name
+      | Search(input) => input
+      }
+
+    fn color = t =>
+      switch t {
+      | City(_) => "orange"
+      | State(_) => "green"
+      | Country(_) => "blue"
+      | Search(_) => "purple"
+      }
+
+    fn makeCity = name => City(name)
+    fn makeState = name => State(name)
+    fn makeCountry = name => Country(name)
+    fn makeSearch = input => Search(input)
+  }
+
+  module Multiselect = MultiselectDropdown.Make(Selectable)
+
+  struct state { {
+    searchInput: string,
+    selected: array<Selectable.t>,
+  }
+
+  fn unselected = searchInput => {
+    fn citySuggestions =
+      [
+        "Chicago",
+        "San Francisco",
+        "Los Angeles",
+        "Busan",
+        "Jerusalem",
+        "Bangalore",
+        "Cochin",
+        "Chennai",
+      ]->Array.map(t => Selectable.makeCity(t))
+
+    fn stateSuggestions =
+      [
+        "Washington",
+        "California",
+        "Mississippi",
+        "Kuala Lumpur",
+        "Kerala",
+        "Karnataka",
+        "Tamil Nadu",
+      ]->Array.map(l => Selectable.makeState(l))
+
+    fn countrySuggestions =
+      ["India", "USA", "Canada", "China", "Japan", "Egypt", "Korea"]->Array.map(l =>
+        Selectable.makeCountry(l)
+      )
+
+    fn searchSuggestion =
+      searchInput->Js.String.trim == "" ? [] : [Selectable.makeSearch(searchInput)]
+
+    searchSuggestion
+    ->Array.append(citySuggestions)
+    ->Array.append(stateSuggestions)
+    ->Array.append(countrySuggestions)
+  }
+
+  fn select = (setState, selectable) =>
+    setState(s => {
+      searchInput: "",
+      selected: [selectable]->Array.append(s.selected),
+    })
+
+  fn deselect = (selected, setState, selectable) => {
+    fn newSelected = selected->Js.Array.filter(s => s != selectable)
+    setState(_ => {searchInput: "", selected: newSelected})
+  }
+
+  fn updateSearchInput = (setState, searchInput) => setState(s => {...s, searchInput: searchInput})
+
+  @react.component
+  fn make = () => {
+    fn (state, setState) = React.useState(() => {searchInput: "", selected: []})
+    <div className="mt-4">
+      <h2 className="text-xl font-semibold"> {"Detailed Example"->str} </h2>
+      <div className="mt-4">
+        <label
+          className="block text-xs font-semibold"
+          htmlFor="MultiselectDropdown__search-input-detailed-example">
+          {"Filter by:"->str}
+        </label>
+      </div>
+      <Multiselect
+        unselected={unselected(state.searchInput)}
+        selected=state.selected
+        onSelect={select(setState)}
+        onDeselect={deselect(state.selected, setState)}
+        value=state.searchInput
+        onChange={updateSearchInput(setState)}
+        placeholder="Type city, state or country"
+      />
+    </div>
+  }
+}
+
+module MinimalExample = {
+  module Selectable = {
+    struct rec t =
+      | City(pincode, name)
+      | Country(countryCode, name)
+    and pincode = string
+    and countryCode = string
+    and name = string
+
+    fn label = _t => None
+
+    fn value = t =>
+      switch t {
+      | City(_pincode, name) => name
+      | Country(_countryCode, name) => name
+      }
+
+    fn searchString = t => t->value
+    fn color = _t => "gray"
+
+    fn makeCountry = (~name, ~countryCode) => Country(countryCode, name)
+    fn makeCity = (~name, ~pincode) => City(pincode, name)
+  }
+
+  // create a Multiselect
+  module Multiselect = MultiselectDropdown.Make(Selectable)
+
+  struct state { {
+    selected: array<Selectable.t>,
+    searchString: string,
+  }
+
+  fn unselected = [
+    Selectable.makeCity(~name="Delhi", ~pincode=""),
+    Selectable.makeCountry(~name="India", ~countryCode="91"),
+    Selectable.makeCity(~name="Washington D.C", ~pincode=""),
+    Selectable.makeCountry(~name="USA", ~countryCode="1"),
+  ]
+
+  fn deselect = (selected, setState, selectable) => {
+    fn newSelected = selected->Js.Array.filter(s => s != selectable)
+    setState(_ => {searchString: "", selected: newSelected})
+  }
+
+  @react.component
+  fn make = () => {
+    fn (state, setState) = React.useState(() => {searchString: "", selected: []})
+    <div className="mt-4">
+      <h2 className="text-xl font-semibold"> {"Minimal Example"->str} </h2>
+      <div className="mt-4">
+        <label className="block text-xs font-semibold" htmlFor="MultiselectDropdown__search-input">
+          {"Filter by:"->str}
+        </label>
+      </div>
+      <Multiselect
+        unselected
+        selected=state.selected
+        onSelect={selectable =>
+          setState(s => {
+            searchString: "",
+            selected: [selectable]->Array.append(s.selected),
+          })}
+        onDeselect={deselect(state.selected, setState)}
+        value=state.searchString
+        onChange={searchString => setState(s => {...s, searchString: searchString})}
+      />
+    </div>
+  }
+}
+
+ReactDOMRe.renderToElementWithId(<DetailedExample />, "DetailedExample")
+ReactDOMRe.renderToElementWithId(<MinimalExample />, "MinimalExample")
+

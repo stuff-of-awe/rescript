@@ -1,0 +1,9 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module ModuleA;
+
+fn unusedValue = 42
+
+fn hello = () => Console.log("hello")
+

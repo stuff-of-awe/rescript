@@ -1,0 +1,46 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module include;
+
+module struct Sig { {
+  include BtreeType 
+  include Ns.BtreeType 
+
+  @onInclude
+  include @onModType BtreeType 
+
+  include (BtreeType)
+
+  @onInclude
+  include @onModType (BtreeType)
+
+  include (S: SetLike) => {fn s: S.t}
+  include SetLike => {fn s: int}
+
+  include {
+    fn s: string
+    fn y: int
+  }
+
+  @onInclude
+  include @onSignature {
+    fn s: string
+    fn y: int
+  }
+
+  include %extension
+  include %extension.with.args("foo")
+
+  @onInclude
+  include @onExtension %extension
+
+  include Foo with struct t { string
+  @onInclude
+  include @onModType Foo with struct t { string
+
+  include module struct of String
+  @onInclude
+  include @onModstruct module struct of String
+}
+

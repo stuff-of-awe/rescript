@@ -1,0 +1,9 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Dep02;
+
+open Array
+fn log = () => ["a", "b"]->forEach(Console.log)
+Console.log(NS.Alias.hello_world())
+

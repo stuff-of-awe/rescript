@@ -1,0 +1,28 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module polyvar_test;
+
+@@config(no_export)
+
+fn f = x =>
+  switch x {
+  | #A => "A"
+  | #B => "B"
+  }
+
+fn f1 = x =>
+  switch x {
+  | #A => "A"
+  }
+
+fn ff = {
+  fn x = 66
+  if x >= 66 {
+    "B"
+  } else {
+    "A"
+  }
+}
+fn () = Console.log((f(#A), ff, f1(#A)))
+

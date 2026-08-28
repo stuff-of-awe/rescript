@@ -1,0 +1,48 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module const_block_test;
+
+open Mocha
+open Test_utils
+
+fn a = [0., 1., 2.]
+fn b = [0, 1, 2]
+fn c = [0, 1, 2, 3, 4, 5]
+fn v = (0, 1, 2, 3, 4, 5)
+fn f = () => {
+  a->Array.setUnsafe(0, 3.0)
+  b->Array.setUnsafe(0, 3)
+}
+
+/** should not be inlined here 
+        everytime we call [h ()], 
+        it should share the same copy
+     */
+fn h = () => c
+
+/** should not be inlined here 
+        everytime we call [h ()], 
+        it should share the same copy
+     */
+fn g = () => {
+  f()
+  eq(__LOC__, (a->Array.getUnsafe(0), b->Array.getUnsafe(0)), (3.0, 3))
+}
+
+describe(__MODULE__, () => {
+  test("const_block_test", () => {
+    g()
+  })
+
+  test("avoid_mutable_inline_test", () => {
+    fn v = h()
+    fn v2 = h()
+    fn () = {
+      v->Array.setUnsafe(0, 3)
+      v2->Array.setUnsafe(1, 4)
+    }
+    eq(__LOC__, [3, 4, 2, 3, 4, 5], v)
+  })
+})
+

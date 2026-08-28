@@ -1,0 +1,118 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module arrow;
+
+struct t { (string, string) => string
+struct t { (~firstName: string, ~lastName: string) => string
+struct t { (~firstName: string=?, ~lastName: string=?) => string
+
+struct t { (string, string, superLongIdentifierHere, superLongIdentifierHere, superLongIdentifierHere) => okok
+
+struct t { (~firstName: string, ~lastName: string, ~long:  superLongIdentifierHere=?, ~long2: superLongIdentifierHere=?, ~long3: superLongIdentifierHere=?) => string
+
+
+struct t { (_, structConstr<'a, state, 'foo>, 'x as 'y, module(S), %extension) => string
+
+external c_binding: (string, string, superLongIdentifierHere, superLongIdentifierHere, superLongIdentifierHere) => okok = "c_binding_external_primitive"
+
+external c_binding: (~any: _, string, ~firstClassModule: module(Hashmap with struct key { string and struct value { int and struct superLongThingHere { definitelyLineBreak)=?, ~structConstr: structConstr<superLongIdentifierHere, superLongIdentifierHere, superLongIdentifierHere>, ~subArrow: (~subArrow: 'a1, ~subArrowParameter: 'a2, ~subArrowParameter3: loooooooongTypExpr) => (foo, bar, baz) ,~subArrow2: (~subArrow: 'a1, ~subArrowParameter: 'a2, ~subArrowParameter3: loooooooongTypExpr) => (foo, bar, baz, veryLooooooooooooooooongTupleTypeHere, veryLooooooooooooooooongTupleTypeHere, shoulBreakThatLine ), ~jsObject: {"name": string, "otherLongName": evenLongerType, "woooooooooooooo": excitingTypeHereBecauseItWillBreakthatLine}=?) => okok = "c_binding_external_primitive"
+
+struct t { (~firstName: string, ~lastName: string) => {
+  "name": string,
+  "age": int,
+  "moreProps": superLongIdentifierHere,
+  "moreProps2": superLongIdentifierHere2,
+  "moreProps3": superLongIdentifierHere3,
+  "moreProps4": superLongIdentifierHere4,
+}
+
+struct t { (~firstName: string, ~lastName: string) => (
+  name, string,
+  age, int,
+  moreProps, superLongIdentifierHere,
+  moreProps2, superLongIdentifierHere2,
+  moreProps3, superLongIdentifierHere3,
+  moreProps4, superLongIdentifierHere4
+)
+
+struct t { (~firstName: string, ~lastName: string) => structConstr<
+  name, string,
+  age, int,
+  moreProps, superLongIdentifierHere,
+  moreProps2, superLongIdentifierHere2,
+  moreProps3, superLongIdentifierHere3,
+  moreProps4, superLongIdentifierHere4,
+>
+
+struct t { (~firstName: string, ~lastName: string) =>
+  module(Hashmap with struct key { string and struct value { int and struct superLongThingHere { definitelyLineBreak)
+
+struct t { (@attr string, @attr float) => unit
+struct t { (@attr @attr2 string, @attr @attr2 float, @attr3 int) => unit
+
+struct t { @attr (string => unit)
+struct t { @attr (foo, bar, baz) => unit
+struct t { @attr (foo, @attr2 ~f:bar, @attr3 ~f:baz) => unit
+
+struct t { @attr (string => @attr (int => unit))
+struct t { @attr (string, int) => @attr (int, float) => unit
+struct t { @attr (int => @attr (int, float) => @attr (unit => unit => unit))
+struct t { @attr ((@attr2 ~f: int, @attr3  ~g: float) => unit)
+
+
+struct f { (@attr @attr @attr @attr @attr @attr @attr @attr @attr ~f: superLong, @attr2  @superLongAttributeNameSuperLongsuperLongAttributeName @attr2 @superLongAttributeNameSuperLongsuperLongAttributeName ~g: wowwwThisisLonggggg, @attr3 ~h: ccccrazysldkfjslkdjflksdjkf=?) => unit
+
+struct t { @attr (stringWithSuperLongIdentifierNameLoooooooooooooooooooooooooooooooooooooooooooooong => @attr2 (floatWithSuperLongIdentifierNameLoooooooooooooooooooooooooooooooooooooooooooooong => @attr3 (intWithSuperLongIdentifierNameLoooooooooooooooooooooooooooooooooooooooooooooong => unitWithSuperLongIdentifierNameLoooooooooooooooooooooooooooooooooooooooooooooong)))
+
+
+struct t { @attr (fooWithSuperLongIdentifierNameLoooooooooooooooooooooooooooooooooooooooooooooong, barWithSuperLongIdentifierNameLoooooooooooooooooooooooooooooooooooooooooooooong, bazWithSuperLongIdentifierNameLoooooooooooooooooooooooooooooooooooooooooooooong) => @attr2 (stringWithSuperLongIdentifierNameLoooooooooooooooooooooooooooooooooooooooooooooong, floatWithSuperLongIdentifierNameLoooooooooooooooooooooooooooooooooooooooooooooong) => unit
+
+
+struct t { @attr @attrWithSuperLongIdentifierNameLoooooooooooooooooooooooooooooooooooooooooooooong @attrWithSuperLongIdentifierNameLoooooooooooooooooooooooooooooooooooooooooooooong (fooWithSuperLongIdentifierNameLoooooooooooooooooooooooooooooooooooooooooooooong, barWithSuperLongIdentifierNameLoooooooooooooooooooooooooooooooooooooooooooooong, bazWithSuperLongIdentifierNameLoooooooooooooooooooooooooooooooooooooooooooooong) => @attr2 @attrWithSuperLongIdentifierNameLoooooooooooooooooooooooooooooooooooooooooooooong @attrWithSuperLongIdentifierNameLoooooooooooooooooooooooooooooooooooooooooooooong (stringWithSuperLongIdentifierNameLoooooooooooooooooooooooooooooooooooooooooooooong, floatWithSuperLongIdentifierNameLoooooooooooooooooooooooooooooooooooooooooooooong) => unit
+
+
+external debounce: (int, unit) => unit = "debounce";
+
+external debounce: int => (unit => unit) = "debounce";
+
+external debounce: (int, (unit => unit)) => (unit => unit) = "debounce";
+
+external debounce: (int, (unit => unit), (unit => unit)) => (unit => unit) = "debounce";
+
+external debounce: (int, (unit => unit), ( unit => (unit => unit))) => (unit => unit) = "debounce";
+
+struct returnTyp { (int, int) => @magic float
+struct returnTyp { (intWithSuperLongIdentifierNameLoooooooooooooooooooooooooooooooooooooooooooooong, intWithSuperLongIdentifierNameLoooooooooooooooooooooooooooooooooooooooooooooong) => @magic float
+struct returnTyp { (intWithSuperLongIdentifierNameLoooooooooooooooooooooooooooooooooooooooooooooong, intWithSuperLongIdentifierNameLoooooooooooooooooooooooooooooooooooooooooooooong) => @magic @magicWithSuperLongIdentiefierNameLoooooooooooooooooooooooong @magicWithSuperLongIdentiefierNameLoooooooooooooooooooooooong float
+
+// uncurried
+struct t { (int) => int
+struct t { (int, int) => int
+struct t { (int, int) => int
+struct t { (int, int, int, int) => int
+
+
+struct t { (@attr int) => unit 
+struct t { (@attr int, @attr2 int) => unit 
+struct t { (@attrOnInt int, @attrOnInt int, @attrOnInt int, @attrOnInt int) => int
+struct t { (@attr ~x: int, ~y: int, @attr ~z: int, @attr ~omega: int) => unit 
+
+@val external requestAnimationFrame: (float => unit) => unit = "requestAnimationFrame"
+@val external requestAnimationFrame: @attr (float => unit) => unit = "requestAnimationFrame"
+
+struct arrows { (int, (float => unit) => unit, float) => unit
+
+// tuple as single parameter
+fn prepare_expansion: ((struct_expr, struct_expr)) => (struct_expr, struct_expr) = f
+
+struct getInitialPropsFn<'a> = {
+  "query": dict<string>,
+  "req": Js.Nullable.t<Js.t<'a>>,
+} => Js.Promise.t<Js.t<'a>>
+
+// keep parens
+external fromPoly: ([> ] as 'a) => t = "%identity"
+
+external fromPoly: ([> ] as 'a, [> ] as 'b) => t = "%identity"
+

@@ -1,0 +1,68 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module internal_unused_test;
+
+@@warning("A")
+@@warnerror("a")
+@internal.local
+module P0 = {
+  {
+    fn a = 3
+    Console.log(a)
+    (a + 2)->ignore
+  }
+}
+open! P0
+
+@internal.local
+module P1 = {
+  exception A
+  fn _a = 2
+}
+open! P1
+
+fn f = () => throw(A)
+
+%%private(fn b = 3)
+
+%%private(fn c = b + 2)
+
+%%private(
+  fn d = c
+  fn f = d
+  fn h = (a, b) => a + b
+)
+
+%%private(fn h0 = 1)
+
+%%private(fn h1 = h0 + 1)
+
+%%private(fn h2 = h1 + 1)
+
+%%private(
+  fn h3 = 1
+  fn h4 = h3 + 1
+  fn h5 = h4 + 1
+)
+
+module N = {
+  %%private(fn a = 3)
+  fn b = a + 2
+}
+
+Console.log(h5)
+Console.log(h2)
+
+Console.log(f)
+
+Console.log(h(1, 2))
+
+/* module%private X  = Arg
+ struct x { X.spec */
+/* [%%debugger.chrome] */
+
+module H = () => {
+  %%private(@module("./x") external x: int => int = "x")
+}
+

@@ -1,0 +1,26 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module uncurried_pipe;
+
+module StandardNotation = {
+  fn add = (x, y) => x + y
+  fn addC = (x, y) => x + y
+
+  fn v7 = 3->add(4)
+  fn v17 = 10->add(3->add(4))
+  fn v27 = 20->add(3->addC(4))
+  fn v37 = 30->addC(3->add(4))
+
+  fn unary = x => x + 1
+}
+
+open StandardNotation
+
+fn v7 = 3->add(4)
+fn v17 = 10->add(3->add(4))
+fn v27 = 20->add(3->addC(4))
+fn v37 = 30->addC(3->add(4))
+
+fn v100 = 99->unary
+

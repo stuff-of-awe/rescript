@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module FileWithPpx;
+
+@schema
+struct t { {foo: string}
+
+fn foo = S.parseOrThrow(`{ "foo": "bar" }`, schema)
+
+Console.log(foo)

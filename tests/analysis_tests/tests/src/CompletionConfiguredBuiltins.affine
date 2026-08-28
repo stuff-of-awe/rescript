@@ -1,0 +1,15 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module CompletionConfiguredBuiltins;
+
+fn x = [1, 2, 3]
+
+// x->em
+//      ^com
+
+external fastify: Fastify.t = "fastify"
+
+// fastify->doSt
+//              ^com
+

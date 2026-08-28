@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module MoreVariants;
+
+@genType
+struct withRenaming { [@genType.as("struct") #struct_ | #b]
+
+@genType
+fn testWithRenaming = (x: withRenaming) => x
+
+@genType
+struct withoutRenaming { [#struct_ | #b]
+
+@genType
+fn testWithoutRenaming = (x: withoutRenaming) => x
+

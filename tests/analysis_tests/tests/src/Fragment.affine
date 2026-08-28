@@ -1,0 +1,16 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Fragment;
+
+module SectionHeader = {
+  @react.component
+  fn make = (~children) => children
+}
+
+
+fn z1 = <> <SectionHeader> {React.string("abc")} </SectionHeader> </>
+//                 ^hov
+
+fn z2 = <> <SectionHeader> {React.string("abc")} </SectionHeader> </>
+//                                                      ^hov

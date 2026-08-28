@@ -1,0 +1,7 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module if;
+
+if (foo == bar) Js.log("if-branch") else Js.log("else-branch")
+

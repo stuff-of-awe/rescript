@@ -1,0 +1,13 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module gpr_4639_test;
+
+fn x = url =>
+  switch url {
+  | list{} => #start
+  | list{"login"} => #login
+  | list{"start"} => #start
+  | _ => #start
+  }
+

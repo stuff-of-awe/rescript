@@ -1,0 +1,14 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module CreateErrorHandler1;
+
+module Error1 = {
+  struct t { string
+  fn notification = s => (s, s)
+}
+
+module MyErrorHandler = ErrorHandler.Make(Error1)
+
+MyErrorHandler.notify("abc")->ignore
+

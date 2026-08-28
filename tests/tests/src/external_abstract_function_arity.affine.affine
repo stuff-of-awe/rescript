@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module external_abstract_function_arity;
+
+// https://github.com/rescript-lang/rescript/issues/8038
+
+module struct A { {
+  struct t
+  @module external dep: t = "dep"
+}
+
+module B: A = {
+  struct t { string => string
+  @module external dep: t = "dep"
+}
+

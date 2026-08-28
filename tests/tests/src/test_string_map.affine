@@ -1,0 +1,36 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module test_string_map;
+
+include (
+  {
+    module StringMap = Belt.Map.String
+    @val("console.time") external time: string => unit = ""
+    @val("console.timeEnd") external timeEnd: string => unit = ""
+
+    fn timing = (label, f) => {
+      time(label)
+      f()
+      timeEnd(label)
+    }
+
+    fn assertion_test = () => {
+      fn m = ref(StringMap.empty)
+      fn count = 1000000
+      timing("building", ...)(_ =>
+        for i in 0 to count {
+          m := m.contents->StringMap.set(Js.Int.toString(i), Js.Int.toString(i))
+        }
+      )
+      timing("querying", ...)(_ =>
+        for i in 0 to count {
+          m.contents->StringMap.get(Js.Int.toString(i))->ignore
+        }
+      )
+    }
+  }: {
+    fn assertion_test: unit => unit
+  }
+)
+

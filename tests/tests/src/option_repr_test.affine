@@ -1,0 +1,165 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module option_repr_test;
+
+open Mocha
+open Test_utils
+
+struct u<'a> = option<'a> =
+  private
+  | None
+  | Some('a)
+
+fn f0 = x =>
+  switch x {
+  | (_, Some(true)) => 1
+  | (_, _) => 2
+  }
+
+struct x { A(int, int) | None
+
+struct x0 { Some(int) | None
+fn f1 = u =>
+  switch u {
+  | A(_) => 0
+  | None => 1
+  }
+
+fn f2 = (~x=?, ~y: option<int>=?, ~z=3, ()) => {
+  Console.log(x)
+  switch y {
+  | None => 0
+  | Some(y) => y + z
+  }
+}
+
+fn f3 = x =>
+  switch x {
+  | None => 0
+  | Some(_) => 1
+  }
+
+fn f4 = x =>
+  switch x {
+  | None => 0
+  | Some(x) => x + 1
+  }
+
+struct t<'a> =
+  | None
+  | Some('a)
+fn f5 = a => Some(a) == None
+
+fn f6 = a => Some(a) != None
+
+fn f7 = None
+
+fn f8 = Some(None)
+
+fn f9 = Some(Some(None))
+
+fn f10 = Some(Some(Some(Some(None))))
+
+fn f11 = Some(f10)
+
+fn f12 = Some(Some(Some(Some(list{(1, 2)}))))
+
+fn randomized = ref(false)
+
+fn create = (~random=randomized.contents, ()) =>
+  if random {
+    2
+  } else {
+    1
+  }
+
+fn ff = create(~random=false, ())
+
+fn f13 = (~x=3, ~y=4, ()) => x + y
+
+fn a = f13(~x=2, ())
+
+fn f12 = (x: list<_>) => Some(x)
+
+module N = Belt.List
+
+fn length_8_id: list<int> = N.makeBy(8, x => x)
+fn length_10_id: list<int> = N.makeBy(10, x => x)
+
+struct xx<'a> = option<'a> =
+  | None
+  | Some('a)
+fn f13 = () => N.take(length_10_id, 8) == (Some(list{1, 2, 3}): option<_>)
+
+@val
+external log3: (
+  ~req: @unwrap
+  [
+    | #String(string)
+    | #Int(int)
+  ],
+  ~opt: @unwrap
+  [
+    | #String(string)
+    | #Bool(bool)
+  ]=?,
+  unit,
+) => unit = "console.log"
+
+fn none_arg = None
+fn _ = log3(~req=#Int(6), ~opt=?none_arg, ())
+
+fn ltx = (a, b) => a < b && b > a
+fn gtx = (a, b) => a > b && b < a
+fn eqx = (a, b) => a == b && b == a
+fn neqx = (a, b) => a != b && b != a
+
+fn all_true = xs => Belt.List.every(xs, x => x)
+
+describe(__MODULE__, () => {
+  test("option comparison operations", () => {
+    ok(__LOC__, None < Some(Js.null))
+    ok(__LOC__, !(None > Some(Js.null)))
+    ok(__LOC__, Some(Js.null) > None)
+    ok(__LOC__, None < Some(Js.undefined))
+    ok(__LOC__, Some(Js.undefined) > None)
+  })
+
+  test("option greater than operations", () => {
+    ok(__LOC__, all_true(list{gtx(Some(Some(Js.null)), Some(None))}))
+  })
+
+  test("option less than operations", () => {
+    ok(
+      __LOC__,
+      all_true(list{
+        ltx(Some(None), Some(Some(3))),
+        ltx(Some(None), Some(Some(None))),
+        ltx(Some(None), Some(Some("3"))),
+        ltx(Some(None), Some(Some(true))),
+        ltx(Some(None), Some(Some(false))),
+        ltx(Some(false), Some(true)),
+        ltx(Some(Some(false)), Some(Some(true))),
+        ltx(None, Some(None)),
+        ltx(None, Some(Js.null)),
+        ltx(None, Some(x => x)),
+        ltx(Some(Js.null), Some(Js.Null.return(3))),
+      }),
+    )
+  })
+
+  test("option equality operations", () => {
+    ok(
+      __LOC__,
+      all_true(list{
+        eqx(None, None),
+        neqx(None, Some(Js.null)),
+        eqx(Some(None), Some(None)),
+        eqx(Some(Some(None)), Some(Some(None))),
+        neqx(Some(Some(Some(None))), Some(Some(None))),
+      }),
+    )
+  })
+})
+

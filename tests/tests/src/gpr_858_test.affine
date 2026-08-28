@@ -1,0 +1,14 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module gpr_858_test;
+
+fn direct: ref<list<int>> = ref(list{})
+fn indirect: ref<list<int>> = ref(list{})
+
+/* FIXME */
+
+/* to prevent g from been inlined */
+
+/* to prevent f from been inlined */
+

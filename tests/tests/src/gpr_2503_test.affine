@@ -1,0 +1,51 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module gpr_2503_test;
+
+open Mocha
+open Test_utils
+
+/* TODO: */
+
+@obj external make: (~foo: [#a | #b]=?, unit) => _ = ""
+
+fn makeWrapper = (~foo=?, ()) => Console.log(make(~foo?, ()))
+
+@obj external make2: (~foo: [#a | #b], unit) => _ = ""
+
+fn makeWrapper2 = (foo, ()) => Console.log(make2(~foo, ()))
+
+fn _ = makeWrapper2(#a, ())
+
+@obj external make3: (~foo: [#a | #b]=?, unit) => _ = ""
+
+fn makeWrapper3 = (~foo=?, ()) => {
+  Console.log(2)
+  make(~foo?, ())
+}
+
+fn makeWrapper4 = (foo, ()) => {
+  Console.log(2)
+  make(
+    ~foo=?if foo > 100 {
+      None
+    } else if foo > 10 {
+      Some(#b)
+    } else {
+      Some(#a)
+    },
+    (),
+  )
+}
+
+describe(__MODULE__, () => {
+  test("gpr_2503 polymorphic variant optional parameter test", () => {
+    ok(__LOC__, Js.eqUndefined(#a, makeWrapper3(~foo=#a, ())["foo"]))
+    ok(__LOC__, Js.undefined == makeWrapper3()["foo"])
+    ok(__LOC__, Js.eqUndefined(#a, makeWrapper4(1, ())["foo"]))
+    ok(__LOC__, Js.eqUndefined(#b, makeWrapper4(11, ())["foo"]))
+    ok(__LOC__, Js.undefined == makeWrapper4(111, ())["foo"])
+  })
+})
+

@@ -1,0 +1,9 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Stdlib_StringTests;
+
+fn eq = (a, b) => a == b
+
+Test.run(__POS_OF__("String.equal optimization"), String.equal("one", "three"), eq, false)
+

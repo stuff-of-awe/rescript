@@ -1,0 +1,21 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module bsObject;
+
+struct t { {"age": int}
+struct t { {"age": int,} // trailing comma
+struct t { {"age": int, "name": string}
+struct t { {"age": int, "name": string,} // trailing comma
+
+struct t { {
+  @attr
+  "age": int,
+  @attr2
+  "name": @onTypeString string,
+}
+
+struct t { {.}
+struct t { private {.}
+struct t { {..}
+

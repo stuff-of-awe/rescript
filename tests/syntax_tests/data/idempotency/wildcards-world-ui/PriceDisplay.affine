@@ -1,0 +1,84 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module PriceDisplay;
+
+open Globals
+
+fn priceWeiToTuple = (wei, optCurrentUsdEthPrice) => {
+  fn totalPatronageEth = wei->Eth.toFixedWithPrecisionNoTrailingZeros
+
+  fn optTotaPatronageUsd =
+    optCurrentUsdEthPrice->Option.map(currentUsdEthPrice =>
+      toFixedWithPrecisionNoTrailingZeros(
+        Float.fromString(totalPatronageEth)->mapd(0., a => a) *. currentUsdEthPrice,
+        ~digits=2,
+      )
+    )
+
+  (totalPatronageEth, optTotaPatronageUsd)
+}
+
+fn usePrice = (~chain, animal) => {
+  fn optPriceWei = QlHooks.usePrice(~chain, animal)
+  fn optCurrentUsdEthPrice = UsdPriceProvider.useUsdPrice()
+
+  switch optPriceWei {
+  | Price(totalPatronageWei) => priceWeiToTuple(totalPatronageWei, optCurrentUsdEthPrice)->Some
+  | Foreclosed(_) => Some(("0", Some("0")))
+  | Loading => None
+  }
+}
+
+module PurePriceDisplay = {
+  @react.component
+  fn make = (~priceEth, ~optPriceUsd) => <>
+    <p className={Styles.noMarginTop ++ (" " ++ Styles.noMarginBottom)}>
+      {(priceEth ++ " ETH")->restr}
+    </p>
+    {switch optPriceUsd {
+    | Some(priceUsd) =>
+      <p className=Styles.noMarginTop> <small> {("(" ++ (priceUsd ++ " USD)"))->restr} </small> </p>
+    | None => React.null
+    }}
+  </>
+}
+
+module InUSD = {
+  @react.component
+  fn make = (~chain, ~animal: TokenId.t) => {
+    fn optPriceWei = QlHooks.usePrice(~chain, animal)
+
+    switch optPriceWei {
+    | Price(totalPatronageWei) =>
+      <p className={Styles.noMarginTop ++ (" " ++ Styles.noMarginBottom)}>
+        {(totalPatronageWei->Eth.toFixedWithPrecisionNoTrailingZeros ++ " USD")->restr}
+      </p>
+    | Foreclosed(_) =>
+      <p className={Styles.noMarginTop ++ (" " ++ Styles.noMarginBottom)}> {"0 USD"->restr} </p>
+
+    | Loading => <Rimble.Loader />
+    }
+  }
+}
+
+module InEth = {
+  @react.component
+  fn make = (~chain, ~animal: TokenId.t) => {
+    fn optCurrentPrice = usePrice(~chain, animal)
+
+    switch optCurrentPrice {
+    | Some((priceEth, optPriceUsd)) => <PurePriceDisplay priceEth optPriceUsd />
+    | None => <Rimble.Loader />
+    }
+  }
+}
+@react.component
+fn make = (~chain, ~animal: TokenId.t) =>
+  switch chain {
+  | Client.MainnetQuery => <InEth chain animal />
+  | Client.Neither
+  | Client.MaticQuery =>
+    <InUSD chain animal />
+  }
+

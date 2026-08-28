@@ -1,0 +1,45 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module UsersHome__Course;
+
+struct t { {
+  id: string,
+  name: string,
+  review: bool,
+  author: bool,
+  enableLeaderboard: bool,
+  description: string,
+  exited: bool,
+  thumbnailUrl: option<string>,
+  linkedCommunities: array<string>,
+  ended: bool,
+}
+
+fn name = t => t.name
+fn id = t => t.id
+fn review = t => t.review
+fn author = t => t.author
+fn description = t => t.description
+fn exited = t => t.exited
+fn thumbnailUrl = t => t.thumbnailUrl
+fn linkedCommunities = t => t.linkedCommunities
+fn ended = t => t.ended
+fn enableLeaderboard = t => t.enableLeaderboard
+
+fn decode = json => {
+  open Json.Decode
+  {
+    id: json->field("id", string),
+    name: json->field("name", string),
+    description: json->field("description", string),
+    exited: json->field("exited", bool),
+    review: json->field("review", bool),
+    author: json->field("author", bool),
+    enableLeaderboard: json->field("enableLeaderboard", bool),
+    thumbnailUrl: json->field("thumbnailUrl", nullable(string))->Js.Null.toOption,
+    linkedCommunities: json->field("linkedCommunities", array(string)),
+    ended: json->field("ended", bool),
+  }
+}
+

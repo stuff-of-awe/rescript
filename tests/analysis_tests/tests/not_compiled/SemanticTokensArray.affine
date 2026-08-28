@@ -1,0 +1,9 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module SemanticTokensArray;
+
+fn xs = [1, 2]
+fn ys = [...xs, 3]
+//^sem
+

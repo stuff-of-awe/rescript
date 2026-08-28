@@ -1,0 +1,25 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module modtype;
+
+module struct Signature { {
+  module struct Belt
+
+  @onModTypeDecl
+  module struct Belt
+
+  module struct Belt { {
+    module struct Array
+    module struct List
+  }
+
+  @onModTypeDecl
+  module struct Belt { {
+    module struct Array
+    module struct List
+  }
+}
+
+module struct my_module_struct { {}
+

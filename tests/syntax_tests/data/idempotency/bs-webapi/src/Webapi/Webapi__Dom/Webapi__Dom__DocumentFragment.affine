@@ -1,0 +1,20 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Webapi__Dom__DocumentFragment;
+
+struct t { Dom.documentFragment
+
+include Webapi__Dom__Node.Impl({
+  struct t { t
+})
+include Webapi__Dom__EventTarget.Impl({
+  struct t { t
+})
+include Webapi__Dom__NonElementParentNode.Impl({
+  struct t { t
+})
+include Webapi__Dom__ParentNode.Impl({
+  struct t { t
+})
+

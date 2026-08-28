@@ -1,0 +1,9 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module escape_esmodule;
+
+fn __esModule = false
+
+fn default = 4
+

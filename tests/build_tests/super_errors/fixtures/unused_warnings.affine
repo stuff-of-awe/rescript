@@ -1,0 +1,9 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module unused_warnings;
+
+fn a = 3
+fn a = 33 + 3
+fn a = 33 + 3 + 3
+

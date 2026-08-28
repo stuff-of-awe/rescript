@@ -1,0 +1,18 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Shadow;
+
+@genType
+fn test = () => 3
+
+@genType
+fn test = () => "a"
+
+module M = {
+  @genType
+  fn test = () => 3
+
+  fn test = () => "a"
+}
+

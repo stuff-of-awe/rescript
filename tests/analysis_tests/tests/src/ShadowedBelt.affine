@@ -1,0 +1,9 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module ShadowedBelt;
+
+module List = {
+  fn map = (l, fn) => List.map(fn, l)
+}
+

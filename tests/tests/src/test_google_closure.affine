@@ -1,0 +1,27 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module test_google_closure;
+
+fn f = (a, b, _) => a + b
+
+fn f2 = a => f(a, 1, ...)
+
+fn (a, b, c) = (
+  Js.Int.toString(f(1, 2, 3)),
+  {
+    fn f3 = f2(100)
+    f3(2)
+  },
+  {
+    fn arr = Belt.Array.init(2, _ => 0)
+    for i in 0 to 1 {
+      fn f3 = f2(i)
+      arr[i] = f3(2)
+    }
+    arr
+  },
+)
+
+fn () = Console.log((a, b, c))
+

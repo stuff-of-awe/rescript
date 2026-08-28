@@ -1,0 +1,22 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module attributes;
+
+@attr(: int)
+fn x = 1
+
+@attr(?var)
+fn x = 1
+
+@attr(?var when x === 1)
+fn x = 1
+
+%ext(: fn x: int)
+%ext(:
+  fn x: int
+  fn y: float
+) 
+
+%%ext("A"; "B")
+

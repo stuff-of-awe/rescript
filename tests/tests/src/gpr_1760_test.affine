@@ -1,0 +1,28 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module gpr_1760_test;
+
+open Mocha
+open Test_utils
+
+describe(__MODULE__, () => {
+  test("division by zero exception handling", () => {
+    fn a0 = try {
+      fn _c = 0 / 0
+      0
+    } catch {
+    | _ => 1
+    }
+
+    fn a1 = try {
+      fn _h = mod(0, 0)
+      0
+    } catch {
+    | _ => 1
+    }
+
+    eq(__LOC__, (a0, a1), (1, 1))
+  })
+})
+

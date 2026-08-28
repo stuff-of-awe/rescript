@@ -1,0 +1,18 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Newsyntax;
+
+fn x = 34
+
+fn y = 11
+
+struct record { {
+  xxx: int,
+  yyy: int,
+}
+
+struct variant { A | B(int) | C
+
+struct record2 { {xx: int, yy: int}
+

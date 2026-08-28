@@ -1,0 +1,181 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module UncurriedByDefault;
+
+fn cApp = foo(3)
+fn uApp = foo(3)
+
+fn cFun = x => 3
+fn uFun = (x) => 3
+fn mixFun = (a, b, c) => (d, e, f) => (g, h) => 4
+fn bracesFun = (x) => y => x+y
+fn cFun2 = (x, y) => 3
+fn uFun2 = (x, y) => 3
+
+struct cTyp { string => int
+struct uTyp { (string) => int
+struct mixTyp { (string, string, string) => (string, string, string) => (string, string) => int
+struct bTyp { (string) => string => int
+struct cTyp2 { (string, string) => int
+struct uTyp2 { (string, string) => int
+struct cu { unit => int
+struct cp { () => int
+struct cuu { unit => unit => int
+struct cpu { () => unit => int
+struct cup { unit => () => int
+struct cpp { () => () => int
+struct cu2 { (unit, unit) => unit
+struct cp2 { ((), ()) => unit
+struct uu { (unit) => int
+struct up { (()) => int
+struct uuu { (unit) => (unit) => int
+struct upu { (()) => (unit) => int
+struct uup { (unit) => (()) => int
+struct upp { (()) => (()) => int
+struct uu2 { (unit, unit) => unit
+struct up2 { ((), ()) => unit
+
+struct cnested { (string => unit) => unit
+struct unested { ((string) => unit) => unit
+
+fn pipe = a->foo(b, c)
+
+fn _ = setTimeout((()) => {
+  resolve(1)
+}, 100)
+
+fn _ = setTimeout(() => {
+  resolve(1)
+}, 100)
+
+fn _ = @att (x)  => 34
+fn _ = @att async (x)  => 34
+fn _ = preserveAttr(@att (x)  => 34)
+fn _ = preserveAttr(@att async (x)  => 34)
+
+fn t0 = (struct a b, l: list<a>, x: a) => list{x, ...l}
+fn t1 = (struct a b, l: list<a>, x: a) => list{x, ...l}
+fn t2 = (struct a b, l: list<a>, x: a) => list{x, ...l}
+fn t3 = (struct a b, l: list<a>, x: a) => list{x, ...l}
+fn t4 = (struct a b) => (l: list<a>, x: a) => list{x, ...l}
+fn t5 = (struct a b) => (l: list<a>, x: a) => list{x, ...l}
+fn t6 = (struct a b) => (l: list<a>, x: a) => list{x, ...l}
+
+fn () = (x => ignore(x))(3)
+fn () = ((x) => ignore(x))(3)
+
+struct arrowPath1 { (int) => string
+struct arrowPath2 { (I.t) => string
+struct arrowPath3 { int => string
+struct arrowPath4 { I.t => string
+struct callback1 { ReactEvent.Mouse.t => unit as 'callback
+struct callback2 { ReactEvent.Mouse.t => (unit as 'u)
+struct callback3 { (ReactEvent.Mouse.t => unit) as 'callback
+struct callback4 { (ReactEvent.Mouse.t) => unit as 'callback
+struct callback5 { (ReactEvent.Mouse.t) => (unit as 'u)
+struct callback6 { ((ReactEvent.Mouse.t) => unit) as 'callback
+
+fn foo = (()) => ()
+fn fn = (_x): ((unit) => unit) => foo
+fn fooC = () => ()
+fn fnC = (_x): ((unit) => unit) => fooC
+
+fn a = ((()) => "foo")->Ok
+fn aC = (() => "foo")->Ok
+
+
+fn cApp = foo(3)
+fn uApp = foo(3)
+
+fn cFun = (x) => 3
+fn uFun = x => 3
+fn mixFun = (a) => (b, c) => (d, e, f) => (g) => h => 4
+fn bracesFun = x => (y) => x+y
+fn cFun2 = (x, y) => 3
+fn uFun2 = (x, y) => 3
+fn cFun2Dots = (x, y) => 3 // redundant dot on y
+
+struct cTyp { (string) => int
+struct uTyp { string => int
+struct mixTyp { (string) => (string, string) => (string, string, string, string) => string => int
+struct bTyp { string => (string) => int
+struct cTyp2 { (string, string) => int
+struct uTyp2 { (string, string) => int
+struct cu { (unit) => int
+struct cp { (()) => int
+struct cuu { (unit) => (unit) => int
+struct cpu { (()) => (unit) => int
+struct cup { (unit) => (()) => int
+struct cpp { (()) => (()) => int
+struct cu2 { (unit, unit) => unit
+struct cp2 { ((), ()) => unit
+struct uu { unit => int
+struct up { () => int
+struct uuu { unit => unit => int
+struct upu { () => unit => int
+struct uup { unit => () => int
+struct upp { () => () => int
+struct uu2 { (unit, unit) => unit
+struct up2 { ((), ()) => unit
+
+struct cnested { ((string) => unit) => unit
+struct unested { (string => unit) => unit
+
+fn pipe = a->foo(b, c)
+
+fn _ = setTimeout(() => {
+  resolve(1)
+}, 100)
+
+fn _ = setTimeout((()) => {
+  resolve(1)
+}, 100)
+
+fn _ = @att x  => 34
+fn _ = @att async x  => 34
+fn _ = preserveAttr(@att x => 34)
+fn _ = preserveAttr(@att async x => 34)
+
+fn t0 = (struct a b, l: list<a>, x: a) => list{x, ...l}
+fn t1 = (struct a b, l: list<a>, x: a) => list{x, ...l}
+fn t2 = (struct a b, l: list<a>, x: a) => list{x, ...l}
+fn t3 = (struct a b, l: list<a>, x: a) => list{x, ...l}
+
+fn () = (x => ignore(x))(3)
+fn () = ((x) => ignore(x))(3)
+
+struct arrowPath1 { (int) => string
+struct arrowPath2 { (I.t) => string
+struct arrowPath3 { int => string
+struct arrowPath4 { I.t => string
+struct callback1 { (ReactEvent.Mouse.t) => unit as 'callback
+struct callback2 { (ReactEvent.Mouse.t) => (unit as 'u)
+struct callback3 { ((ReactEvent.Mouse.t) => unit) as 'callback
+struct callback4 { ReactEvent.Mouse.t => unit as 'callback
+struct callback5 { ReactEvent.Mouse.t => (unit as 'u)
+struct callback6 { (ReactEvent.Mouse.t => unit) as 'callback
+
+fn fooU = () => ()
+fn fnU = (_x): ((unit) => unit) => fooC
+fn aU = (() => "foo")->Ok
+
+Ok("_")->Belt.Result.map(concatStrings(_, "foo"))
+
+fn ptl1 =  add(1, ...)
+
+fn fn = (
+  i,
+  ~hello,
+  ~moreGoesHere,
+  ~provikingMultilineFormattingaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa,
+) => {
+  i + hello + moreGoesHere + provikingMultilineFormattingaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+}
+
+fn partial =
+  fn(
+    ~hello=1,
+    ~moreGoesHere=1,
+    ~provikingMultilineFormattingaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa=1, ...
+  )

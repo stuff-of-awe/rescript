@@ -1,0 +1,10 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Utils;
+
+fn printError = error => {
+  fn errorMessage = `\u001b[31m${error}`
+  Js.log(errorMessage)
+}
+

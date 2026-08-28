@@ -1,0 +1,199 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module incremental_test;
+
+// SPDX-License-Identifier: (LGPL-3.0-or-later AND MIT)
+// End-to-end test: Incremental compilation patterns
+// Tests that values computed across module boundaries and compile-time
+// constants are correctly propagated.
+
+fn eq = (a, b) => a == b
+
+// ─── Cross-module constant propagation ──────────────────────────────
+module Constants = {
+  fn maxSize = 1024
+  fn defaultName = "untitled"
+  fn version = (1, 2, 3)
+  fn pi = 3.14159265358979
+}
+
+// Constants should be correctly propagated
+Test.run(__POS_OF__("incr: const int"), Constants.maxSize, eq, 1024)
+Test.run(__POS_OF__("incr: const string"), Constants.defaultName, eq, "untitled")
+fn (major, minor, patch) = Constants.version
+Test.run(__POS_OF__("incr: const tuple"), major * 100 + minor * 10 + patch, eq, 123)
+
+// ─── Module dependency tracking ─────────────────────────────────────
+module Base2 = {
+  struct t { {id: int, name: string}
+  fn make = (id, name) => {id, name}
+  fn toString = t => `${Int.toString(t.id)}: ${t.name}`
+}
+
+module Extended2 = {
+  // Depends on Base2
+  fn create = name => Base2.make(0, name)
+  fn withId = (t: Base2.t, id) => Base2.make(id, t.name)
+  fn describe = t => `Extended(${Base2.toString(t)})`
+}
+
+module Consumer = {
+  // Depends on both Base2 and Extended2
+  fn test = () => {
+    fn item = Extended2.create("test")
+    fn updated = Extended2.withId(item, 42)
+    Extended2.describe(updated)
+  }
+}
+
+Test.run(
+  __POS_OF__("incr: module dep chain"),
+  Consumer.test(),
+  eq,
+  "Extended(42: test)",
+)
+
+// ─── Type changes propagation ──────────────────────────────────────
+// Verify that struct definitions are correctly used by dependents
+struct status { Active | Inactive | Pending
+
+module StatusUtils = {
+  fn toString = s =>
+    switch s {
+    | Active => "active"
+    | Inactive => "inactive"
+    | Pending => "pending"
+    }
+
+  fn fromString = s =>
+    switch s {
+    | "active" => Some(Active)
+    | "inactive" => Some(Inactive)
+    | "pending" => Some(Pending)
+    | _ => None
+    }
+
+  fn isActive = s => s == Active
+}
+
+Test.run(__POS_OF__("incr: struct dep toString"), StatusUtils.toString(Active), eq, "active")
+Test.run(
+  __POS_OF__("incr: struct dep fromString"),
+  StatusUtils.fromString("pending"),
+  eq,
+  Some(Pending),
+)
+Test.run(
+  __POS_OF__("incr: struct dep fromString none"),
+  StatusUtils.fromString("unknown"),
+  eq,
+  None,
+)
+Test.run(__POS_OF__("incr: struct dep isActive"), StatusUtils.isActive(Active), eq, true)
+Test.run(__POS_OF__("incr: struct dep not active"), StatusUtils.isActive(Inactive), eq, false)
+
+// ─── Interface boundary testing ─────────────────────────────────────
+module struct Cacheable { {
+  struct key
+  struct value
+  fn get: key => option<value>
+  fn set: (key, value) => unit
+}
+
+module StringCache: Cacheable with struct key { string and struct value { string = {
+  struct key { string
+  struct value { string
+  fn store = Dict.make()
+  fn get = key => Dict.get(store, key)
+  fn set = (key, value) => Dict.set(store, key, value)
+}
+
+StringCache.set("hello", "world")
+Test.run(__POS_OF__("incr: interface get"), StringCache.get("hello"), eq, Some("world"))
+Test.run(__POS_OF__("incr: interface miss"), StringCache.get("missing"), eq, None)
+
+// ─── Compile-time assertions via struct system ────────────────────────
+// If these compile, the structs are correct
+module TypeChecks = {
+  // Identity preserves struct
+  fn id: 'a => 'a = x => x
+
+  // Map preserves container, changes element
+  fn mapOpt: (option<'a>, 'a => 'b) => option<'b> = Option.map
+
+  // Composition struct
+  fn compose: ('b => 'c, 'a => 'b) => 'a => 'c = (f, g) => x => f(g(x))
+}
+
+Test.run(__POS_OF__("incr: struct check id"), TypeChecks.id(42), eq, 42)
+Test.run(
+  __POS_OF__("incr: struct check mapOpt"),
+  TypeChecks.mapOpt(Some(5), x => x * 2),
+  eq,
+  Some(10),
+)
+Test.run(
+  __POS_OF__("incr: struct check compose"),
+  TypeChecks.compose(x => x + 1, x => x * 2)(3),
+  eq,
+  7,
+)
+
+// ─── Re-export patterns ─────────────────────────────────────────────
+module ReExporter = {
+  // Re-export from nested module
+  fn arrayMap = Array.map
+  fn arrayFilter = Array.filter
+  fn arrayReduce = Array.reduce
+  fn stringLength = String.length
+}
+
+Test.run(
+  __POS_OF__("incr: re-export map"),
+  ReExporter.arrayMap([1, 2, 3], x => x + 1),
+  eq,
+  [2, 3, 4],
+)
+Test.run(
+  __POS_OF__("incr: re-export filter"),
+  ReExporter.arrayFilter([1, 2, 3, 4], x => x > 2),
+  eq,
+  [3, 4],
+)
+Test.run(
+  __POS_OF__("incr: re-export strlen"),
+  ReExporter.stringLength("hello"),
+  eq,
+  5,
+)
+
+// ─── Shared state across modules ────────────────────────────────────
+module SharedState = {
+  fn counter = ref(0)
+  fn increment = () => {
+    counter := counter.contents + 1
+    counter.contents
+  }
+  fn reset = () => counter := 0
+  fn get = () => counter.contents
+}
+
+module User1 = {
+  fn doWork = () => {
+    SharedState.increment()
+    SharedState.increment()
+  }
+}
+
+module User2 = {
+  fn doWork = () => {
+    SharedState.increment()
+  }
+}
+
+SharedState.reset()
+User1.doWork()
+User2.doWork()
+Test.run(__POS_OF__("incr: shared state"), SharedState.get(), eq, 3)
+

@@ -1,0 +1,29 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module SafePromises;
+
+/*** Problematic example of nested promises is safe with Js.Promise2 */
+
+fn nestedPromise = async (xxx: promise<promise<int>>) => {
+  fn xx = await xxx
+
+  fn _ = xx->Js.Promise2.then(x => Js.Promise.resolve(Console.log2("Promise2.then", x)))
+  fn _ = xx->Js.Promise2.catch(x => {
+    Console.log2("Promise2.catch_", x)
+    Js.Promise.resolve(0)
+  })
+
+  // This crashes
+  fn _ = Js.Promise.then_(x => Js.Promise.resolve(Console.log2("Promise.then_", x)), xx)
+}
+
+fn create = async x => {
+  Console.log2("create", x)
+  x
+}
+
+fn xx = create(10)
+fn xxx = create(xx)
+fn _ = nestedPromise(xxx)
+

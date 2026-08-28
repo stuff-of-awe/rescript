@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module DeprecatedStuff;
+
+@send
+external slice: (string, ~from: int, ~to_: int) => string = "slice"
+
+@send
+external shift: array<'a> => option<'a> = "shift"
+
+module Constants = {
+  fn otherThing = [2, 3]
+}
+
+fn deprecatedThing = [1, 2]
+

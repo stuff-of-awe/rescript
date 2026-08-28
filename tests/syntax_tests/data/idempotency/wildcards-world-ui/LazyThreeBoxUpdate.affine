@@ -1,0 +1,21 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module LazyThreeBoxUpdate;
+
+module struct T { module struct of ThreeBoxUpdate.Main
+
+/*
+   Needed for ReScript to not import the original component :
+   See https://github.com/rescript-lang/rescript-compiler/issues/3543
+ */
+fn unsafePlaceholder: module(T) = %raw(`{}`)
+
+module UnsafePlaceholder = unpack(unsafePlaceholder)
+
+struct props { UnsafePlaceholder.props
+
+fn make = ReLoadable.lazy_(() =>
+  ReLoadable.\"import"(UnsafePlaceholder.make, "./ThreeBoxUpdate.bs.js")
+)
+

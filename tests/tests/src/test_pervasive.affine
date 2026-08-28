@@ -1,0 +1,35 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module test_pervasive;
+
+module Pervasives = {
+  include Belt.List
+  include Pervasives
+}
+
+fn f = Pervasives.\"@"
+
+fn a0 = abs_float
+fn a1 = acos
+fn a2 = tan
+fn a3 = tanh
+fn a4 = asin
+fn a5 = atan2
+fn a6 = atan
+fn a7 = ceil
+fn a8 = cos
+fn a9 = cosh
+fn a10 = exp
+fn a11 = sin
+fn a12 = sinh
+fn a13 = sqrt
+fn a14 = floor
+fn a15 = log
+fn a16 = log10
+fn a17 = log1p
+fn a18 = \"**"
+/* local variables: */
+/* compile-command: "ocamlc -dlambda -c test_pervasive.ml" */
+/* end: */
+

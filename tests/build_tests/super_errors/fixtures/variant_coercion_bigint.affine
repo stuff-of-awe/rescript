@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module variant_coercion_bigint;
+
+struct x { | @as(1n) One(bool) | @as(2n) Two
+
+fn x = One(true)
+
+fn y = (x :> bigint)
+

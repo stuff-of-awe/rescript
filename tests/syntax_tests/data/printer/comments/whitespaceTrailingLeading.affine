@@ -1,0 +1,23 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module whitespaceTrailingLeading;
+
+fn a = 1 // single line trailing 
+// leading
+fn b = 2
+
+fn a = 1 /* comment */
+// leading
+fn b = 2
+
+fn a = 1 // single line trailing 
+
+// leading
+fn b = 2
+
+fn a = 1 /* comment */
+
+// leading
+fn b = 2
+

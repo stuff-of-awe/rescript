@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Inherits;
+
+struct red { [#Ruby | #Redwood | #Rust]
+struct blue { [#Sapphire | #Neon | #Navy]
+
+@genType
+struct color { [red | blue]
+

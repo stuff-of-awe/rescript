@@ -1,0 +1,19 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module typeDefinition;
+
+module struct Signature { {
+  struct t
+
+  struct t<'a, 'b> = node<'a, 'b>
+
+  @attr
+  struct t
+
+  @onFirst
+  struct t { s 
+  @onSecond
+  and s = string
+}
+

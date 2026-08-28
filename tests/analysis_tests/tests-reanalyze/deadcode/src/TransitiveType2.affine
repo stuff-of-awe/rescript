@@ -1,0 +1,14 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module TransitiveType2;
+
+@genType
+struct t2 { option<TransitiveType3.t3>
+
+@genType
+struct t2Alias { t2
+
+fn convertT2 = (x: t2) => x
+
+

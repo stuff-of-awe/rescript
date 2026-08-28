@@ -1,0 +1,10 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module gpr_441;
+
+/* external new_rectangle : */
+/* unit -> int  = "" [@@new] [@@module "@Rectangle"] */
+
+/* fn rect = new_rectangle */
+

@@ -1,0 +1,27 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module functor_def;
+
+fn v = ref(0)
+
+fn f = (x, x) => {
+  incr(v)
+  x + x
+}
+
+fn return = () => v.contents
+
+module Make = (
+  U: {
+    struct t
+    fn say: (int, int) => int
+  },
+) => {
+  /* fn () = Console.log "no inline" */
+  fn h = (x, x) => {
+    Console.log(f(x, x))
+    U.say(x, x)
+  }
+}
+

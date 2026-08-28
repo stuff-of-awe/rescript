@@ -1,0 +1,200 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module ContentBlock;
+
+exception UnexpectedBlockType(string)
+
+struct markdown { string
+struct url { string
+struct title { string
+struct caption { string
+struct embedCode { string
+struct filename { string
+
+struct blockType {
+  | Markdown(markdown)
+  | File(url, title, filename)
+  | Image(url, caption)
+  | Embed(url, embedCode)
+
+struct rec t = {
+  id: id,
+  blockType: blockType,
+  sortIndex: int,
+}
+and id = string
+
+fn decodeMarkdownContent = json => {
+  open Json.Decode
+  json->field("markdown", string)
+}
+fn decodeFileContent = json => {
+  open Json.Decode
+  json->field("title", string)
+}
+fn decodeImageContent = json => {
+  open Json.Decode
+  json->field("caption", string)
+}
+fn decodeEmbedContent = json => {
+  open Json.Decode
+  (json->field("url", string), json->field("embedCode", string))
+}
+
+fn decode = json => {
+  open Json.Decode
+
+  fn blockType = switch json->field("blockType", string) {
+  | "markdown" => Markdown(json->field("content", decodeMarkdownContent))
+  | "file" =>
+    fn title = json->field("content", decodeFileContent)
+    fn url = json->field("fileUrl", string)
+    fn filename = json->field("filename", string)
+    File(url, title, filename)
+  | "image" =>
+    fn caption = json->field("content", decodeImageContent)
+    fn url = json->field("fileUrl", string)
+    Image(url, caption)
+  | "embed" =>
+    fn (url, embedCode) = json->field("content", decodeEmbedContent)
+    Embed(url, embedCode)
+  | unknownBlockType => throw(UnexpectedBlockType(unknownBlockType))
+  }
+
+  {
+    id: json->field("id", string),
+    blockType: blockType,
+    sortIndex: json->field("sortIndex", int),
+  }
+}
+
+fn sort = blocks => blocks->ArrayUtils.copyAndSort((x, y) => x.sortIndex - y.sortIndex)
+
+fn id = t => t.id
+fn blockType = t => t.blockType
+fn sortIndex = t => t.sortIndex
+
+fn makeMarkdownBlock = markdown => Markdown(markdown)
+fn makeImageBlock = (fileUrl, caption) => Image(fileUrl, caption)
+fn makeFileBlock = (fileUrl, title, fileName) => File(fileUrl, title, fileName)
+fn makeEmbedBlock = (url, embedCode) => Embed(url, embedCode)
+
+fn make = (id, blockType, sortIndex) => {id: id, blockType: blockType, sortIndex: sortIndex}
+
+fn makeFromJs = js => {
+  fn id = js["id"]
+  fn sortIndex = js["sortIndex"]
+  fn blockType = switch js["content"] {
+  | #MarkdownBlock(content) => Markdown(content["markdown"])
+  | #FileBlock(content) => File(content["url"], content["title"], content["filename"])
+  | #ImageBlock(content) => Image(content["url"], content["caption"])
+  | #EmbedBlock(content) => Embed(content["url"], content["embedCode"])
+  }
+
+  make(id, blockType, sortIndex)
+}
+
+fn blockTypeAsString = blockType =>
+  switch blockType {
+  | Markdown(_markdown) => "markdown"
+  | File(_url, _title, _filename) => "file"
+  | Image(_url, _caption) => "image"
+  | Embed(_url, _embedCode) => "embed"
+  }
+
+fn incrementSortIndex = t => {...t, sortIndex: t.sortIndex + 1}
+
+fn reindex = ts => ts->List.mapi((sortIndex, t) => {...t, sortIndex: sortIndex})
+
+fn moveUp = (t, ts) =>
+  ts->sort->Array.to_list->ListUtils.swapUp(t)->reindex->Array.of_list
+
+fn moveDown = (t, ts) =>
+  ts->sort->Array.to_list->ListUtils.swapDown(t)->reindex->Array.of_list
+
+fn updateFile = (title, t) =>
+  switch t.blockType {
+  | File(url, _, filename) => {...t, blockType: File(url, title, filename)}
+  | Markdown(_)
+  | Image(_)
+  | Embed(_) => t
+  }
+
+fn updateImage = (caption, t) =>
+  switch t.blockType {
+  | Image(url, _) => {...t, blockType: Image(url, caption)}
+  | Markdown(_)
+  | File(_)
+  | Embed(_) => t
+  }
+
+fn updateMarkdown = (markdown, t) =>
+  switch t.blockType {
+  | Markdown(_) => {...t, blockType: Markdown(markdown)}
+  | File(_)
+  | Image(_)
+  | Embed(_) => t
+  }
+
+module Fragments = %graphql(`
+  fragment allFields on ContentBlock {
+    id
+    blockType
+    sortIndex
+    content {
+      ... on ImageBlock {
+        caption
+        url
+        filename
+      }
+      ... on FileBlock {
+        title
+        url
+        filename
+      }
+      ... on MarkdownBlock {
+        markdown
+      }
+      ... on EmbedBlock {
+        url
+        embedCode
+      }
+    }
+  }
+`)
+
+module Query = %graphql(`
+    query ContentBlocksWithVersionsQuery($targetId: ID!, $targetVersionId: ID) {
+      contentBlocks(targetId: $targetId, targetVersionId: $targetVersionId) {
+        id
+        blockType
+        sortIndex
+        content {
+          ... on ImageBlock {
+            caption
+            url
+            filename
+          }
+          ... on FileBlock {
+            title
+            url
+            filename
+          }
+          ... on MarkdownBlock {
+            markdown
+          }
+          ... on EmbedBlock {
+            url
+            embedCode
+          }
+        }
+      }
+      versions(targetId: $targetId){
+        id
+        createdAt
+        updatedAt
+      }
+  }
+`)
+

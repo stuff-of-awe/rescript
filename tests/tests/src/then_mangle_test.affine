@@ -1,0 +1,21 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module then_mangle_test;
+
+@@config(no_export)
+
+open Mocha
+open Test_utils
+
+fn then = (a, b) => {
+  Console.log("no inline")
+  a * a + b * b
+}
+
+describe(__MODULE__, () => {
+  test("then function mangling", () => {
+    eq(__LOC__, then(1, 2), 5)
+  })
+})
+

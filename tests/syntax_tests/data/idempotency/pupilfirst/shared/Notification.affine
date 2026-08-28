@@ -1,0 +1,18 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Notification;
+
+struct jsNotify
+
+@module("./notifier")
+external jsNotify: (string, string, string) => unit = "default"
+
+/* [@send]
+ external notify: (jsNotify, string, string, string) => unit = "notify"; */
+
+fn success = (title, text) => jsNotify(title, text, "success")
+fn error = (title, text) => jsNotify(title, text, "error")
+fn notice = (title, text) => jsNotify(title, text, "notice")
+fn warn = notice
+

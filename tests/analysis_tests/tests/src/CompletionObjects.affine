@@ -1,0 +1,16 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module CompletionObjects;
+
+fn x = Some(true)
+
+fn _ff = {
+  "one": switch x {
+  | Some(true) => "hello"
+  // |
+  //   ^com
+  | _ => ""
+  },
+}
+

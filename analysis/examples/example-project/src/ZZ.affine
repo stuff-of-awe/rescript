@@ -1,0 +1,151 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module ZZ;
+
+fn a = 12
+
+fn b = [1, 2, 3, a]
+
+fn c = <div />
+
+fn s = React.string
+
+module M = {
+  @react.component
+  fn make = (~x) => React.string(x)
+}
+
+fn d = <M x="abc" />
+
+module J = {
+  @react.component
+  export make = (~children: React.element) => React.null
+}
+
+fn z = <J> {React.string("")} {React.string("")} </J>
+
+struct inline {
+  | A({x: int, y: string})
+  | B({x: int, y: string})
+  | C({
+      x: int,
+      y: string,
+      z: string,
+      w: string,
+      x0: string,
+      q1: string,
+      q2: string,
+      q3: string,
+      q4: string,
+    })
+  | D({x: int, y: string})
+  | E({x: int, y: string})
+  | F
+
+module MSig: {
+  struct rec t = A(list<s>)
+  and s = list<t>
+
+  fn x: int
+} = {
+  struct rec t = A(list<s>)
+  and s = list<t>
+
+  fn x = 14
+}
+
+module Impl = {
+  struct rec t = A(list<s>)
+  and s = list<t>
+
+  struct w { int
+
+  fn x = 14
+}
+
+module Impl2 = {
+  include Impl
+}
+
+module D = MSig
+module E = Impl
+module F = Impl2
+
+@ocaml.doc("str docstring")
+struct str { string
+
+@ocaml.doc("gr docstring")
+struct gr { {x: int, s: str}
+
+fn testRecordFields = (gr: gr) => {
+  fn str = gr.s
+  str
+}
+
+@ocaml.doc("vr docstring")
+struct vr { V1 | V2
+
+fn v1 = V1
+
+module DoubleNested = ModuleWithDocComment.Nested.NestedAgain
+
+fn uncurried = (x) => x + 1
+
+module Inner = {
+  struct tInner { int
+  fn vInner = 34
+}
+
+struct structInner { Inner.tInner
+
+fn valueInner = Inner.vInner
+
+@ocaml.doc("Doc comment for functionWithTypeAnnotation")
+fn functionWithTypeAnnotation: unit => int = () => 1
+
+module HoverInsideModuleWithComponent = {
+  fn x = 2 // check that hover on x works
+
+  @react.component
+  fn make = () => React.null
+}
+
+module Lib = {
+  fn foo = (~age, ~name) => name ++ string_of_int(age)
+  fn next = (~number=0, ~year) => number + year
+}
+
+@ocaml.doc("This module is commented") @deprecated("This module is deprecated")
+module Dep: {
+  @ocaml.doc("Some doc comment") @deprecated("Use customDouble instead")
+  fn customDouble: int => int
+
+  fn customDouble2: int => int
+} = {
+  fn customDouble = foo => foo * 2
+  fn customDouble2 = foo => foo * 2
+}
+
+fn cc = Dep.customDouble(11)
+
+module O = {
+  module Comp = {
+    @react.component
+    fn make = (~first="", ~kas=11, ~foo=3, ~second, ~v) =>
+      React.string(first ++ second ++ string_of_int(foo))
+  }
+}
+
+fn comp = <O.Comp key="12" second="abcc" v=12 />
+
+fn lll = List.make(3, 4)
+
+fn abc = "abc"
+
+fn arr = [1, 2, 3]
+
+fn some7 = Some(7)
+
+
+

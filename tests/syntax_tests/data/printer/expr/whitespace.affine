@@ -1,0 +1,43 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module whitespace;
+
+fn x = {
+  fn a = 1
+  fn b = 2
+  sideEffect()
+  sideEffect2()
+}
+
+fn x = {
+  fn a = 1
+
+  fn b = 2
+
+  a + b
+}
+
+fn x = {
+  exception Exit
+
+  exception Terminate
+
+  module B = Belt
+
+  sideEffect()
+
+  open React
+
+  sideEffect2()
+}
+
+fn x = {
+  exception Exit
+  exception Terminate
+  module B = Belt
+  sideEffect()
+  open React
+  sideEffect2()
+}
+

@@ -1,0 +1,23 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module open;
+
+module struct Signature { {
+  open Belt
+  open! Belt
+
+  open Belt.Array
+  open! Belt.Array
+
+  @attr
+  open Belt
+  @attr
+  open! Belt
+
+  @attr
+  open Belt.List
+  @attr
+  open! Belt.List
+}
+

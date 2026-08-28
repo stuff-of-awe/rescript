@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module ScrollLock;
+
+open Webapi.Dom
+
+fn handleScrollLock = add => {
+  fn classes = add ? "overflow-hidden" : ""
+
+  fn body = document->Document.getElementsByTagName("body")->HtmlCollection.toArray
+
+  body[0]->Element.setClassName(classes)
+}
+fn activate = () => handleScrollLock(true)
+fn deactivate = () => handleScrollLock(false)
+

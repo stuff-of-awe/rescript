@@ -1,0 +1,155 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Records;
+
+open Belt
+
+@genType
+struct coord { {
+  x: int,
+  y: int,
+  z: option<int>,
+}
+
+@genType
+fn origin = {x: 0, y: 0, z: Some(0)}
+
+@genType
+fn computeArea = ({x, y, z}) => {
+  open Option
+  x * y * z->mapWithDefault(1, n => n)
+}
+
+@genType
+fn coord2d = (x, y) => {x: x, y: y, z: None}
+
+@genType
+struct person { {
+  name: string,
+  age: int,
+  address: option<string>,
+}
+
+@genType
+struct business { {
+  name: string,
+  owner: option<person>,
+  address: option<string>,
+}
+
+fn getOpt = (opt, default, foo) => opt->Option.mapWithDefault(default, foo)
+
+@genType
+fn findAddress = (business: business): list<string> =>
+  business.address->getOpt(list{}, a => list{a})
+
+@genType
+fn someBusiness = {name: "SomeBusiness", owner: None, address: None}
+
+@genType
+fn findAllAddresses = (businesses: array<business>): array<string> =>
+  businesses
+  ->Array.map(business =>
+    \"@"(
+      business.address->getOpt(list{}, a => list{a}),
+      business.owner->getOpt(list{}, p => p.address->getOpt(list{}, a => list{a})),
+    )
+  )
+  ->List.fromArray
+  ->List.flatten
+  ->List.toArray
+
+@genType
+struct payload<'a> = {
+  num: int,
+  payload: 'a,
+}
+
+@genType
+fn getPayload = ({payload}) => payload
+
+@genType
+struct record { {
+  v: int,
+  w: int,
+}
+
+@genType
+fn getPayloadRecord = ({payload}): record => payload
+
+@genType
+fn recordValue = {v: 1, w: 1}
+
+@genType
+fn payloadValue = {num: 1, payload: recordValue}
+
+@genType
+fn getPayloadRecordPlusOne = ({payload}): record => {
+  ...payload,
+  v: payload.v + 1,
+}
+
+@genType
+struct business2 { {
+  name: string,
+  owner: Js.Nullable.t<person>,
+  address2: Js.Nullable.t<string>,
+}
+
+@genType
+fn findAddress2 = (business: business2): list<string> =>
+  business.address2->Js.Nullable.toOption->getOpt(list{}, a => list{a})
+
+@genType
+fn someBusiness2 = {
+  name: "SomeBusiness",
+  owner: Js.Nullable.null,
+  address2: Js.Nullable.null,
+}
+
+@genType
+fn computeArea3 = (o: {"x": int, "y": int, "z": Js.Nullable.t<int>}) =>
+  o["x"] * o["y"] * o["z"]->Js.Nullable.toOption->Option.mapWithDefault(1, n => n)
+
+@genType
+fn computeArea4 = (o: {"x": int, "y": int, "z": option<int>}) =>
+  o["x"] * o["y"] * o["z"]->Option.mapWithDefault(1, n => n)
+
+@genType
+struct mix { {"a": int, "b": int, "c": option<{"name": string, "surname": string}>}
+
+@genType
+struct myRec { {
+  @genType.as("struct")
+  struct_: string,
+}
+
+@genType
+struct myObj { {"struct_": string}
+
+@genType
+fn testMyRec = (x: myRec) => x.struct_
+
+@genType
+fn testMyRec2 = (x: myRec) => x
+
+@genType
+fn testMyObj = (x: myObj) => x["struct_"]
+
+@genType
+fn testMyObj2 = (x: myObj) => x
+
+@genType
+struct myRecBsAs { {
+  @as("struct")
+  struct_: string,
+}
+
+@genType
+fn testMyRecBsAs = (x: myRecBsAs) => x.struct_
+
+@genType
+fn testMyRecBsAs2 = (x: myRecBsAs) => x
+
+

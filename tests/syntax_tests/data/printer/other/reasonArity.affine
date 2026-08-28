@@ -1,0 +1,20 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module reasonArity;
+
+fn _ = Constructor(a, b)
+fn _ = Constructor((a, b))
+fn _ = #Constructor(a, b)
+fn _ = #Constructor(a, b)
+
+switch a {
+| C(c, d) => 1
+| C((c, d)) => 1
+}
+
+switch a {
+| #C(c, d) => 1
+| #C(c, d) => 1
+}
+

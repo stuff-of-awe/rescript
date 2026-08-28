@@ -1,0 +1,52 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module CompletionJsxProps;
+
+// fn _ = <CompletionSupport.TestComponent on=
+//                                             ^com
+
+// fn _ = <CompletionSupport.TestComponent on=t
+//                                              ^com
+
+// fn _ = <CompletionSupport.TestComponent test=T
+//                                                ^com
+
+// fn _ = <CompletionSupport.TestComponent polyArg=
+//                                                  ^com
+
+// fn _ = <CompletionSupport.TestComponent polyArg=#t
+//                                                    ^com
+
+// fn _ = <div muted= />
+//                    ^com
+
+// fn _ = <div onMouseEnter= />
+//                           ^com
+
+// Should wrap in {}
+// fn _ = <CompletionSupport.TestComponent testArr=
+//                                                  ^com
+
+// Should not wrap in {}
+// fn _ = <CompletionSupport.TestComponent testArr={[]}
+//                                                    ^com
+
+fn tsomeVar = #two
+
+// fn _ = <CompletionSupport.TestComponent polyArg={}
+//                                                   ^com
+
+// fn _ = <CompletionSupport.TestComponent on={t}
+//                                               ^com
+
+@@jsxConfig({version: 4})
+
+module CompletableComponentLazy = {
+  fn loadComponent = () => import(CompletableComponent.make)
+  fn make = React.lazy_(loadComponent)
+}
+
+// fn _ = <CompletableComponentLazy status=
+//                                          ^com
+

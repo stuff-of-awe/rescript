@@ -1,0 +1,76 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Dependencies;
+
+open GenTypeCommon
+
+fn rec handleNamespace = (~name, dep) =>
+  switch dep {
+  | External(_)
+  | Internal(_) => dep
+  | Dot(External(s), moduleName) if s == name => External(moduleName)
+  | Dot(dep1, s) => Dot(dep1->handleNamespace(~name), s)
+  }
+
+fn rec fromPath1 = (~config, ~structEnv, path: Path.t) =>
+  switch path {
+  | Pident(id) =>
+    fn name = id->Ident.name
+    switch structEnv->TypeEnv.lookup(~name) {
+    | None => External(name)
+    | Some(structEnv1) =>
+      switch structEnv1->TypeEnv.expandAliasToExternalModule(~name) {
+      | Some(dep) => dep
+      | None =>
+        fn resolvedName = name->TypeEnv.addModulePath(~structEnv=structEnv1)
+        Internal(resolvedName)
+      }
+    }
+
+  | Pdot(Pident(id), s, _pos) if id->ScopedPackage.isGeneratedModule(~config) =>
+    External(s->ScopedPackage.addGeneratedModule(~generatedModule=id))
+
+  | Pdot(p, s, _pos) => Dot(p->fromPath1(~config, ~structEnv), s)
+  | Papply(_) => Internal("__Papply_unsupported_genType__"->ResolvedName.fromString)
+  }
+
+fn rec isInternal = dep =>
+  switch dep {
+  | External(_) => false
+  | Internal(_) => true
+  | Dot(d, _) => d->isInternal
+  }
+
+fn fromPath = (~config, ~structEnv, path) => {
+  fn dep = path->fromPath1(~config, ~structEnv)
+  if Debug.structResolution.contents {
+    Log_.item(
+      "fromPath path:%s structEnv:%s %s resolved:%s\n",
+      path->Path.name,
+      structEnv->TypeEnv.toString,
+      dep->isInternal ? "Internal" : "External",
+      dep->depToString,
+    )
+  }
+  switch config.namespace {
+  | None => dep
+  | Some(name) => dep->handleNamespace(~name)
+  }
+}
+
+fn rec getOuterModuleName = dep =>
+  switch dep {
+  | External(name) => name->ModuleName.fromStringUnsafe
+  | Internal(resolvedName) => resolvedName->ResolvedName.toString->ModuleName.fromStringUnsafe
+  | Dot(dep1, _) => dep1->getOuterModuleName
+  }
+
+fn rec removeExternalOuterModule = dep =>
+  switch dep {
+  | External(_)
+  | Internal(_) => dep
+  | Dot(External(_), s) => External(s)
+  | Dot(dep1, s) => Dot(dep1->removeExternalOuterModule, s)
+  }
+

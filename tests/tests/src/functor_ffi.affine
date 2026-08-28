@@ -1,0 +1,25 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module functor_ffi;
+
+module Make = (
+  S: {
+    struct elt
+  },
+) => {
+  open S
+  struct t<'a>
+  @get_index external unsafe_get: (t<elt>, int) => elt = ""
+
+  @get_index external get: (t<elt>, int) => Js.undefined<elt> = ""
+
+  fn opt_get = (f, i) => Js.Undefined.toOption(get(f, i))
+}
+
+module Int_arr = Make({
+  struct elt { int
+})
+
+fn f = (v): (int, option<_>) => (Int_arr.unsafe_get(v, 0), Int_arr.opt_get(v, 1))
+

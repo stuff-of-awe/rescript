@@ -1,0 +1,12 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module obj_literal_ppx_test;
+
+fn a = {
+  module N = {
+    @obj external create: (~x: 'a0, ~y: 'a1) => {"x": 'a0, "y": 'a1} = ""
+  }
+  N.create(~x=3, ~y=list{1, 2, 3})
+}
+

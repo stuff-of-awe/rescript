@@ -1,0 +1,18 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module exoticIdent;
+
+struct s { \"struct"
+struct s { '\"struct"
+struct s { \"module" as '\"struct"
+
+struct s { (~\"let": \"struct") => \"module"
+
+struct t { (\"let", \"module", \"struct")
+
+struct t { Foo.list<a>
+struct t { Foo.\"let"<\"let", \"module">
+
+fn f: 'a. \"let" => \"struct" = () 
+

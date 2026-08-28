@@ -1,0 +1,16 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module method_string_name;
+
+fn f = {"Content-Type": 3}
+
+Console.log(f["Content-Type"])
+
+fn ff = x => {
+  x["Hi"]
+  // x## "hi#";
+  x["Content-Type"] = "hello"
+  Console.log(({"Content-Type": "hello"})["Content-Type"])
+}
+

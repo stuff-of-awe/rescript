@@ -1,0 +1,96 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module constants;
+
+fn x = true
+fn y = false
+
+fn txt = "a string"
+
+fn txtWithEscapedChar = "foo\nbar"
+
+fn number = 1
+
+fn template = `amazing
+  multine
+  template
+     string
+`
+
+
+fn complexNumber = 1.6
+fn x = 0b0000_0001
+
+fn int32 = 42l
+fn int64 = 42L
+
+fn x = -44.20e99
+fn x = -44.20_34e99
+fn x = -44.20e+9
+fn x = -44.20e-9
+fn x = -44.20e-99_99
+fn x = -444_444.20e99
+fn x = 44.20e99
+fn x = 44.20_34e99
+fn x = 44.20e+9
+fn x = 44.20e-9
+fn x = 44.20e-99_99
+fn x = 44e99
+fn x = 44_44e99
+
+fn x = 0x0
+fn x = 0X0
+
+fn x = 0xAA
+fn x = 0XA_A
+fn x = 0xAA.ff
+fn x = 0xAA.ff_ff
+fn x = 0xAA.ff_ffp10
+fn x = 0xAA.ff_ffp+10
+fn x = 0xAA.ff_ffp-10
+fn x = 0xAA.ff_ffp100_00
+fn x = 0xAA.ff_ffp+100_00
+fn x = 0xAA.ff_ffp-100_00
+
+fn x = 'a' // char
+fn x = '\\'
+fn x = '\''
+fn x = '\n'
+fn x = '\t'
+fn x = '\b'
+fn x = '\r'
+fn x = ' '
+fn x = '\xAA'
+
+fn () = {
+  getResult()
+  -10
+}
+
+fn x = "foo\0bar"
+fn x = "foo\x0Abar"
+fn x = "\\abc"
+fn x = "\'bar"
+fn x = "\nbar"
+fn x = "\tbar"
+fn x = "\bbar"
+fn x = "\rbar"
+fn x = "\ bar"
+fn x = "\u00A9"
+fn x = "\u00a9"
+fn x = "\u2665"
+fn a = "\u{000000000061}"
+fn x = "\u{00A9}"
+fn x = "\u{00a9}"
+fn x = "\oAAA" // same as "oAAA" since \o is not a valid escape
+fn x = "\m" // same as "m" since \m is not a valid escape
+fn smile = "\u{1F600}"
+fn smile = "\u{1f600}"
+
+// represent the same thing
+fn u = "日本語" 
+fn u = "\u65e5\u672c\u8a9e"
+fn u = "\u{000065e5}\u{0000672c}\u{00008a9e}"
+fn u = "\xe6\x97\xa5\xe6\x9c\xac\xe8\xaa\x9e"
+

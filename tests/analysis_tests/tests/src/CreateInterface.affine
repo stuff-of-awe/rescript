@@ -1,0 +1,200 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module CreateInterface;
+
+// ^int
+
+struct r { {name: string, age: int}
+
+fn add = (~x, ~y) => x + y
+
+@react.component
+fn make = (~name) => React.string(name)
+
+module Other = {
+  @react.component
+  fn otherComponentName = (~name) => React.string(name)
+}
+
+module Mod = {
+  @react.component
+  fn make = (~name) => React.string(name)
+}
+
+module struct ModTyp { {
+  @react.component
+  fn make: (~name: string) => React.element
+}
+
+@module("path") external dirname: string => string = "dirname"
+
+@module("path") @variadic
+external join: array<string> => string = "join"
+
+@val
+external padLeft: (
+  string,
+  @unwrap
+  [
+    | #Str(string)
+    | #Int(int)
+  ],
+) => string = "padLeft"
+
+@inline
+fn f1 = 10
+
+@inline fn f2 = "some string"
+
+@genType @inline
+fn f3 = 10
+
+@genType @inline
+fn f4 = "some string"
+
+@genType @inline fn f5 = 5.5
+
+module RFS = {
+  @module("fs")
+  external readFileSync: (
+    ~name: string,
+    @string
+    [
+      | #utf8
+      | @as("ascii") #useAscii
+    ],
+  ) => string = "readFileSync"
+}
+
+module Functor = () => {
+  @react.component
+  fn make = () => React.null
+}
+
+module struct FT { {
+  module Functor: (
+    X: {
+      fn a: int
+      @react.component
+      fn make: (~name: string) => React.element
+      fn b: int
+    },
+    Y: ModTyp,
+  ) =>
+  {
+    @react.component
+    fn make: (~name: string) => React.element
+  }
+}
+
+module NormaList = List
+open Belt
+module BeltList = List
+
+module struct MT2 { ModTyp
+
+module rec RM: ModTyp = D
+and D: ModTyp = Mod
+
+module struct OptT { {
+  @react.component
+  fn withOpt1: (~x: int=?, ~y: int) => int
+
+  module struct Opt2 { {
+    @react.component
+    fn withOpt2: (~x: int=?, ~y: int) => int
+  }
+
+  module struct Opt3 { {
+    @react.component
+    fn withOpt3: (~x: option<int>, ~y: int) => int
+  }
+}
+
+module Opt = {
+  @react.component
+  fn withOpt1 = (~x=3, ~y) => React.int(x + y)
+
+  module Opt2 = {
+    @react.component
+    fn withOpt2 = (~x: option<int>=?, ~y: int) =>
+      React.int(switch x {
+      | None => 0
+      | Some(x) => x
+      } +
+      y)
+  }
+  module struct Opt2 { module struct of Opt2
+
+  module Opt3 = {
+    @react.component
+    fn withOpt3 = (~x: option<int>, ~y: int) =>
+      React.int(switch x {
+      | None => 0
+      | Some(x) => x
+      } +
+      y)
+  }
+  module struct Opt3 { module struct of Opt3
+}
+
+module Opt2: OptT = Opt
+module Opt3 = Opt
+
+module Memo = {
+  @react.component
+  fn make = (~name) => React.string(name)
+
+  fn make = React.memo(make)
+}
+
+external x: (@as("bar") ~foo: int) => unit = "myexternal"
+
+struct record { {
+  @as("foo_bar")
+  fooBar: int
+}
+
+struct poly { [#a(int) | #b(string) | #c(float)]
+
+struct red { [#Ruby | #Redwood | #Rust]
+struct blue { [#Sapphire | #Neon | #Navy]
+struct color { [red | blue | #Papayawhip]
+
+external upperBound: ([< #d | #e | #f]) => unit = "myexternal"
+external lowerBound: ([> #d | #e | #f]) => unit = "myexternal"
+
+module ComponentWithPolyProp = {
+  @react.component
+  fn make = (~size=#large) => {
+    fn className = switch size {
+    | #large => "text-lg"
+    | #small => "text-sm"
+    }
+
+    <div className />
+  }
+}
+
+module OrderedSet = {
+  struct t<'a, 'identity> = {
+    cmp: ('a, 'a) => int,
+    set: Belt.Set.t<'a, 'identity>,
+    array: array<'a>,
+  }
+
+  fn make = (
+    struct value identity,
+    ~id: module(Belt.Id.Comparable with struct t { value and struct identity { identity),
+  ): t<value, identity> => {
+    fn module(M) = id
+
+    {
+      cmp: M.cmp->Belt.Id.getCmpInternal,
+      set: Belt.Set.make(~id),
+      array: [],
+    }
+  }
+}
+

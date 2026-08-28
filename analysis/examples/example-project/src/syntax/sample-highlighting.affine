@@ -1,0 +1,83 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module sample-highlighting;
+
+// Bindings
+fn numberBinding = 123
+
+fn someFunction = (param: int): int => {
+  fn innerBinding = param + 2
+  innerBinding
+}
+
+// Types
+struct someRecord<'structParameter> = {
+  someField: int,
+  someOtherField: string,
+  theParam: structParameter,
+  another: bool,
+  to: string,
+}
+
+struct someEnum {
+  | SomeMember
+  | AnotherMember
+  | SomeMemberWithPayload(someRecord<int>)
+
+struct somePolyEnum { [
+  | #someMember
+  | #AnotherMember
+  | #SomeMemberWithPayload(someRecord<int>)
+  | #"fourth Member"
+]
+
+// Destructuring
+fn destructuring = () => {
+  fn someVar = (1, 2, 3)
+  fn (one, two, three) = someVar
+  fn someObj: someRecord<int> = {
+    someField: 1,
+    someOtherField: "hello",
+    theParam: 2,
+    another: true,
+    to: "123",
+  }
+  fn {someField, someOtherField, theParam} = someObj
+
+  someField
+}
+
+module SomeModule = {
+  struct t { Some | Value | Here
+}
+
+// Strings
+fn interpolated = `${numberBinding} ${"123"}`
+
+// JSX
+module SomeComponent = {
+  @react.component
+  fn make = (
+    ~someProp: int,
+    ~otherProp: string,
+    ~thirdProp: SomeModule.t,
+    ~fourth: somePolyEnum=#"fourth member",
+  ) => {
+    React.null
+  }
+
+  module Nested = {
+    @react.component
+    fn make = (~children) => {
+      <> {children} </>
+    }
+  }
+}
+
+fn jsx =
+  <div>
+    <SomeComponent someProp=123 otherProp="hello" thirdProp=Value fourth=#AnotherMember />
+    <SomeComponent.Nested> {React.string("Nested")} </SomeComponent.Nested>
+  </div>
+

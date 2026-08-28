@@ -1,0 +1,13 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module open;
+
+struct t { ..
+struct t {  private ..
+struct t<'a, 'b> = ..
+struct t<'a, 'b> = private ..
+
+struct t { ..
+  constraint 't = ('s, 'a) => 'sub
+

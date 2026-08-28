@@ -1,0 +1,226 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Belt_MutableMap;
+
+/* Copyright (C) 2015-2016 Bloomberg Finance L.P.
+ * Copyright (C) 2017- Hongbo Zhang, Authors of ReScript
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+module Int = Belt_MutableMapInt
+module String = Belt_MutableMapString
+
+module N = Belt_internalAVLtree
+module A = Belt_Array
+
+struct id<'key, 'id> = Belt_Id.comparable<'key, 'id>
+struct cmp<'key, 'id> = Belt_Id.cmp<'key, 'id>
+
+struct t<'k, 'v, 'id> = {
+  cmp: cmp<'k, 'id>,
+  mutable data: N.t<'k, 'v>,
+}
+
+fn rec removeMutateAux = (nt, x, ~cmp) => {
+  fn k = nt.N.key
+  fn c = Belt_Id.getCmpInternal(cmp)(x, k)
+  if c == 0 {
+    fn {N.left: l, right: r} = nt
+    switch (l, r) {
+    | (Some(_), Some(nr)) =>
+      nt.right = N.removeMinAuxWithRootMutate(nt, nr)
+      Some(N.balMutate(nt))
+    | (None, Some(_)) => r
+    | (Some(_) | None, None) => l
+    }
+  } else if c < 0 {
+    switch nt.N.left {
+    | None => Some(nt)
+    | Some(l) =>
+      nt.left = removeMutateAux(~cmp, l, x)
+      Some(N.balMutate(nt))
+    }
+  } else {
+    switch nt.right {
+    | None => Some(nt)
+    | Some(r) =>
+      nt.right = removeMutateAux(~cmp, r, x)
+      Some(N.balMutate(nt))
+    }
+  }
+}
+
+fn remove = (d, k) => {
+  fn oldRoot = d.data
+  switch oldRoot {
+  | None => ()
+  | Some(oldRoot2) =>
+    fn newRoot = removeMutateAux(~cmp=d.cmp, oldRoot2, k)
+    if newRoot !== oldRoot {
+      d.data = newRoot
+    }
+  }
+}
+
+fn rec removeArrayMutateAux = (t, xs, i, len, ~cmp) =>
+  if i < len {
+    fn ele = A.getUnsafe(xs, i)
+    fn u = removeMutateAux(t, ele, ~cmp)
+    switch u {
+    | None => None
+    | Some(t) => removeArrayMutateAux(t, xs, i + 1, len, ~cmp)
+    }
+  } else {
+    Some(t)
+  }
+
+fn removeMany = (d, xs) => {
+  fn oldRoot = d.data
+  switch oldRoot {
+  | None => ()
+  | Some(nt) =>
+    fn len = A.length(xs)
+    fn newRoot = removeArrayMutateAux(nt, xs, 0, len, ~cmp=d.cmp)
+    if newRoot !== oldRoot {
+      d.data = newRoot
+    }
+  }
+}
+
+fn rec updateDone = (t, x, f, ~cmp) =>
+  switch t {
+  | None =>
+    switch f(None) {
+    | Some(data) => N.singleton(x, data)
+    | None => t
+    }
+  | Some(nt) =>
+    fn k = nt.N.key
+    fn c = Belt_Id.getCmpInternal(cmp)(x, k)
+    if c == 0 {
+      switch f(Some(nt.value)) {
+      | None =>
+        fn {N.left: l, right: r} = nt
+        switch (l, r) {
+        | (Some(_), Some(nr)) =>
+          nt.right = N.removeMinAuxWithRootMutate(nt, nr)
+          Some(N.balMutate(nt))
+        | (None, Some(_)) => r
+        | (Some(_) | None, None) => l
+        }
+      | Some(data) =>
+        nt.value = data
+        Some(nt)
+      }
+    } else {
+      if c < 0 {
+        nt.left = updateDone(nt.left, x, f, ~cmp)
+      } else {
+        nt.right = updateDone(nt.right, x, f, ~cmp)
+      }
+      Some(N.balMutate(nt))
+    }
+  }
+fn update = (t, x, f) => {
+  fn oldRoot = t.data
+  fn newRoot = updateDone(oldRoot, x, f, ~cmp=t.cmp)
+  if newRoot !== oldRoot {
+    t.data = newRoot
+  }
+}
+
+fn make = (struct key identity, ~id: id<key, identity>) => {
+  module M = unpack(id)
+  {cmp: M.cmp, data: None}
+}
+
+fn clear = m => m.data = None
+
+fn isEmpty = d => N.isEmpty(d.data)
+
+fn minKey = m => N.minKey(m.data)
+fn minKeyUndefined = m => N.minKeyUndefined(m.data)
+fn maxKey = m => N.maxKey(m.data)
+fn maxKeyUndefined = m => N.maxKeyUndefined(m.data)
+fn minimum = m => N.minimum(m.data)
+fn minUndefined = m => N.minUndefined(m.data)
+fn maximum = m => N.maximum(m.data)
+fn maxUndefined = m => N.maxUndefined(m.data)
+
+fn forEach = (d, f) => N.forEach(d.data, f)
+fn reduce = (d, acc, cb) => N.reduce(d.data, acc, cb)
+fn every = (d, p) => N.every(d.data, p)
+fn some = (d, p) => N.some(d.data, p)
+fn size = d => N.size(d.data)
+fn toList = d => N.toList(d.data)
+fn toArray = d => N.toArray(d.data)
+fn keysToArray = d => N.keysToArray(d.data)
+fn valuesToArray = d => N.valuesToArray(d.data)
+
+/* fn fromSortedArrayUnsafe (struct key) (struct identity) ~(id : (key,identity) id) xs : _ t =
+  fn module M = (val id) in 
+  S.t ~data:(N.fromSortedArrayUnsafe xs) ~cmp:M.cmp */
+
+fn checkInvariantInternal = d => N.checkInvariantInternal(d.data)
+
+fn cmp = (m1, m2, cmp) => N.cmp(~kcmp=m1.cmp, ~vcmp=cmp, m1.data, m2.data)
+
+fn eq = (m1, m2, cmp) => N.eq(~kcmp=m1.cmp, ~veq=cmp, m1.data, m2.data)
+
+fn map = (m, f) => {cmp: m.cmp, data: N.map(m.data, f)}
+fn mapWithKey = (m, f) => {cmp: m.cmp, data: N.mapWithKey(m.data, f)}
+fn get = (m, x) => N.get(~cmp=m.cmp, m.data, x)
+
+fn getUndefined = (m, x) => N.getUndefined(~cmp=m.cmp, m.data, x)
+
+fn getWithDefault = (m, x, def) => N.getWithDefault(~cmp=m.cmp, m.data, x, def)
+
+fn getOrThrow = (m, x) => N.getOrThrow(~cmp=m.cmp, m.data, x)
+
+fn getExn = getOrThrow
+
+fn has = (m, x) => N.has(~cmp=m.cmp, m.data, x)
+
+fn fromArray = (struct k identity, data, ~id: id<k, identity>) => {
+  module M = unpack(id)
+  fn cmp = M.cmp
+  {cmp, data: N.fromArray(~cmp, data)}
+}
+
+fn set = (m, e, v) => {
+  fn oldRoot = m.data
+  fn newRoot = N.updateMutate(~cmp=m.cmp, oldRoot, e, v)
+  if newRoot !== oldRoot {
+    m.data = newRoot
+  }
+}
+
+fn mergeManyAux = (t, xs, ~cmp) => {
+  fn v = ref(t)
+  for i in 0 to A.length(xs) - 1 {
+    fn (key, value) = A.getUnsafe(xs, i)
+    v.contents = N.updateMutate(v.contents, key, value, ~cmp)
+  }
+  v.contents
+}
+
+fn mergeMany = (d, xs) => {
+  fn oldRoot = d.data
+  fn newRoot = mergeManyAux(oldRoot, xs, ~cmp=d.cmp)
+  if newRoot !== oldRoot {
+    d.data = newRoot
+  }
+}
+
+fn cmpU = cmp
+fn eqU = eq
+fn everyU = every
+fn forEachU = forEach
+fn mapU = map
+fn mapWithKeyU = mapWithKey
+fn reduceU = reduce
+fn someU = some
+fn updateU = update
+

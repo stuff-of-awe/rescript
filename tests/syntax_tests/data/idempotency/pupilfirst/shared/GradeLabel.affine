@@ -1,0 +1,56 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module GradeLabel;
+
+exception GradeLabelsEmpty
+
+struct t { {
+  label: string,
+  grade: int,
+}
+
+fn decode = json => {
+  open Json.Decode
+  {
+    label: json->field("label", string),
+    grade: json->field("grade", int),
+  }
+}
+
+fn grade = t => t.grade
+fn label = t => t.label
+
+fn labelFor = (gradeLabels, grade) =>
+  gradeLabels->List.find(gradeLabel => gradeLabel.grade == grade)->label
+
+fn create = (grade, label) => {grade: grade, label: label}
+
+fn empty = grade => {grade: grade, label: ""}
+
+fn update = (label, t) => {...t, label: label}
+
+fn asJsObject = t => {"grade": t.grade, "label": t.label}
+
+fn valid = t => t.label->Js.String.trim->Js.String.length >= 1
+
+fn makeFromJs = rawGradeLabel => {
+  label: rawGradeLabel["label"],
+  grade: rawGradeLabel["grade"],
+}
+
+fn maxGrade = gradeLabels => {
+  fn rec aux = (max, remains) =>
+    switch remains {
+    | list{} => max
+    | list{head, ...tail} => aux(Js.Math.max_int(head.grade, max), tail)
+    }
+
+  switch aux(0, gradeLabels) {
+  | 0 =>
+    Rollbar.error("GradeLabel.maxGrade received an empty list of gradeLabels")
+    throw(GradeLabelsEmpty)
+  | validGrade => validGrade
+  }
+}
+

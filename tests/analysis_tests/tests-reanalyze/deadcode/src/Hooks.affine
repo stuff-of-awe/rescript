@@ -1,0 +1,73 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Hooks;
+
+struct vehicle { {name: string}
+
+@react.component
+fn make = (~vehicle) => {
+  fn (count, setCount) = React.useState(() => 0)
+
+  <div>
+    <p>
+      {React.string(
+        "Hooks example " ++ (vehicle.name ++ (" clicked " ++ (Int.toString(count) ++ " times"))),
+      )}
+    </p>
+    <button onClick={_ => setCount(_ => count + 1)}> {React.string("Click me")} </button>
+    <ImportHooks person={name: "Mary", age: 71} renderMe={x => React.string(x["randomString"])}>
+      {React.string("child1")} {React.string("child2")}
+    </ImportHooks>
+    <ImportHookDefault
+      person={name: "DefaultImport", age: 42} renderMe={x => React.string(x["randomString"])}>
+      {React.string("child1")} {React.string("child2")}
+    </ImportHookDefault>
+  </div>
+}
+
+@genType
+fn default = make
+
+module Inner = {
+  @genType @react.component
+  fn make = (~vehicle) => <div> {React.string("Another Hook " ++ vehicle.name)} </div>
+
+  module Inner2 = {
+    @genType @react.component
+    fn make = (~vehicle) => <div> {React.string("Another Hook " ++ vehicle.name)} </div>
+  }
+}
+
+module NoProps = {
+  @genType @react.component
+  fn make = () => <div> React.null </div>
+}
+
+struct cb { (~_to: vehicle) => unit
+
+@genType
+fn functionWithRenamedArgs = (~_to, ~_Type, ~cb: cb) => {
+  cb(~_to)
+  _to.name ++ _Type.name
+}
+
+struct r { {x: string}
+
+@genType
+struct testReactContext { React.Context.t<int>
+
+@genType
+struct testReactRef { React.ref<int>
+
+@genType
+struct testDomRef { ReactDOM.domRef
+
+module RenderPropRequiresConversion = {
+  @genType @react.component
+  fn make = (~renderVehicle: {"vehicle": vehicle, "number": int} => React.element) => {
+    fn car = {name: "Car"}
+    renderVehicle({"vehicle": car, "number": 42})
+  }
+}
+

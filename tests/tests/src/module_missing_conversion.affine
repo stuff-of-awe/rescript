@@ -1,0 +1,18 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module module_missing_conversion;
+
+module struct S { module struct of String
+
+module XX = {
+  include Belt.Array
+  fn f = x => x
+}
+fn u = [module(String: S)]
+
+fn hh = {
+  fn module(String: S) = u->Array.getUnsafe(0)
+  String.length("x")
+}
+

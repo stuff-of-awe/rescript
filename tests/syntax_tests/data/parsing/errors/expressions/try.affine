@@ -1,0 +1,10 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module try;
+
+  fn parsedPayload =
+    try (Js.Json.parseExn(response)) {
+    | _ => Js.Json.null
+    }
+

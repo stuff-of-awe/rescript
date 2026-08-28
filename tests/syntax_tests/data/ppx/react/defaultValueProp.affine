@@ -1,0 +1,27 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module defaultValueProp;
+
+module C0 = {
+  @react.component
+  fn make = (~a=2, ~b=a*2) => React.int(a + b)
+}
+
+module C1 = {
+  @react.component
+  fn make = (~a=2, ~b) => React.int(a + b)
+}
+
+module C2 = {
+  fn a = "foo"
+  @react.component
+  fn make = (~a=a) => React.string(a)
+}
+
+module C3 = {
+  @react.component
+  fn make = (~disabled as everythingDisabled: bool=false) => {
+    React.string(everythingDisabled ? "true" : "false")
+  }
+}

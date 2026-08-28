@@ -1,0 +1,16 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module app;
+
+@react.component
+fn make = () => {
+  fn url = ReasonReact.Router.useUrl()
+
+  switch url.path {
+  | list{} => <TopStoriesPage />
+  | list{"comments", id} => <CommentsPage id={int_of_string(id)} />
+  | _ => <NotFound />
+  }
+}
+

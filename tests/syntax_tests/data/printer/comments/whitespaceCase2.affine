@@ -1,0 +1,10 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module whitespaceCase2;
+
+fn a = 
+  2 // c2
+
+fn b = 1
+

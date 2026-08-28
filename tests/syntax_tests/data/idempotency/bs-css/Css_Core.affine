@@ -1,0 +1,13 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Css_Core;
+
+module struct CssImplementationIntf { {
+  fn mergeStyles: (array<string>) => string
+  fn injectRule: (Js.Json.t) => unit
+  fn injectRaw: (string) => unit
+  fn make: (Js.Json.t) => string
+  fn makeKeyFrames: (dict<Js.Json.t>) => string
+}
+

@@ -1,0 +1,30 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module typeParams;
+
+struct node('a) = {
+  _value: Js.Nullable.value<'a>
+}
+
+struct derivedNode<'from, 'for> = {
+  mutable value: 'to_,
+  updateF: 'from => 'to_,
+}
+
+struct derivedNode<'from, '+> = {
+  mutable value: 'to_,
+  updateF: 'from => 'to_,
+}
+
+struct derivedNode<'from, '_> = {
+  mutable value: 'to_,
+  updateF: 'from => 'to_,
+}
+
+
+struct derivedNode<'from, foo> = {
+  mutable value: 'to_,
+  updateF: 'from => 'to_,
+}
+

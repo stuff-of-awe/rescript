@@ -1,0 +1,8 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module diamond;
+
+// >= shouldn't be picked up as infix op
+struct t<'a, 'b>= ..
+

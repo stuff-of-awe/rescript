@@ -1,0 +1,32 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module BucklescriptAnnotations;
+
+@genType
+struct someMutableFields { {
+  @set
+  "mutable0": string,
+  "immutable": int,
+  @set
+  "mutable1": string,
+  @set
+  "mutable2": string,
+}
+
+@genType
+struct someMethods { {
+  "send": string => unit,
+  "on": (string, (int) => unit) => unit,
+  "threeargs": (int, string, int) => string,
+  "twoArgs": (int, string) => int,
+}
+
+// fn foo = (x: someMethods) => x["threeargs"](3, "a", 4)
+
+fn bar = (x: someMethods) => {
+  fn f = x["twoArgs"]
+  f(3, "a")
+}
+
+

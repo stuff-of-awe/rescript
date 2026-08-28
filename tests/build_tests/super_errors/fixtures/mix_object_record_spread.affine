@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module mix_object_record_spread;
+
+struct baseProps { {"name": string}
+
+struct props { {
+  ...baseProps,
+  label: string,
+}
+
+fn label: props = {
+  "name": "hello",
+  "label": "label",
+}
+

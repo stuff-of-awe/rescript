@@ -1,0 +1,15 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module typLvlModAlias;
+
+module struct Signature { {
+  module Tree = Btree
+  module Tree = Ns.Btree
+
+  @attr
+  module Tree = Btree
+  @attr
+  module Tree = Ns.Btree
+}
+

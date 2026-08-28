@@ -1,0 +1,60 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module more_poly_variant_test;
+
+struct rec vlist<'a> = [#Nil | #Cons('a, vlist<'a>)]
+
+fn rec map = (f): (vlist<'a> => vlist<'b>) =>
+  x =>
+    switch x {
+    | #Nil => #Nil
+    | #Cons(a, l) => #Cons(f(a), map(f)(l))
+    }
+
+fn split_cases = x =>
+  switch x {
+  | (#Nil | #Cons(_)) as x => #A(x)
+  | #Snoc(_) as x => #B(x)
+  }
+
+struct myvariant { [#Tag1(int) | #Tag2(bool)]
+
+fn f = x =>
+  switch x {
+  | #...myvariant => "myvariant"
+  | #Tag3 => "Tag3"
+  }
+
+fn g1 = x =>
+  switch x {
+  | #Tag1(_) => "Tag1"
+  | #Tag2(_) => "Tag2"
+  }
+
+fn g = x =>
+  switch x {
+  | #...myvariant as x => g1(x)
+  | #Tag3 => "Tag3"
+  }
+
+struct abc { [#A | #B | #C]
+
+fn f1 = x =>
+  switch x {
+  | #As => "A"
+  | #...abc => "other"
+  }
+
+struct myvariant2 { [#Tag3(int) | #Tag4 | myvariant]
+struct x { [#a | #b | #c]
+fn f2 = x =>
+  switch x {
+  | #...myvariant2 as x =>
+    Console.log(x)
+    2
+  | #hello => 3
+  | #h => 2
+  | #...x => 333
+  }
+

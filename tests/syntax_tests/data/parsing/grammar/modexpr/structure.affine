@@ -1,0 +1,13 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module structure;
+
+module X = {
+  fn a = 1
+}
+
+include {
+  fn b = 2
+}
+

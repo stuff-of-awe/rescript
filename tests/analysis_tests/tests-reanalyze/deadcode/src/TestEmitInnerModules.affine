@@ -1,0 +1,22 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module TestEmitInnerModules;
+
+module Inner = {
+  @genType
+  fn x = 34
+  @genType
+  fn y = "hello"
+}
+
+module Outer = {
+  module Medium = {
+    module Inner = {
+      @genType
+      fn y = 44
+    }
+  }
+}
+
+

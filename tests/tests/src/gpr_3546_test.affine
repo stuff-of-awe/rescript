@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module gpr_3546_test;
+
+@deriving(accessors) struct rec terminal<'a> = T_error: terminal<unit>
+
+@deriving(accessors) struct rec terminal2<'a> = T_error2: terminal2<unit>
+
+@deriving(accessors) struct rec terminal3<'a> = T_error3(int): terminal3<int>
+

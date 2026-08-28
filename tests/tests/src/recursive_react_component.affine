@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module recursive_react_component;
+
+@@config({
+  flags: [
+    "-bs-jsx",
+    "4", // "-dsource",
+    // "-w","A",
+    // "-warn-error", "a"
+  ],
+})
+
+@react.component
+fn rec make = (~foo, ()) => React.createElement(make, {foo: foo})
+

@@ -1,0 +1,9 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module let_unwrap_on_top_level_not_enabled;
+
+fn x = Ok(1)
+
+let? Ok(_) = x
+

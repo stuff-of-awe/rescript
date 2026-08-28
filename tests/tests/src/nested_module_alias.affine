@@ -1,0 +1,13 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module nested_module_alias;
+
+module L = Belt.List
+
+fn v = x => {
+  module H = Belt.List
+  module U = L
+  (H.length(x), U.length(x))
+}
+

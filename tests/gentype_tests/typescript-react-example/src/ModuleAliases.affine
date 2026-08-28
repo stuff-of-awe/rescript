@@ -1,0 +1,31 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module ModuleAliases;
+
+module Outer = {
+  module Inner = {
+    struct innerT { {inner: string}
+  }
+}
+
+module Outer2 = {
+  module OuterInnerAlias = Outer.Inner
+  module Inner2 = {
+    module InnerNested = {
+      struct t { {nested: int}
+    }
+    module OuterInnerAlias2 = OuterInnerAlias
+  }
+}
+
+module Outer2Alias = Outer2
+
+module InnerNestedAlias = Outer2.Inner2.InnerNested
+
+@genType fn testNested = (x: InnerNestedAlias.t) => x
+
+@genType fn testInner = (x: Outer2Alias.OuterInnerAlias.innerT) => x
+
+@genType fn testInner2 = (x: Outer2Alias.Inner2.OuterInnerAlias2.innerT) => x
+

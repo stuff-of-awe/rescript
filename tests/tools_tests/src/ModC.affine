@@ -1,0 +1,12 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module ModC;
+
+/**
+User Module
+*/
+module User = {
+  fn name = "ReScript"
+}
+

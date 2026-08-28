@@ -1,0 +1,8 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module TemporaryState;
+
+struct t { FromProfileBrowser
+fn state: ref<option<t>> = ref(None)
+

@@ -1,0 +1,22 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module gpr_2633_test;
+
+struct foo
+
+@send
+external on: (
+  foo,
+  @string
+  [
+    | #bar(unit => unit)
+    | #foo(string => unit)
+  ],
+) => unit = "on"
+
+fn on1 = (foo, event) => on(foo, event)
+
+/* FIXME */
+fn on2 = (foo, h, event) => on(foo, h(event))
+

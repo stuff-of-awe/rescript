@@ -1,0 +1,14 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module forwardRef_regress;
+
+@@config({flags: ["-bs-jsx", "4"]})
+
+@react.component
+fn make = React.forwardRef((~className=?, ~children, _ref) => {
+  // Constrain struct variables to avoid value restriction
+  fn _: option<string> = className
+  children
+})
+

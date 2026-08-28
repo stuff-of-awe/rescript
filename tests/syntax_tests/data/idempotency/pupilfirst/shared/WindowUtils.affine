@@ -1,0 +1,15 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module WindowUtils;
+
+fn confirm = (~onCancel=?, message, f) =>
+  if {
+    open Webapi.Dom
+    window->Window.confirm(message)
+  } {
+    f()
+  } else {
+    onCancel->OptionUtils.mapWithDefault(onCancel => onCancel(), ())
+  }
+

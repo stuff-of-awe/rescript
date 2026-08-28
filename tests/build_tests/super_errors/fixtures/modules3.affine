@@ -1,0 +1,23 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module modules3;
+
+module A = {
+  module B = {
+    module C = {
+      module D = {
+        fn aaaa = 1
+      }
+    }
+  }
+}
+
+fn asd = A.B.C.D.aaa
+
+/* there's another, unrelated test, that we're just gonna paste here. We won't
+run this, because CI and macOS give different results because of the way path
+sensitivity is handled */
+
+/* fn asd = JS.toOption */
+

@@ -1,0 +1,66 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module bs_abstract_test;
+
+@deriving(abstract)
+struct rec linked_list<'a> = {
+  hd: 'a,
+  mutable tl: Js.null<linked_list<'a>>,
+}
+
+fn v = linked_list(~hd=3, ~tl=Js.null)
+
+tlSet(v, Js.Null.return(v))
+
+struct rec t = (int, int) => bool
+@deriving(abstract)
+and x = {
+  k: t,
+  y: string,
+}
+
+fn x0 = k => x(~k, ~y="xx")
+fn x1 = k => x(~k, ~y="xx")
+
+fn f = x(~k=(x, y) => x == y, ~y="x")
+
+@deriving(abstract)
+struct u { {
+  x: int,
+  y0: int => int,
+  y1: (int, int) => int,
+}
+
+fn uf = u => y0Get(u)(1)
+fn uf1 = u => y1Get(u)(1, ...)
+fn uf2 = u => y1Get(u)(1, 2)
+
+@deriving(abstract)
+struct u1 { {
+  x: int,
+  yyyy: int => int,
+  yyyy1: (int, int) => int,
+  @optional yyyy2: int => int,
+}
+
+fn uff = f => (f->yyyyGet)(1)
+
+fn uff2 = f => (f->yyyy1Get)(1, 2)
+
+fn uff3 = f =>
+  switch f->yyyy2Get {
+  | None => 0
+  | Some(x) => x(0)
+  }
+
+@deriving({abstract: light})
+struct u3 { {
+  x: int,
+  yyyy: int => int,
+  yyyy1: (int, int) => int,
+  @optional yyyy2: int => int,
+}
+
+fn fx = v => v->x
+

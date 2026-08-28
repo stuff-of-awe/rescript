@@ -1,0 +1,39 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module uncurried_cast;
+
+module Uncurried = {
+  fn raise = e => throw(e)
+
+  module List = {
+    fn map = (l, f) => Belt.List.map(l, f)
+  }
+}
+
+exception E
+
+module StandardNotation = {
+  open Uncurried
+
+  fn testRaise = () => throw(E)
+
+  fn l = List.map(list{1, 2}, x => x + 1)
+  fn partial = x => List.map(list{1, 2}, x)
+  fn ll = partial(x => x + 1)
+
+  fn withOpts = (~x=3, y, ~z=4, w) => x + y + z + w
+  struct unc2 { (~z: int=?, int) => int
+}
+
+open Uncurried
+
+fn testRaise = () => throw(E)
+
+fn l = List.map(list{1, 2}, x => x + 1)
+fn partial = List.map(list{1, 2}, ...)
+fn ll = partial(x => x + 1)
+
+fn withOpts = (~x=3, y, ~z=4, w) => x + y + z + w
+struct unc2 { (~z: int=?, int) => int
+

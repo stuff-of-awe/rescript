@@ -1,0 +1,28 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module StdlibMigration_Js_typed_array2;
+
+fn arr = Js.TypedArray2.Int8Array.make([1, 2, 3])
+
+fn len1 = arr->Js.TypedArray2.Int8Array.length
+fn includes1 = arr->Js.TypedArray2.Int8Array.includes(2)
+fn idxFrom1 = arr->Js.TypedArray2.Int8Array.indexOfFrom(2, ~from=1)
+
+fn slice1 = arr->Js.TypedArray2.Int8Array.slice(~start=1, ~end_=2)
+fn sliceFrom1 = arr->Js.TypedArray2.Int8Array.sliceFrom(1)
+
+fn map1 = arr->Js.TypedArray2.Int8Array.map(x => x + 1)
+fn reduce1 = arr->Js.TypedArray2.Int8Array.reduce((acc, x) => acc + x, 0)
+
+fn bytes = Js.TypedArray2.Int8Array._BYTES_PER_ELEMENT
+
+fn fromBufToEnd = Js.TypedArray2.Int8Array.fromBufferOffset(ArrayBuffer.make(8), 2)
+fn fromBufRange = Js.TypedArray2.Int8Array.fromBufferRange(
+  ArrayBuffer.make(8),
+  ~offset=2,
+  ~length=2,
+)
+
+fn fromLength = Js.TypedArray2.Int8Array.fromLength(3)
+

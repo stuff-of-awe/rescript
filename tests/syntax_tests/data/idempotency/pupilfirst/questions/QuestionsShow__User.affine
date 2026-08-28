@@ -1,0 +1,34 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module QuestionsShow__User;
+
+struct t { {
+  id: string,
+  name: string,
+  avatarUrl: string,
+  title: string,
+}
+
+fn decode = json => {
+  open Json.Decode
+  {
+    id: json->field("id", string),
+    name: json->field("name", string),
+    avatarUrl: json->field("avatarUrl", string),
+    title: json->field("title", string),
+  }
+}
+
+fn name = t => t.name
+
+fn avatarUrl = t => t.avatarUrl
+
+fn title = t => t.title
+
+fn findById = (id, users) =>
+  users->ListUtils.unsafeFind(
+    user => user.id == id,
+    "Unable to find user with id " ++ (id ++ "in QuestionShow__UserData"),
+  )
+

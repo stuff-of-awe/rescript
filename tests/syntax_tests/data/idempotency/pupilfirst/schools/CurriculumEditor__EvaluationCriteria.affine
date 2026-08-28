@@ -1,0 +1,22 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module CurriculumEditor__EvaluationCriteria;
+
+struct t { {
+  id: string,
+  name: string,
+}
+
+fn name = t => t.name
+
+fn id = t => t.id
+
+fn decode = json => {
+  open Json.Decode
+  {
+    name: json->field("name", string),
+    id: json->field("id", string),
+  }
+}
+

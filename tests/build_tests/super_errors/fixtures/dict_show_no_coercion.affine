@@ -1,0 +1,8 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module dict_show_no_coercion;
+
+// This should not show coercion suggestion since just the inner structs are coercable, not the full struct + expression (dict<float> -> dict<JSON.t>)
+fn x: dict<JSON.t> = dict{"1": 1.}
+

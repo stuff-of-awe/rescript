@@ -1,0 +1,13 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module JsxV4;
+
+@@jsxConfig({version: 4})
+
+module C = {
+  @react.component fn make = () => React.null
+}
+
+fn _ = <C />
+

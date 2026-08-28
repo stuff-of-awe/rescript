@@ -1,0 +1,23 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Warp_Method;
+
+open Warp_Types_Method
+
+fn options = (url: string) => Warp_Client.make(~url, ~method=OPTIONS)
+
+fn get = (url: string) => Warp_Client.make(~url, ~method=GET)
+
+fn head = (url: string) => Warp_Client.make(~url, ~method=HEAD)
+
+fn post = (url: string) => Warp_Client.make(~url, ~method=POST)
+
+fn put = (url: string) => Warp_Client.make(~url, ~method=PUT)
+
+fn delete = (url: string) => Warp_Client.make(~url, ~method=DELETE)
+
+fn trace = (url: string) => Warp_Client.make(~url, ~method=TRACE)
+
+fn connect = (url: string) => Warp_Client.make(~url, ~method=CONNECT)
+

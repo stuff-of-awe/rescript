@@ -1,0 +1,9 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module primitives5;
+
+/* Not enough arguments */
+struct x { X(int, float)
+X(10)->ignore
+

@@ -1,0 +1,30 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module CoursesStudents__EvaluationCriterion;
+
+struct t { {
+  id: string,
+  name: string,
+  passGrade: int,
+  maxGrade: int,
+}
+
+fn id = t => t.id
+
+fn name = t => t.name
+
+fn passGrade = t => t.passGrade
+
+fn make = (~id, ~name, ~maxGrade, ~passGrade) => {
+  id: id,
+  name: name,
+  maxGrade: maxGrade,
+  passGrade: passGrade,
+}
+
+fn makeFromJs = ecData =>
+  ecData->Js.Array.map(ec =>
+    make(~id=ec["id"], ~name=ec["name"], ~maxGrade=ec["maxGrade"], ~passGrade=ec["passGrade"])
+  )
+

@@ -1,0 +1,27 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module record;
+
+fn newWrapper = {
+  updateF
+  value: f(xWrapper.currentValue),
+}
+
+
+fn newWrapper = {
+  updateF updateF2
+  value: f(xWrapper.currentValue),
+}
+
+fn record = {
+  field:
+}
+
+
+fn record = {
+  field: 
+ }
+ 2
+}
+

@@ -1,0 +1,7 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module deprecated_with_automigration;
+
+fn _ = Js.Array2.map([1, 2], v => v + 1)
+

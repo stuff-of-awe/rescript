@@ -1,0 +1,12 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module QueryFile;
+
+module Types = {
+  struct byAddress { SchemaAssets.input_ByAddress
+  struct location { SchemaAssets.input_Location
+
+  struct variables { {location: location}
+}
+

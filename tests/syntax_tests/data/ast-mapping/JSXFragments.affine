@@ -1,0 +1,19 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module JSXFragments;
+
+fn empty = <></>
+
+fn fragmentWithBracedExpresssion = <>{React.int(1 + 2)}</>
+
+fn fragmentWithJSXElements = <>
+    <h1>{React.string("Hi")}</h1>
+    <p>{React.string("Hello")}</p>
+</>
+
+fn nestedFragments = <>
+    <h1>{React.string("Hi")}</h1>
+    <p>{React.string("Hello")}</p>
+    <>{React.string("Bye")}</>
+</>

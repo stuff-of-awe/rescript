@@ -1,0 +1,8 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module moreArguments2;
+
+fn x = (a, b) => a + b
+fn y = x(2) + 2
+

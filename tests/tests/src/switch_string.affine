@@ -1,0 +1,20 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module switch_string;
+
+fn foo = x =>
+  switch x {
+  | "\"" => "\""
+  | _ => ""
+  }
+
+fn s = "😀"
+
+fn bar = x =>
+  switch x {
+  | "\\" => "\\"
+  | "😀" => "😀"
+  | _ => ""
+  }
+

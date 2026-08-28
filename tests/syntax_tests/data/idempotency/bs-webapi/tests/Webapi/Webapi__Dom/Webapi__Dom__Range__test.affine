@@ -1,0 +1,45 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Webapi__Dom__Range__test;
+
+open Webapi.Dom
+open Range
+
+fn node = document->Document.createElement("strong")
+
+fn range = make()
+
+fn _ = collapsed(range)
+fn _ = commonAncestorContainer(range)
+fn _ = endContainer(range)
+fn _ = endOffset(range)
+fn _ = startContainer(range)
+fn _ = startOffset(range)
+
+setStart(node, 0, range)
+setEnd(node, 0, range)
+setStartBefore(node, range)
+setStartAfter(node, range)
+setEndBefore(node, range)
+setEndAfter(node, range)
+selectNode(node, range)
+selectNodeContents(node, range)
+collapse(range)
+collapseToStart(range)
+fn _ = cloneContents(range)
+deleteContents(range)
+fn _ = extractContents(range)
+insertNode(node, range)
+surroundContents(node, range)
+fn _ = compareBoundaryPoints(0, range, range)
+fn _ = cloneRange(range)
+detach(range)
+fn _ = toString(range)
+fn _ = comparePoint(node, 0, range)
+fn _ = createContextualFragment("<strong>stuff</strong>", range)
+fn _ = getBoundingClientRect(range)
+fn _ = getClientRects(range)
+fn _ = intersectsNode(node, range)
+fn _ = isPointInRange(node, 0, range)
+

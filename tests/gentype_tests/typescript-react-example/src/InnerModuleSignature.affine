@@ -1,0 +1,14 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module InnerModuleSignature;
+
+module InnerModule: {
+  struct t { private string
+  @genType
+  fn make: t => string
+} = {
+  struct t { string
+  fn make = t => t ++ "..."
+}
+

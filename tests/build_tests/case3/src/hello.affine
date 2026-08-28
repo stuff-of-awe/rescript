@@ -1,0 +1,8 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module hello;
+
+@genType.import("hh")
+external f: int => int = "f"
+

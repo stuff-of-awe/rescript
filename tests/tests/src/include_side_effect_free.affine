@@ -1,0 +1,10 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module include_side_effect_free;
+
+@@config(no_export)
+/* since it is side effect free , this should generate a dummy file
+ */
+include Side_effect_free
+

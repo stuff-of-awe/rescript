@@ -1,0 +1,38 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module sideEffects;
+
+foo()
+bar()
+
+fn () = {
+  foo()
+  bar()
+}
+
+fn () = {
+  fn x = 1
+  sideEffect()
+  fn y = 2
+  sideEffect2()
+  fn z = 3
+  sideEffect3()
+}
+
+while true {
+  sideEffect1()
+  fn x = 1
+  sideEffect2()
+  fn y = 2
+  sideEffect3()
+}
+
+switch color  {
+  | Blue =>
+    getResult()
+    sideEffect()
+    fn x = 1
+    sideEffect2()
+}
+

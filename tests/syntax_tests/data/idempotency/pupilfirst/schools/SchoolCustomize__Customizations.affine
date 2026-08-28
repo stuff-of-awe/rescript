@@ -1,0 +1,200 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module SchoolCustomize__Customizations;
+
+exception UnknownKindOfLink(string)
+
+struct schoolStrings { {
+  address: option<string>,
+  emailAddress: option<string>,
+  privacyPolicy: option<string>,
+  termsOfUse: option<string>,
+}
+
+struct file { {
+  url: string,
+  filename: string,
+}
+
+struct schoolImages { {
+  logoOnLightBg: option<file>,
+  coverImage: option<file>,
+  icon: file,
+}
+
+struct linkId { string
+struct title { string
+struct url { string
+
+struct link {
+  | HeaderLink(linkId, title, url)
+  | FooterLink(linkId, title, url)
+  | SocialLink(linkId, url)
+
+struct t { {
+  schoolStrings: schoolStrings,
+  schoolImages: schoolImages,
+  links: list<link>,
+}
+
+fn logoOnLightBg = t => t.schoolImages.logoOnLightBg
+fn icon = t => t.schoolImages.icon
+fn coverImage = t => t.schoolImages.coverImage
+
+fn url = file => file.url
+fn filename = file => file.filename
+
+fn address = t => t.schoolStrings.address
+fn emailAddress = t => t.schoolStrings.emailAddress
+fn privacyPolicy = t => t.schoolStrings.privacyPolicy
+fn termsOfUse = t => t.schoolStrings.termsOfUse
+
+fn headerLinks = t =>
+  t.links->List.filter(l =>
+    switch l {
+    | HeaderLink(_, _, _) => true
+    | FooterLink(_, _, _) => false
+    | SocialLink(_, _) => false
+    }
+  )
+
+fn footerLinks = t =>
+  t.links->List.filter(l =>
+    switch l {
+    | HeaderLink(_, _, _) => false
+    | FooterLink(_, _, _) => true
+    | SocialLink(_, _) => false
+    }
+  )
+
+fn socialLinks = t =>
+  t.links->List.filter(l =>
+    switch l {
+    | HeaderLink(_, _, _) => false
+    | FooterLink(_, _, _) => false
+    | SocialLink(_, _) => true
+    }
+  )
+
+fn unpackLinks = links =>
+  links->List.map(l =>
+    switch l {
+    | HeaderLink(id, title, url)
+    | FooterLink(id, title, url) => (id, title, url)
+    | SocialLink(id, url) => (id, "", url)
+    }
+  )
+
+fn addLink = (link, t) => {...t, links: \"@"(t.links, list{link})}
+
+fn removeLink = (linkId, t) => {
+  ...t,
+  links: t.links->List.filter(l =>
+    switch l {
+    | HeaderLink(id, _, _)
+    | FooterLink(id, _, _) =>
+      id != linkId
+    | SocialLink(id, _) => id != linkId
+    }
+  ),
+}
+
+fn optionalString = s =>
+  switch s->String.trim {
+  | "" => None
+  | nonEmptyString => Some(nonEmptyString)
+  }
+
+fn updatePrivacyPolicy = (privacyPolicy, t) => {
+  ...t,
+  schoolStrings: {
+    ...t.schoolStrings,
+    privacyPolicy: privacyPolicy->optionalString,
+  },
+}
+
+fn updateTermsOfUse = (termsOfUse, t) => {
+  ...t,
+  schoolStrings: {
+    ...t.schoolStrings,
+    termsOfUse: termsOfUse->optionalString,
+  },
+}
+
+fn updateAddress = (address, t) => {
+  ...t,
+  schoolStrings: {
+    ...t.schoolStrings,
+    address: address->optionalString,
+  },
+}
+
+fn updateEmailAddress = (emailAddress, t) => {
+  ...t,
+  schoolStrings: {
+    ...t.schoolStrings,
+    emailAddress: emailAddress->optionalString,
+  },
+}
+
+fn decodeFile = json => {
+  open Json.Decode
+  {
+    url: json->field("url", string),
+    filename: json->field("filename", string),
+  }
+}
+
+fn decodeImages = json => {
+  open Json.Decode
+  {
+    logoOnLightBg: json->field("logoOnLightBg", optional(decodeFile)),
+    coverImage: json->field("coverImage", optional(decodeFile)),
+    icon: json->field("icon", decodeFile),
+  }
+}
+
+fn updateImages = (json, t) => {...t, schoolImages: json->decodeImages}
+
+fn decodeStrings = json => {
+  open Json.Decode
+  {
+    address: json->field("address", optional(string)),
+    emailAddress: json->field("emailAddress", optional(string)),
+    privacyPolicy: json->field("privacyPolicy", optional(string)),
+    termsOfUse: json->field("termsOfUse", optional(string)),
+  }
+}
+
+fn decodeLink = json => {
+  fn (kind, id, url) = {
+    open Json.Decode
+    (field("kind", string, json), field("id", string, json), field("url", string, json))
+  }
+
+  fn title = switch kind {
+  | "header"
+  | "footer" =>
+    open Json.Decode
+    field("title", string, json)
+  | _ => ""
+  }
+
+  switch kind {
+  | "header" => HeaderLink(id, title, url)
+  | "footer" => FooterLink(id, title, url)
+  | "social" => SocialLink(id, url)
+  | unknownKind => throw(UnknownKindOfLink(unknownKind))
+  }
+}
+
+fn decode = json => {
+  open Json.Decode
+  {
+    schoolStrings: json->field("strings", decodeStrings),
+    schoolImages: json->field("images", decodeImages),
+    links: json->field("links", list(decodeLink)),
+  }
+}
+

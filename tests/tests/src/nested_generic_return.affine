@@ -1,0 +1,13 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module nested_generic_return;
+
+// https://github.com/rescript-lang/rescript/issues/8055
+
+fn foo = (): option<array<string>> => Some(["foo"])
+fn bar = foo()
+
+fn nested = (): option<option<int>> => Some(Some(1))
+fn baz = nested()
+

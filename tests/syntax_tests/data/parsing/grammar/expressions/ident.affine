@@ -1,0 +1,19 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module ident;
+
+fn x = foo
+
+fn y = Foo.Bar.x
+
+fn x = _identWithUnderscore
+fn x = _ident_ident
+fn x = _ident_ident_
+fn x = __ident__
+
+fn x = list
+fn x = Foo.Bar.list
+
+fn with = with
+

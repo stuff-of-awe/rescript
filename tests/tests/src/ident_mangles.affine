@@ -1,0 +1,16 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module ident_mangles;
+
+/* Reserved in CommonJS */
+fn (__dirname, __filename, exports, require) = (1, 2, 3, 4)
+
+fn fn1 = arguments => {
+  Console.log(arguments)
+}
+
+fn fn2 = eval => {
+  Console.log(eval)
+}
+

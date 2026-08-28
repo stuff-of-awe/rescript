@@ -1,0 +1,10 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module modType;
+
+module struct X { Foo
+
+@attr
+module struct X { Foo
+

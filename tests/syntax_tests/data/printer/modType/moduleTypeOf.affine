@@ -1,0 +1,8 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module moduleTypeOf;
+
+module struct LinkedList { module struct of List
+module struct LinkedList { @attr module struct of List
+

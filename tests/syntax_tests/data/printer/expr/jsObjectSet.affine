@@ -1,0 +1,12 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module jsObjectSet;
+
+address["street"] = "Brusselsestraat"
+address["street"] = newYork->getExpensiveStreet
+
+fn () = @attr address["street"] = "Brusselsestraat"
+fn () = node["left"] = value->process->node["right"] = value->process
+fn () = (node["left"] = value->process)->node["right"] = value->process
+

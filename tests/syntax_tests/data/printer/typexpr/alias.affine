@@ -1,0 +1,10 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module alias;
+
+struct t { string as 'x
+struct t { ((string, float) => unit) as 'x
+struct t { (string, float) => unit as 'x
+struct t { (string, float) => (unit as 'x)
+

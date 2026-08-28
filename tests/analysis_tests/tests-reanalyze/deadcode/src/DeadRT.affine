@@ -1,0 +1,18 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module DeadRT;
+
+struct moduleAccessPath {
+  | Root(string)
+  | Kaboom
+
+fn rec emitModuleAccessPath = moduleAccessPath =>
+  switch moduleAccessPath {
+  | Root(s) => s
+  | Kaboom => ""
+  }
+
+fn () = Js.log(Kaboom)
+
+

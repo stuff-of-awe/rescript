@@ -1,0 +1,14 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module string_bound_get_test;
+
+fn v = "ghos"
+
+fn u_a = String.get(v, 0)
+
+fn u_b = () => String.get(v, -1)
+fn u_c = String.get("ghos", 0)
+
+fn u_d = () => String.get("ghos", -1)
+

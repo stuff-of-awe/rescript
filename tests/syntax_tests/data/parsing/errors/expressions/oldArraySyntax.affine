@@ -1,0 +1,9 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module oldArraySyntax;
+
+// Old Reason array literal
+fn s = [|1, 2, 3|]
+
+

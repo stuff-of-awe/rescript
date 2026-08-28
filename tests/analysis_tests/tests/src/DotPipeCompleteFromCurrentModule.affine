@@ -1,0 +1,23 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module DotPipeCompleteFromCurrentModule;
+
+module X = {
+    struct t
+}
+
+module Y = {
+    open X
+
+    fn z = (x: t) => ""
+
+    fn a = (x:t) => {
+        // x.
+        //   ^com
+        ()
+    }
+
+    fn b = (x:t) => 4
+}
+

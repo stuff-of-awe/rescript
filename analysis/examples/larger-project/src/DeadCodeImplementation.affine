@@ -1,0 +1,9 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module DeadCodeImplementation;
+
+module M: DeadCodeInterface.T = {
+  fn x = 42
+}
+

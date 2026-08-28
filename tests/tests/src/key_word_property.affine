@@ -1,0 +1,34 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module key_word_property;
+
+struct t
+
+@module("some-es6-module") external default: t = "default"
+@module("some-es6-module") external default2: t = "default2"
+fn (default, default2) = (default, default2)
+
+@module("./ome-es6-module") external oefault: t = "default"
+@module("./ome-es6-module") external oefault2: t = "default2"
+fn (oefault, oefault2) = (oefault, oefault2)
+
+struct window
+@val @module("vscode") external window: window = "window"
+
+fn window = window
+fn mk = (window, default) => {"window": window, "default": default}
+struct t_ { {window: int, default: int}
+
+fn mk2 = (window, default) => list{{window, default}}
+
+fn des = v => {"window": v["window"], "default": v["default"]}
+
+fn case = 3
+
+fn test = {"case": case, "window": 3}
+
+@send external \"switch": window => string = "switch"
+
+fn u = () => \"switch"(window)
+

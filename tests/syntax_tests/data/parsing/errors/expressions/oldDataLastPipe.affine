@@ -1,0 +1,9 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module oldDataLastPipe;
+
+// Old data-last pipe
+fn x = f => f |> String.length
+
+

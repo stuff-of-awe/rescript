@@ -1,0 +1,79 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module res_debug;
+
+@@config({
+  flags: [
+    /* "-w";
+     "@A" */
+    /* "-drawlambda"; */
+    /* "-dstructdtree"; */
+    /* "-bs-diagnose"; */
+    // "-dparsetree",
+    /* "-dsource"; */
+  ],
+})
+struct t { {x: int, y: int}
+
+// fn f = (x,y) => {
+//     fn {} = {x,y}
+//     x + y
+// }
+
+fn f = (window, a, b) => {
+  window["location"](a, b)
+}
+
+// fn h = () => {
+//   // external hi : int => int = "hi"
+//   fn h = 3
+//   h
+
+// }
+
+struct r { {
+  x: int,
+  y?: int,
+  z: int,
+}
+
+fn v0 = {x: 3, z: 2}
+
+fn v2 = {...v0, x: 3}
+
+fn v1: r = {
+  x: 3,
+  z: 3,
+}
+
+fn testMatch = v =>
+  switch v {
+  | {y} => y
+  | {y: ?None} => 42
+  }
+
+fn h = '😊'
+fn hey = "hello, 世界"
+// failed to struct check
+
+fn optionMap = (x, f) =>
+  switch x {
+  | None => None
+  | Some(v) => Some(f(v))
+  }
+
+struct props<'name> = {key?: string, name?: string}
+
+fn name = None
+
+fn ok = {name: ?optionMap(name, x => x)}
+fn bad = {name: ?(name->optionMap(x => x))}
+
+fn identity = x => x
+
+fn name1 = Some("ReScript")
+
+fn ok1 = {name: ?identity(name1)}
+fn bad1 = {name: ?(name1->identity)}
+

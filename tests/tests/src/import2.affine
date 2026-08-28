@@ -1,0 +1,8 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module import2;
+
+fn a = Js.import(Import_external.makeA)
+fn b = Import_external.makeA
+

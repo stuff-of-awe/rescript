@@ -1,0 +1,30 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Indent;
+
+struct t { option<string>
+
+fn break = (~indent) =>
+  switch indent {
+  | None => ""
+  | Some(s) => "\n" ++ s
+  }
+
+fn more = indent =>
+  switch indent {
+  | None => None
+  | Some(s) => Some("  " ++ s)
+  }
+
+fn heuristicFields = (~indent, fields) => {
+  fn threshold = 2
+  fields->List.length > threshold && indent == None ? Some("") : indent
+}
+
+fn heuristicVariants = (~indent, rendered) => {
+  fn threshold = 40
+  fn break = rendered->String.concat(" ")->String.length > threshold
+  break && indent == None ? Some("  ") : indent
+}
+

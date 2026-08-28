@@ -1,0 +1,8 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module polyvariants_no_overlap;
+
+fn a: [#Resize | #KeyDown] = #Resize
+fn b: [#Click] = a
+

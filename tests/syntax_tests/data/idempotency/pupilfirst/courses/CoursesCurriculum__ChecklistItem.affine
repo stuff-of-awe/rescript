@@ -1,0 +1,159 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module CoursesCurriculum__ChecklistItem;
+
+struct file { {
+  id: string,
+  name: string,
+}
+
+struct rec result =
+  | Files(array<file>)
+  | Link(string)
+  | ShortText(string)
+  | LongText(string)
+  | MultiChoice(choices, option<int>)
+
+and choices = array<string>
+
+struct t { {
+  title: string,
+  optional: bool,
+  result: result,
+}
+
+fn title = t => t.title
+
+fn result = t => t.result
+
+fn optional = t => t.optional
+
+fn make = (~result, ~title, ~optional) => {result: result, title: title, optional: optional}
+
+fn fromTargetChecklistItem = targetChecklist =>
+  targetChecklist->Array.map(tc => {
+    fn title = tc->TargetChecklistItem.title
+    fn optional = tc->TargetChecklistItem.optional
+    fn result = switch tc->TargetChecklistItem.kind {
+    | Files => Files([])
+    | Link => Link("")
+    | ShortText => ShortText("")
+    | LongText => LongText("")
+    | MultiChoice(choices) => MultiChoice(choices, None)
+    }
+    make(~title, ~optional, ~result)
+  })
+
+fn updateResultAtIndex = (index, result, checklist) =>
+  checklist->Array.mapi((i, c) => i == index ? {...c, result: result} : c)
+
+fn makeFile = (id, name) => {id: id, name: name}
+
+fn filename = file => file.name
+
+fn fileId = file => file.id
+
+fn fileIds = checklist =>
+  checklist
+  ->Array.map(c =>
+    switch c.result {
+    | Files(files) => files->Array.map(a => a.id)->Array.to_list
+    | _anyOtherResult => list{}
+    }
+  )
+  ->ArrayUtils.flatten
+
+fn kindAsString = t =>
+  switch t.result {
+  | Files(_) => "files"
+  | Link(_) => "link"
+  | ShortText(_) => "shortText"
+  | LongText(_) => "longText"
+  | MultiChoice(_, _) => "multiChoice"
+  }
+
+fn resultAsString = t =>
+  switch t.result {
+  | Files(_) => "files"
+  | Link(t)
+  | ShortText(t)
+  | LongText(t) => t
+  | MultiChoice(choices, index) =>
+    index->OptionUtils.flatMap(i => choices->ArrayUtils.getOpt(i))->OptionUtils.default("")
+  }
+
+fn validString = (s, maxLength) => {
+  fn length = s->String.trim->String.length
+  length >= 1 && length <= maxLength
+}
+
+fn validShortText = s => validString(s, 250)
+
+fn validLongText = s => validString(s, 5000)
+
+fn validFiles = files => files != [] && files->Array.length < 3
+
+fn validMultiChoice = (choices, index) =>
+  index->OptionUtils.mapWithDefault(i => choices->Array.length > i, false)
+
+fn validResponse = (response, allowBlank) => {
+  fn optional = allowBlank ? response.optional : false
+
+  switch (response.result, optional) {
+  | (Files(files), false) => validFiles(files)
+  | (Files(files), true) => files->ArrayUtils.isEmpty || validFiles(files)
+  | (Link(link), false) => link->UrlUtils.isValid(false)
+  | (Link(link), true) => link->UrlUtils.isValid(true)
+  | (ShortText(t), false) => validShortText(t)
+  | (ShortText(t), true) => validShortText(t) || t == ""
+  | (LongText(t), false) => validLongText(t)
+  | (LongText(t), true) => validLongText(t) || t == ""
+  | (MultiChoice(choices, index), false) => validMultiChoice(choices, index)
+  | (MultiChoice(choices, index), true) => validMultiChoice(choices, index) || index == None
+  }
+}
+
+fn validChecklist = checklist =>
+  checklist
+  ->Array.map(c => validResponse(c, true))
+  ->Js.Array.filter(c => !c)
+  ->ArrayUtils.isEmpty
+
+fn validResonses = responses => responses->Js.Array.filter(c => validResponse(c, false))
+
+fn encode = t => {
+  open Json.Encode
+  object_(list{
+    ("title", t.title->string),
+    ("kind", kindAsString(t)->string),
+    ("status", "noAnswer"->string),
+    ("result", resultAsString(t)->string),
+  })
+}
+
+fn encodeArray = checklist =>
+  validResonses(checklist)->{
+    open Json.Encode
+    array(encode)
+  }
+
+fn makeFiles = checklist =>
+  checklist
+  ->Js.Array.find(c =>
+    switch c.result {
+    | Files(_files) => true
+    | _anyOtherResult => false
+    }
+  )
+  ->OptionUtils.mapWithDefault(c =>
+    switch c.result {
+    | Files(files) => files
+    | _anyOtherResult => []
+    }
+  , [])
+  ->Array.map(f => {
+    fn url = "/timeline_event_files/" ++ (f.id ++ "/download")
+    SubmissionChecklistItem.makeFile(~name=f.name, ~id=f.id, ~url)
+  })
+

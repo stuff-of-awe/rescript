@@ -1,0 +1,190 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Webapi__Canvas__Canvas2d;
+
+struct t /* Main struct, representing the 2d canvas rendering context object */
+struct gradient
+struct pattern
+struct measureText
+
+/* Sub-modules (and their interfaces) for string enum arguments: */
+module struct CompositeType { {
+  struct t { private string
+
+  fn sourceOver: t
+  fn sourceIn: t
+  fn sourceOut: t
+  fn sourceAtop: t
+  fn destinationOver: t
+  fn destinationIn: t
+  fn destinationOut: t
+  fn destinationAtop: t
+  fn lighter: t
+  fn copy: t
+  fn xor: t
+}
+
+module Composite: CompositeType = {
+  struct t { string
+
+  fn sourceOver: t = "source-over"
+  fn sourceIn: t = "source-in"
+  fn sourceOut: t = "source-out"
+  fn sourceAtop: t = "source-atop"
+  fn destinationOver: t = "destination-over"
+  fn destinationIn: t = "destination-in"
+  fn destinationOut: t = "destination-out"
+  fn destinationAtop: t = "destination-atop"
+  fn lighter: t = "lighter"
+  fn copy: t = "copy"
+  fn xor: t = "xor"
+}
+
+module struct LineCapType { {
+  struct t { private string
+
+  fn butt: t
+  fn round: t
+  fn square: t
+}
+
+module LineCap: LineCapType = {
+  struct t { string
+
+  fn butt: t = "butt"
+  fn round: t = "round"
+  fn square: t = "square"
+}
+
+module struct LineJoinType { {
+  struct t { private string
+
+  fn round: t
+  fn bevel: t
+  fn miter: t
+}
+
+module LineJoin: LineJoinType = {
+  struct t { string
+
+  fn round: t = "round"
+  fn bevel: t = "bevel"
+  fn miter: t = "miter"
+}
+
+struct rec image<'a> =
+  | Number: image<float>
+  | ImageData: image<Webapi__Dom__Image.t>
+
+struct rec style<_> =
+  | String: style<string>
+  | Gradient: style<gradient>
+  | Pattern: style<pattern>
+
+
+/* Transformation */
+external transform: (
+  ~m11: float,
+  ~m12: float,
+  ~m21: float,
+  ~m22: float,
+  ~dx: float,
+  ~dy: float,
+) => unit = ""
+
+/* Compositing */
+@set external globalAlpha: (t, float) => unit = ""
+@set external globalCompositeOperation: (t, Composite.t) => unit = ""
+
+/* Line Styles */
+@set external lineWidth: (t, float) => unit = ""
+@set external lineCap: (t, LineCap.t) => unit = ""
+@set external lineJoin: (t, LineJoin.t) => unit = ""
+@set external miterLimit: (t, float) => unit = ""
+
+/* Colors, Styles, and Shadows */
+@set external setFillStyle: (t, 'a) => unit = "fillStyle"
+@set external setStrokeStyle: (t, 'a) => unit = "strokeStyle"
+
+/* in re unused warnings
+   awaiting release of https://github.com/rescript-lang/rescript-compiler/issues/1656
+   to just use [@@set] directly with an ignored (style a) */
+fn setStrokeStyle = (struct a, ctx: t, _: style<a>, v: a) => setStrokeStyle(ctx, v)
+
+fn setFillStyle = (struct a, ctx: t, _: style<a>, v: a) => setFillStyle(ctx, v)
+
+fn reifyStyle = (struct a, x: 'a): (style<a>, a) => {
+  module Internal = {
+    struct constructor
+    @val external canvasGradient: constructor = "CanvasGradient" /* internal */
+    @val external canvasPattern: constructor = "CanvasPattern" /* internal */
+    fn instanceOf: (
+      'a,
+      constructor,
+    ) => bool = %raw(`function(x,y) {return +(x instanceof y)}`) /* internal */
+  }
+
+  (
+    if Js.structof(x) == "string" {
+      Obj.magic(String)
+    } else if Internal.instanceOf(x, Internal.canvasGradient) {
+      Obj.magic(Gradient)
+    } else if Internal.instanceOf(x, Internal.canvasPattern) {
+      Obj.magic(Pattern)
+    } else {
+      throw(
+        Invalid_argument(
+          "Unknown canvas style kind. Known values are: String, CanvasGradient, CanvasPattern",
+        ),
+      )
+    },
+    Obj.magic(x),
+  )
+}
+
+@get external fillStyle: t => 'a = ""
+@get external strokeStyle: t => 'a = ""
+
+fn fillStyle = (ctx: t) => ctx->fillStyle->reifyStyle
+
+fn strokeStyle = (ctx: t) => ctx->strokeStyle->reifyStyle
+
+@set external shadowOffsetX: (t, float) => unit = ""
+@set external shadowOffsetY: (t, float) => unit = ""
+@set external shadowBlur: (t, float) => unit = ""
+@set external shadowColor: (t, string) => unit = ""
+
+/* Gradients */
+
+/* Text */
+@set external font: (t, string) => unit = ""
+@set external textAlign: (t, string) => unit = ""
+@set external textBaseline: (t, string) => unit = ""
+@get external width: measureText => float = ""
+
+/* Rectangles */
+
+@send
+external createImageDataCoords: (t, ~width: float, ~height: float) => Webapi__Dom__Image.t =
+  "createImageData"
+@send
+external createImageDataFromImage: (t, Webapi__Dom__Image.t) => Webapi__Dom__Image.t =
+  "createImageData"
+
+@send
+external getImageData: (t, ~sx: float, ~sy: float, ~sw: float, ~sh: float) => Webapi__Dom__Image.t =
+  ""
+@send
+external putImageData: (
+  t,
+  ~imageData: Webapi__Dom__Image.t,
+  ~dx: float,
+  ~dy: float,
+  ~dirtyX: float=?,
+  ~dirtyY: float=?,
+  ~dirtyWidth: float=?,
+  ~dirtyHeight: float=?,
+  unit,
+) => unit = ""
+

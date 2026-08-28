@@ -1,0 +1,22 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module gpr_3931_test;
+
+module rec PA: {
+  fn print: array<int> => unit
+} = {
+  /* fn () = P.print 3 */
+  fn print = {
+    fn iter = Belt.Array.forEach(_, P.print)
+    a => iter(a)
+  }
+}
+and P: {
+  fn print: int => unit
+} = {
+  fn print = i => Console.log2("%d", i)
+}
+
+fn () = PA.print([1, 2])
+

@@ -1,0 +1,9 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Usage;
+
+fn a = 5
+@genType
+fn b = Wrapper.MyModuleAlias.add(a, 3)
+

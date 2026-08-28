@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module reactDOMServer;
+
+@module("react-dom/server")
+external renderToString: React.element => string = "renderToString"
+
+@module("react-dom/server")
+external renderToStaticMarkup: React.element => string = "renderToStaticMarkup"
+

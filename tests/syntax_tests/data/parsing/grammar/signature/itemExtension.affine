@@ -1,0 +1,16 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module itemExtension;
+
+module struct Ext { {
+  %%item.extension
+
+  %%item.extension.with.args("argument")
+
+  %%item.extension.with.args(x => f(x))
+
+  @withAttr
+  %%item.extension
+}
+

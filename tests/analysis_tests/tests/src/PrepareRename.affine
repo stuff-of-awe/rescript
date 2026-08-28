@@ -1,0 +1,12 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module PrepareRename;
+
+fn x = 12
+//  ^pre
+
+fn foo = (~xx) => xx + 1
+//                 ^pre
+
+

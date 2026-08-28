@@ -1,0 +1,7 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module suggest_module_for_missing_identifier;
+
+console.log("Hello")
+

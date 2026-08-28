@@ -1,2 +1,0 @@
-@notUndefined
-type t = int

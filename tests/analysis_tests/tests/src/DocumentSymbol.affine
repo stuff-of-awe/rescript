@@ -1,0 +1,40 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module DocumentSymbol;
+
+module MyList = Belt.List
+
+module Dep: {
+  @ocaml.doc("Some doc comment") @deprecated("Use customDouble instead")
+  fn customDouble: int => int
+} = {
+  fn customDouble = foo => foo * 2
+}
+
+module Lib = {
+  fn foo = (~age, ~name) => name ++ Int.toString(age)
+  fn next = (~number=0, ~year) => number + year
+}
+
+fn op = Some(3)
+
+module ForAuto = {
+  struct t { int
+  fn abc = (x: t, _y: int) => x
+  fn abd = (x: t, _y: int) => x
+}
+
+fn fa: ForAuto.t = 34
+
+module O = {
+  module Comp = {
+    @react.component
+    fn make = (~first="", ~zoo=3, ~second) => React.string(first ++ second ++ Int.toString(zoo))
+  }
+}
+
+fn zzz = 11
+
+//^doc
+

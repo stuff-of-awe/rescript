@@ -1,0 +1,14 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module typeConstraint;
+
+@@jsxConfig({version: 4})
+
+module V4A = {
+  @react.component
+  fn make:
+    struct a. (~a: a, ~b: a, a) => React.element =
+    (~a, ~b, _) => <div />
+}
+

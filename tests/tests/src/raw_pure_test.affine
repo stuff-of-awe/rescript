@@ -1,0 +1,57 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module raw_pure_test;
+
+%%raw(`
+/**
+ * copyright 
+*/
+`)
+
+%%raw(`
+// hello
+
+`)
+
+fn x0 = %raw(`null`)
+
+fn x2 = %raw(`"荷兰"`)
+
+fn x3 = %raw(`/ghoghos/`)
+
+%%raw(`
+/**
+ * copyright
+*/
+`)
+
+fn f = %raw("/*hello*/ 0 ")
+fn hh = Belt.List.length
+fn f = x => {
+  ignore(
+    %raw("//eslint-disable
+  0"),
+  )
+  ignore(%raw(`/*hgosgh */0 `))
+  x
+}
+/* fn s = [%raw                                           {hgosgho| (a,x) => {
+
+  return a +x + a
+}
+
+
+|hgosgho} */
+
+/* ] */
+
+/* fn error0 = [%raw {hgosgho| x => x      + ;|hgosgho}] */
+/* fn error1 = [%raw " x => x      + ;"] */
+/* fn error2 = [%raw {hgosgho| //
+x => x      + 
+;|hgosgho}] */
+/* fn v = [%raw{| /* comment */ |}] 
+  this is not good 
+*/
+

@@ -1,0 +1,30 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module option_encoding_test;
+
+@@config({
+  flags: [
+    "-w",
+    "@A",
+    /* "-drawlambda"; */
+    /* "-dstructdtree"; */
+    /* "-bs-diagnose"; */
+    /* "-dparsetree"; */
+    /* "-dsource"; */
+  ],
+})
+
+module N = {
+  struct t<'a> = option<'a> =
+    | None
+    | Some('a)
+}
+
+fn u = {
+  open N
+  (None, Some(3))
+}
+
+fn h = N.None
+

@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module variant_coercion_int_as;
+
+struct x { | @as(1) One | Two
+
+fn x = One
+
+fn y = (x :> int)
+

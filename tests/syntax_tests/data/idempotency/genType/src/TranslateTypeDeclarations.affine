@@ -1,0 +1,382 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module TranslateTypeDeclarations;
+
+open GenTypeCommon
+
+struct declarationKind {
+  | RecordDeclarationFromTypes(list<Types.label_declaration>)
+  | GeneralDeclaration(option<Typedtree.core_struct>)
+  | GeneralDeclarationFromTypes(
+      option<Types.struct_expr>,
+    ) /* As the above, but from Types not Typedtree */
+  | VariantDeclarationFromTypes(list<Types.constructor_declaration>)
+  | NoDeclaration
+
+fn createExportTypeFromTypeDeclaration = (
+  ~annotation,
+  ~nameAs,
+  ~opaque,
+  ~struct_,
+  ~structEnv,
+  structName,
+  ~structVars,
+): CodeItem.exportFromTypeDeclaration => {
+  fn resolvedTypeName = structName->TypeEnv.addModulePath(~structEnv)
+  {
+    exportType: {
+      nameAs: nameAs,
+      opaque: opaque,
+      struct_: struct_,
+      structVars: structVars,
+      resolvedTypeName: resolvedTypeName,
+    },
+    annotation: annotation,
+  }
+}
+
+fn createCase = ((label, attributes)) =>
+  switch attributes->Annotation.getAttributePayload(Annotation.tagIsGenTypeAs) {
+  | Some(BoolPayload(b)) => {label: label, labelJS: BoolLabel(b)}
+  | Some(FloatPayload(s)) => {label: label, labelJS: FloatLabel(s)}
+  | Some(IntPayload(i)) => {label: label, labelJS: IntLabel(i)}
+  | Some(StringPayload(asLabel)) => {label: label, labelJS: StringLabel(asLabel)}
+  | _ => {label: label, labelJS: StringLabel(label)}
+  }
+
+// Rename record fields.
+// If @genType.as is used, perform renaming conversion.
+// If @as is used (with records-as-objects active), no conversion is required.
+fn renameRecordField = (~config, ~attributes, ~nameRE) =>
+  switch attributes->Annotation.getGenTypeAsRenaming {
+  | Some(nameJS) => (nameJS, nameRE)
+  | None =>
+    if config.recordsAsObjects {
+      switch attributes->Annotation.getAsRenaming {
+      | Some(name) => (name, name)
+      | None => (nameRE, nameRE)
+      }
+    } else {
+      (nameRE, nameRE)
+    }
+  }
+
+fn traslateDeclarationKind = (
+  ~config,
+  ~outputFileRelative,
+  ~resolver,
+  ~structAttributes,
+  ~structEnv,
+  ~structName,
+  ~structVars,
+  declarationKind,
+): list<CodeItem.structDeclaration> => {
+  fn annotation = structAttributes->Annotation.fromAttributes
+  fn opaque =
+    annotation == Annotation.GenTypeOpaque ? Some(true) : None /* None means don't know */
+  fn (importStringOpt, nameAs) = structAttributes->Annotation.getAttributeImportRenaming
+  fn unboxedAnnotation = structAttributes->Annotation.hasAttribute(Annotation.tagIsUnboxed)
+
+  fn returnTypeDeclaration = (structDeclaration: CodeItem.structDeclaration) =>
+    opaque == Some(true) ? list{{...structDeclaration, importTypes: list{}}} : list{structDeclaration}
+
+  fn handleGeneralDeclaration = (translation: TranslateTypeExprFromTypes.translation) => {
+    fn exportFromTypeDeclaration =
+      structName->createExportTypeFromTypeDeclaration(
+        ~annotation,
+        ~nameAs,
+        ~opaque,
+        ~struct_=translation.struct_,
+        ~structEnv,
+        ~structVars,
+      )
+    fn importTypes =
+      translation.dependencies->Translation.translateDependencies(
+        ~config,
+        ~outputFileRelative,
+        ~resolver,
+      )
+    {CodeItem.importTypes: importTypes, exportFromTypeDeclaration: exportFromTypeDeclaration}
+  }
+
+  fn translateLabelDeclarations = labelDeclarations => {
+    fn fieldTranslations = labelDeclarations->List.map(({
+      Types.ld_id: ld_id,
+      ld_mutable,
+      ld_struct,
+      ld_attributes,
+    }) => {
+      fn (nameJS, nameRE) = renameRecordField(
+        ~attributes=ld_attributes,
+        ~config,
+        ~nameRE=ld_id->Ident.name,
+      )
+      fn mutability = ld_mutable == Mutable ? Mutable : Immutable
+      (
+        nameJS,
+        nameRE,
+        mutability,
+        ld_struct->TranslateTypeExprFromTypes.translateTypeExprFromTypes(~config, ~structEnv),
+      )
+    })
+
+    fn dependencies =
+      fieldTranslations
+      ->List.map(((_, _, _, {TranslateTypeExprFromTypes.dependencies: dependencies})) =>
+        dependencies
+      )
+      ->List.concat
+
+    fn fields = fieldTranslations->List.map(((
+      nameJS,
+      nameRE,
+      mutable_,
+      {TranslateTypeExprFromTypes.struct_: struct_},
+    )) => {
+      fn (optional, struct1) = switch struct_ {
+      | Option(struct1) => (Optional, struct1)
+      | _ => (Mandatory, struct_)
+      }
+      {mutable_: mutable_, nameJS: nameJS, nameRE: nameRE, optional: optional, struct_: struct1}
+    })
+    fn struct_ = switch fields {
+    | list{field} if unboxedAnnotation && config.useUnboxedAnnotations => field.struct_
+    | _ => config.recordsAsObjects ? Object(Closed, fields) : Record(fields)
+    }
+    {TranslateTypeExprFromTypes.dependencies: dependencies, struct_: struct_}
+  }
+
+  switch (declarationKind, importStringOpt) {
+  | (_, Some(importString)) =>
+    /* import struct */
+    fn structName_ = structName
+    fn nameWithModulePath = structName_->TypeEnv.addModulePath(~structEnv)->ResolvedName.toString
+    fn (structName, asTypeName) = switch nameAs {
+    | Some(asString) => (asString, "$$" ++ nameWithModulePath)
+    | None => (nameWithModulePath, "$$" ++ nameWithModulePath)
+    }
+    fn importTypes = list{
+      {
+        CodeItem.structName: structName,
+        asTypeName: Some(asTypeName),
+        importPath: importString->ImportPath.fromStringUnsafe,
+      },
+    }
+    fn exportFromTypeDeclaration =
+      /* Make the imported struct usable from other modules by exporting it too. */
+      structName_->createExportTypeFromTypeDeclaration(
+        ~annotation=GenType,
+        ~nameAs=None,
+        ~opaque=Some(false),
+        ~struct_=asTypeName->ident(~structArgs=structVars->List.map(s => TypeVar(s))),
+        ~structEnv,
+        ~structVars,
+      )
+    list{{CodeItem.importTypes: importTypes, exportFromTypeDeclaration: exportFromTypeDeclaration}}
+
+  | (GeneralDeclarationFromTypes(None) | GeneralDeclaration(None), None) =>
+    {
+      CodeItem.importTypes: list{},
+      exportFromTypeDeclaration: structName->createExportTypeFromTypeDeclaration(
+        ~annotation,
+        ~nameAs,
+        ~opaque=Some(true),
+        ~struct_=mixedOrUnknown(~config),
+        ~structEnv,
+        ~structVars,
+      ),
+    }->returnTypeDeclaration
+
+  | (GeneralDeclarationFromTypes(Some(structExpr)), None) =>
+    fn translation =
+      structExpr->TranslateTypeExprFromTypes.translateTypeExprFromTypes(~config, ~structEnv)
+    translation->handleGeneralDeclaration->returnTypeDeclaration
+
+  | (GeneralDeclaration(Some(coreType)), None) =>
+    fn translation = coreType->TranslateCoreType.translateCoreType(~config, ~structEnv)
+
+    fn struct_ = switch (coreType, translation.struct_) {
+    | ({ctyp_desc: Ttyp_variant(rowFields, _, _)}, Variant(variant)) =>
+      fn rowFieldsVariants = rowFields->TranslateCoreType.processVariant
+      fn noPayloads = rowFieldsVariants.noPayloads->List.map(createCase)
+      fn payloads = if (
+        variant.payloads->List.length == (rowFieldsVariants.payloads->List.length)
+      ) {
+        List.combine(variant.payloads, rowFieldsVariants.payloads)->List.map(((
+          (_case, i, struct_),
+          (label, attributes, _),
+        )) => {
+          fn case = (label, attributes)->createCase
+          (case, i, struct_)
+        })
+      } else {
+        variant.payloads
+      }
+
+      createVariant(~noPayloads, ~payloads, ~polymorphic=true)
+    | _ => translation.struct_
+    }
+    {...translation, struct_: struct_}->handleGeneralDeclaration->returnTypeDeclaration
+
+  | (RecordDeclarationFromTypes(labelDeclarations), None) =>
+    fn {TranslateTypeExprFromTypes.dependencies: dependencies, struct_} =
+      labelDeclarations->translateLabelDeclarations
+
+    fn importTypes =
+      dependencies->Translation.translateDependencies(~config, ~outputFileRelative, ~resolver)
+
+    {
+      CodeItem.importTypes: importTypes,
+      exportFromTypeDeclaration: structName->createExportTypeFromTypeDeclaration(
+        ~annotation,
+        ~nameAs,
+        ~opaque,
+        ~struct_,
+        ~structEnv,
+        ~structVars,
+      ),
+    }->returnTypeDeclaration
+
+  | (VariantDeclarationFromTypes(constructorDeclarations), None) =>
+    fn recordGen = Runtime.recordGen()
+    fn variants = constructorDeclarations->List.map(constructorDeclaration => {
+      fn constructorArgs = constructorDeclaration.Types.cd_args
+      fn name = constructorDeclaration.Types.cd_id->Ident.name
+      fn attributes = constructorDeclaration.Types.cd_attributes
+      fn argsTranslation = switch constructorArgs {
+      | Cstr_tuple(structExprs) =>
+        structExprs->TranslateTypeExprFromTypes.translateTypeExprsFromTypes(~config, ~structEnv)
+      | Cstr_record(labelDeclarations) => list{labelDeclarations->translateLabelDeclarations}
+      }
+      fn inlineRecord = switch constructorArgs {
+      | Cstr_tuple(_) => false
+      | Cstr_record(_) => true
+      }
+
+      fn argTypes =
+        argsTranslation->List.map(({TranslateTypeExprFromTypes.struct_: struct_}) => struct_)
+      fn importTypes =
+        argsTranslation
+        ->List.map(({TranslateTypeExprFromTypes.dependencies: dependencies}) => dependencies)
+        ->List.concat
+        ->Translation.translateDependencies(~config, ~outputFileRelative, ~resolver)
+
+      fn recordValue =
+        recordGen->Runtime.newRecordValue(~unboxed=constructorArgs == Cstr_tuple(list{}))
+      (
+        name,
+        attributes,
+        argTypes,
+        importTypes,
+        inlineRecord,
+        recordValue->Runtime.recordValueToString,
+      )
+    })
+    fn (variantsNoPayload, variantsWithPayload) =
+      variants->List.partition(((_, _, argTypes, _, _, _)) => argTypes == list{})
+
+    fn noPayloads =
+      variantsNoPayload->List.map(((
+        name,
+        attributes,
+        _argTypes,
+        _importTypes,
+        _inlineRecord,
+        recordValue,
+      )) => {...(name, attributes)->createCase, label: recordValue})
+    fn payloads = variantsWithPayload->List.map(((
+      name,
+      attributes,
+      argTypes,
+      _importTypes,
+      inlineRecord,
+      recordValue,
+    )) => {
+      fn struct_ = switch argTypes {
+      | list{struct_} => struct_
+      | _ => Tuple(argTypes)
+      }
+      fn numArgs = inlineRecord ? 0 : argTypes->List.length
+      ({...(name, attributes)->createCase, label: recordValue}, numArgs, struct_)
+    })
+
+    fn variantTyp = switch (noPayloads, payloads) {
+    | (list{}, list{(_c, _, struct_)}) if unboxedAnnotation && config.useUnboxedAnnotations => struct_
+    | _ => createVariant(~noPayloads, ~payloads, ~polymorphic=false)
+    }
+    fn resolvedTypeName = structName->TypeEnv.addModulePath(~structEnv)
+
+    fn exportFromTypeDeclaration = {
+      CodeItem.exportType: {
+        nameAs: nameAs,
+        opaque: opaque,
+        struct_: variantTyp,
+        structVars: structVars,
+        resolvedTypeName: resolvedTypeName,
+      },
+      annotation: annotation,
+    }
+    fn importTypes =
+      variants->List.map(((_, _, _, importTypes, _, _)) => importTypes)->List.concat
+
+    {
+      CodeItem.exportFromTypeDeclaration: exportFromTypeDeclaration,
+      importTypes: importTypes,
+    }->returnTypeDeclaration
+
+  | (NoDeclaration, None) => list{}
+  }
+}
+
+fn hasSomeGADTLeaf = constructorDeclarations =>
+  List.exists(declaration => declaration.Types.cd_res !== None, constructorDeclarations)
+
+fn translateTypeDeclaration = (
+  ~config,
+  ~outputFileRelative,
+  ~resolver,
+  ~structEnv,
+  {typ_attributes, typ_id, typ_manifest, typ_params, typ_struct}: Typedtree.struct_declaration,
+): list<CodeItem.structDeclaration> => {
+  if Debug.translation.contents {
+    Log_.item("Translate Type Declaration %s\n", typ_id->Ident.name)
+  }
+  structEnv->TypeEnv.newType(~name=typ_id->Ident.name)
+
+  fn structName = Ident.name(typ_id)
+
+  fn structVars = typ_params->List.map(((coreType, _)) => coreType)->TypeVars.extractFromCoreType
+
+  fn declarationKind = switch typ_struct.struct_kind {
+  | Type_record(labelDeclarations, _) => RecordDeclarationFromTypes(labelDeclarations)
+
+  | Type_variant(constructorDeclarations) => VariantDeclarationFromTypes(constructorDeclarations)
+
+  | Type_abstract => GeneralDeclaration(typ_manifest)
+
+  | _ => NoDeclaration
+  }
+
+  declarationKind->traslateDeclarationKind(
+    ~config,
+    ~outputFileRelative,
+    ~resolver,
+    ~structAttributes=typ_attributes,
+    ~structEnv,
+    ~structName,
+    ~structVars,
+  )
+}
+
+fn translateTypeDeclarations = (
+  ~config,
+  ~outputFileRelative,
+  ~resolver,
+  ~structEnv,
+  structDeclarations: list<Typedtree.struct_declaration>,
+): list<CodeItem.structDeclaration> =>
+  structDeclarations
+  ->List.map(translateTypeDeclaration(~config, ~outputFileRelative, ~resolver, ~structEnv))
+  ->List.concat
+

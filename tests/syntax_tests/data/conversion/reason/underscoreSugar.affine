@@ -1,0 +1,7 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module underscoreSugar;
+
+fn photo = pricedRoom["room"]["photos"]->filterNone->Array.get(_, 0)
+

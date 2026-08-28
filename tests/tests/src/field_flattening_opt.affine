@@ -1,0 +1,26 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module field_flattening_opt;
+
+module WithNestedMutableFields = {
+  struct nested { {mutable field?: int}
+  struct group { {nested: nested}
+
+  fn group: group = {nested: {}}
+
+  fn fn = str => {
+    group.nested.field = str->Int.fromString
+  }
+}
+
+module NoOptionalFields = {
+  struct record { {field: int}
+  struct pair { (record, string)
+
+  fn p: pair = ({field: 2}, "")
+
+  fn x = fst(p)
+  fn y = fst(p)
+}
+

@@ -1,0 +1,29 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Webapi__Dom__EventTarget__test;
+
+open Webapi.Dom
+open EventTarget
+
+fn target = document->Document.createElement("strong")->Element.asEventTarget
+fn event = Event.make("my-event")
+fn handleClick = _ => print_endline("asd")
+
+addEventListener("click", handleClick, target)
+addEventListenerWithOptions(
+  "click",
+  handleClick,
+  {"passive": true, "once": true, "capture": false},
+  target,
+)
+addEventListenerUseCapture("click", handleClick, target)
+removeEventListener("click", handleClick, target)
+removeEventListenerWithOptions("click", handleClick, {"passive": true, "capture": false}, target)
+removeEventListenerUseCapture("click", handleClick, target)
+fn _ = dispatchEvent(event, target)
+
+/* https://github.com/reasonml-community/bs-webapi-incubator/issues/103 */
+fn customEvent = CustomEvent.makeWithOptions("custom-event", {"detail": {"test": "test"}})
+dispatchEvent(customEvent, target)
+

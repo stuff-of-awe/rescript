@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module more_uncurry;
+
+fn f = (x, y, x_) =>
+  switch x_ {
+  | None => x + y
+  | Some(z) => x + y + z
+  }
+

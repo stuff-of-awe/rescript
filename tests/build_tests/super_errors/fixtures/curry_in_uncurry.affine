@@ -1,0 +1,9 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module curry_in_uncurry;
+
+fn f = (a, b) => a + b
+
+f(2, 2)->Console.log
+

@@ -1,0 +1,20 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module RepeatedLabel;
+
+struct userData { {
+  a: bool,
+  b: int,
+}
+
+struct tabState { {
+  a: bool,
+  b: int,
+  f: string,
+}
+
+fn userData = ({a, b}): userData => {a: a, b: b}
+
+Js.log(userData)
+

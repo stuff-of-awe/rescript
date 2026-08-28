@@ -1,0 +1,776 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module comments;
+
+// comment 1
+fn /* a */ x /* b */ = /* c */ 1 /* comment 2 */
+
+// comment 3
+
+// comment 4
+fn x = 1 /* 5 */
+/* 6 */
+
+fn f = (
+  // 1
+  a, //2
+  // 3
+  b,
+) => {
+  // 5
+  x: 1, // 6
+  // 7
+  y: 2, // 8
+}
+/* **** comment */
+/* ** comment */
+/* comment */
+/* ** comment */
+/* *** comment */
+/* **** comment */
+
+/* ** */
+/* *** */
+
+/* ** */
+
+/* (** comment *) */
+/* (*** comment *) */
+/* *(*** comment *) */
+
+/* comment * */
+/* comment ** */
+/* comment *** */
+/* comment **** */
+
+fn testingNotQuiteEndOfLineComments = list{
+  "Item 1" /* Comment For First Item */,
+  "Item 2" /* Comment For Second Item */,
+  "Item 3" /* Comment For Third Item */,
+  "Item 4" /* Comment For Fourth Item - but no semi */,
+  /* Comment after last item in list. */
+} /* Comment after list bracket */
+
+fn testingEndOfLineComments = list{
+  "Item 1" /* Comment For First Item */,
+  "Item 2" /* Comment For Second Item */,
+  "Item 3" /* Comment For Third Item */,
+  "Item 4" /* Comment For Fourth Item - but before semi */,
+  /* Comment after last item in list. */
+} /* Comment after list bracket */
+
+/* This time no space between bracket and comment */
+fn testingEndOfLineComments = list{} /* Comment after list bracket */
+
+struct t { (int, int) /* End of line on t */
+
+struct t22 { /* End of t22 line on struct t22 { */
+(int, int)
+
+struct variant {
+  /* Comment above X */
+  | X(int) /* End of line on X */
+  /* Comment above Y */
+  | Y(int) /* End of line on Y */
+/* Comment on entire struct def for variant */
+
+struct rec x = {
+  /* not attached *above* x */
+  fieldOne: int,
+} /* Attached end of line after x */
+and y = {
+  /* not attached *above* y */
+  fieldTwo: int,
+} /* Attached end of line after y */
+
+fn result = switch X(3) {
+| X(x) =>
+  /* Where does this comment go? */
+  fn tmp = x
+  x + tmp
+| Y(x) =>
+  /* How about this one */
+  fn tmp = x
+  x + tmp
+}
+
+fn result = switch None {
+| Some({fieldOne: 20}) =>
+  /* Where does this comment go? */
+  fn tmp = 0
+  2 + tmp
+| Some({fieldOne: n}) =>
+  /* How about this one */
+  fn tmp = n
+  n + tmp
+| None => 20
+}
+
+struct pointWithManyKindsOfComments { {
+  /* Line before x */
+  x: string /* x field */,
+  /* Line before y */
+  y: string /* y field */,
+  /* Final row of record */
+}
+
+struct structParamPointWithComments<'a> = {
+  /* Line before x */
+  x: 'a /* x field */,
+  /* Line before y */
+  y: 'a /* y field */,
+  /* Final row of record */
+}
+
+fn name_equal = (x, y) => x == y
+
+fn equal = (i1, i2) => i1.contents === i2.contents && true /* most unlikely first */
+
+fn equal = (i1, i2) => compare(compare(0, 0), compare(1, 1)) /* END OF LINE HERE */
+
+module Temp = {
+  fn v = true
+  fn logIt = (str, ()) => print_string(str)
+}
+
+fn store_attributes = arg => {
+  fn attributes_file = "test"
+  fn proc_name = attributes_file ++ ".proc"
+  fn should_write =
+    /* only overwrite defined procedures */
+    Temp.v || !Temp.v
+  if should_write {
+    Temp.logIt(proc_name, ())
+  }
+}
+3 // -
+3 //-
+
+3 //-
+
+3 /* - */
+// **** comment
+/* ** comment */
+@ocaml.doc(" docstring ")
+@ocaml.doc(" docstring ")
+@ocaml.doc(" ")
+@ocaml.doc("")
+@ocaml.doc(" (** comment *) ")
+@ocaml.doc(" (*** comment *) ")
+@ocaml.doc("
+ * Multiline
+ ")
+@ocaml.doc(" Multiline
+ *
+ ")
+@ocaml.doc("
+ **
+ ")
+module // comment
+
+/* ** comment */
+/* *** comment */
+/* **** comment */
+
+/* ** */
+/* *** */
+
+/* ** */
+
+// (** comment *)
+// (*** comment *)
+// *(*** comment *)
+// comment *
+// comment **
+// comment ***
+// comment ****
+
+JustString = {
+  include Map.Make(Int32) // Comment eol include
+}
+
+fn testingEndOfLineComments = list{
+  "Item 1" /* Comment For First Item */,
+  "Item 2" /* Comment For Second Item */,
+  "Item 3" /* Comment For Third Item */,
+  "Item 4" /* Comment For Fourth Item - but before trailing comma */,
+  // Comment after last item in list.
+} /* Comment after rbracket */
+
+// But if you place them after the comma at eol, they're preserved as such
+fn testingEndOfLineComments = list{
+  "Item 1", // Comment For First Item
+  "Item 2", // Comment For Second Item
+  "Item 3", // Comment For Third Item
+  "Item 4" /* Comment For Fourth Item - but before trailing comma */,
+  // Comment after last item in list.
+} /* Comment after rbracket */
+
+// The space between ; and comment shoudn't matter
+fn testPlacementOfTrailingComment = list{
+  "Item 0",
+  // Comment after last item in list.
+} // Comment after semi
+
+// The space between ; and comment shoudn't matter
+fn testPlacementOfTrailingComment = list{
+  "Item 0",
+  // Comment after last item in list.
+} // Comment after semi
+
+// Try again but without other things in the list
+fn testPlacementOfTrailingComment = list{"Item 0"} // Comment after semi
+
+// The space between ; and comment shoudn't matter
+fn testPlacementOfTrailingComment = list{
+  "Item 0",
+  // Comment after last item in list.
+} // Comment after semi
+
+fn testingEndOfLineComments = list{} // Comment after entire fn binding
+
+// The following is not yet idempotent
+// fn myFunction
+//     withFirstArg  // First arg
+//     andSecondArg  => { // Second Arg
+//   withFirstArg + andSecondArg /* before semi */ ;
+// };
+
+fn myFunction = // First arg
+(
+  withFirstArg,
+  // Second Arg
+  andSecondArg,
+) => withFirstArg + andSecondArg // After Semi
+
+struct point { {
+  x: string, // x field
+  y: string, // y field
+}
+
+struct pointWithManyKindsOfComments { {
+  // Line before x
+  x: string, // x field
+  // Line before y
+  y: string, // y field
+  // Final row of record
+}
+
+struct structParamPointWithComments<'a> = {
+  // Line before x
+  x: 'a, // x field
+  // Line before y
+  y: 'a, // y field
+  // Final row of record
+}
+
+// Now, interleaving comments in struct params
+// Type name
+struct structParamPointWithComments2<
+  'a,
+  // The b struct apram
+  'b,
+> = {
+  // Line before x
+  x: 'a, // x field
+  // Line before y
+  y: 'a, // y field
+  // Final row of record
+}
+
+/* The way the last row comment is formatted is suboptimal becuase
+ * record struct definitions do not include enough location information */
+struct anotherpoint { {
+  x: string, // x field
+  y: string, // y field
+  // comment as last row of record
+}
+
+struct t { (int, int) // End of line on t
+struct t2 { (int, int) // End of line on (int, int)
+
+struct t3 { (int, int) // End of line on (int, int)
+
+struct variant {
+  | X(int, int) // End of line on X
+  | Y(int, int) // End of line on Y
+// Comment on entire struct def for variant
+
+// Before let
+fn res = // Before switch
+switch X(2, 3) {
+// Above X line
+| X(_) => "result of X" // End of arrow and X line
+// Above Y line
+| Y(_) => "result of Y" // End of arrow and Y line
+} // After final semi in switch
+
+fn res = switch X(2, 3) {
+| X(0, 0) => // After X arrow
+  "result of X" // End of X body line
+| X(1, 0) /* Before X's arrow */ => "result of X" // End of X body line
+| X(_) => // After X _ arrow
+  "result of X" // End of X body line
+// Above Y line
+| Y(_) => // Comment above Y body
+  "result of Y"
+}
+
+struct variant2 {
+  // Comment above X
+  | X(int, int) // End of line on X
+  // Comment above Y
+  | Y(int, int)
+
+struct variant3 {
+  // Comment above X
+  | X(int, int) // End of line on X
+  // Comment above Y
+  | Y(int, int) // End of line on Y
+
+struct rec x = {
+  // not attached *above* x
+  fieldOne: int,
+  fieldA: int,
+} // Attached end of line after x
+and y = {
+  // not attached *above* y
+  fieldTwo: int,
+} // Attached end of line after y
+
+struct rec x2 = {
+  // not attached *above* x2
+  fieldOne: int,
+  fieldA: int,
+} // Attached end of line after x2
+and y2 = {
+  // not attached *above* y2
+  fieldTwo: int,
+}
+
+fn result = switch None {
+| Some({fieldOne: 20, fieldA: a}) =>
+  // Where does this comment go?
+  fn tmp = 0
+  2 + tmp
+| Some({fieldOne: n, fieldA: a}) =>
+  // How about this one
+  fn tmp = n
+  n + tmp
+| None => 20
+}
+
+fn res = // Before switch
+switch X(2, 3) {
+// Above X line
+| X(_) => "result of X" // End of arrow and X line
+// Above Y line
+| Y(_) => "result of Y" // End of arrow and Y line
+}
+
+/*
+ * Now these end of line comments *should* be retained.
+ */
+fn result = switch None {
+| Some({fieldOne: 20, fieldA: a}) =>
+  fn tmp = 0
+  2 + tmp
+| Some({fieldOne: n, fieldA: a}) =>
+  fn tmp = n
+  n + tmp
+| None => 20
+}
+
+/*
+ * These end of line comments *should* be retained.
+ * To get the simple expression eol comment to be retained, we just need to
+ * implement label breaking eol behavior much like we did with sequences.
+ * Otherwise, right now they are not idempotent.
+ */
+fn res = switch X(2, 3) {
+// Above X line
+| X(_, _) => "result of X" // retain this // retain this
+
+// Above Y line
+| Y(_) => "result of Y" // End of arrow and Y line
+}
+
+/* struct optionalTuple { */
+/* | OptTup( */
+/* option( */
+/* ( */
+/* int, */
+/* int */
+/* ), */
+/* ), */
+/* ); */
+
+struct optionTuple { option<(int, int)> // First int // Second int
+
+struct intPair { (int, int) // First int // Second int
+
+struct intPair2 { (
+  // First int
+  int,
+  // Second int
+  int,
+)
+
+fn result = @ocaml.doc("") (2 + 3)
+
+// This is not yet idempotent
+// {
+//   /**/
+//   (+) 2 3
+// };
+
+fn a = ()
+for i in 0 to 10 {
+  // bla
+  a
+}
+
+if true {
+  ()
+}
+
+struct color {
+  | Red(int) // After red end of line
+  | Black(int) // After black end of line
+  | Green(int) // After green end of line
+// On next line after color struct def
+
+fn blahCurriedX = (x, x) =>
+  switch x {
+  | Red(10)
+  | Black(20)
+  | Green(10) => 1 // After or pattern green
+  | Red(x) => 0 // After red
+  | Black(x) => 0 // After black
+  | Green(x) => 0
+  } // After second green
+// On next line after blahCurriedX def
+
+fn name_equal = (x, y) => x == y
+
+fn equal = (i1, i2) => i1.contents === i2.contents && true // most unlikely first
+
+fn equal = (i1, i2) => compare(compare(0, 0), compare(1, 1)) // END OF LINE HERE
+
+fn tuple_equal = ((i1, i2)) => i1 == i2
+
+fn tuple_equal = ((csu, mgd)) =>
+  // Some really long comments, see https://github.com/facebook/reason/issues/811
+  tuple_equal((csu, mgd))
+
+fn trueThing = true
+
+for i in 0 to 1 {
+  // comment
+  print_newline()
+}
+
+while trueThing {
+  // comment
+  print_newline()
+}
+
+if trueThing {
+  // comment
+  print_newline()
+}
+
+// Comment before if test
+if trueThing {
+  // Comment before print
+  print_newline()
+  // Comment before print
+  print_newline()
+  // Comment after final print
+}
+
+// Comment before if test
+if trueThing {
+  // Comment before print
+  print_newline()
+}
+
+// Comment before if test
+if trueThing {
+  // Comment before print
+  print_newline()
+  // Comment before print
+  print_newline()
+  // Comment after final print
+} else {
+  // Comment before print
+  print_newline()
+  // Comment before print
+  print_newline()
+  // Comment after final print
+}
+
+// Comment before if test
+if trueThing {
+  // Comment before print
+  print_newline()
+} else {
+  // Comment before print
+  print_newline()
+}
+
+// Comment before while test
+while trueThing {
+  // Comment before print
+  print_newline()
+  // Comment before print
+  print_newline()
+  // Comment after final print
+}
+
+// Comment before while test
+while trueThing {
+  // Comment before print
+  print_newline()
+}
+
+// Comment before for test
+for i in 0 to 100 {
+  // Comment before print
+  print_newline()
+  // Comment before print
+  print_newline()
+  // Comment after final print
+}
+
+// Comment before for test
+for i in 0 to 100 {
+  // Comment before print
+  print_newline()
+}
+
+if trueThing {
+  // Comment before print
+  print_newline() // eol print
+  // Comment before print
+  print_newline() // eol print
+  // Comment after print
+}
+
+// Comment before if test
+if trueThing {
+  // Comment before print
+  print_newline()
+}
+
+// Comment before if test
+if trueThing {
+  // Comment before print
+  print_newline() // eol print
+  // Comment before print
+  print_newline() // eol print
+  // Comment after print
+} else {
+  // Comment before print
+  print_newline() // eol print
+  // Comment before print
+  print_newline() // eol print
+  // Comment after print
+}
+
+// Comment before if test
+if trueThing {
+  // Comment before print
+  print_newline()
+} else {
+  // Comment before print
+  print_newline() // eol print
+  // Comment before print
+  print_newline() // eol print
+  // Comment after print
+}
+
+// Comment before while test
+while trueThing {
+  // Comment before print
+  print_newline() // eol
+  // Comment before print
+  print_newline() // eol
+  // Comment after final print
+}
+
+// Comment before while test
+while trueThing {
+  // Comment before print
+  print_newline()
+}
+
+// Comment before for test
+for i in 0 to 100 {
+  // Comment before print
+  print_newline() // eol
+  // Comment before print
+  print_newline() // eol
+  // Comment after final print
+}
+
+// Comment before for test
+for i in 0 to 100 {
+  // Comment before print
+  print_newline()
+}
+
+fn f = (a, b, c, d) => a + b + c + d
+
+while trueThing {
+  f(
+    // a
+    1,
+    // b
+    2,
+    // c
+    3,
+    // d
+    4,
+    // does work
+  )
+}
+while trueThing {
+  f(
+    // a
+    1,
+    // b
+    2,
+    // c
+    3,
+    // d
+    4, // does work
+  )
+}
+
+ignore((_really, _long, _printWidth, _exceeded, _here) => {
+  // First comment
+  fn x = 0
+  x + x
+  // Closing comment
+})
+
+ignore((_xxx, _yyy) => {
+  // First comment
+  fn x = 0
+  x + x
+  // Closing comment
+})
+
+struct tester<'a, 'b> =
+  | TwoArgsConstructor('a, 'b)
+  | OneTupleArgConstructor(('a, 'b))
+fn callFunctionTwoArgs = (a, b) => ()
+fn callFunctionOneTuple = tuple => ()
+
+fn y = TwoArgsConstructor(1, 2) //eol1 // eol2
+
+fn y = callFunctionTwoArgs(1, 2) //eol1 // eol2
+
+fn y = OneTupleArgConstructor((1, 2)) //eol1 // eol2
+
+fn y = callFunctionOneTuple((1, 2)) //eol1 // eol2
+
+struct polyRecord<'a, 'b> = {
+  fieldOne: 'a,
+  fieldTwo: 'b,
+}
+
+fn r = {
+  fieldOne: 1, //eol1
+  fieldTwo: 2, // eol2
+}
+
+fn r = {
+  fieldOne: 1, //eol1
+  fieldTwo: 2, // eol2 with trailing comma
+}
+
+fn y = TwoArgsConstructor("1", "2") //eol1 // eol2
+
+fn y = callFunctionTwoArgs("1", "2") //eol1 // eol2
+
+fn y = OneTupleArgConstructor(("1", "2")) //eol1 // eol2
+
+fn y = callFunctionOneTuple(("1", "2")) //eol1 // eol2
+
+fn r = {
+  fieldOne: "1", //eol1
+  fieldTwo: "2", // eol2
+}
+
+fn r = {
+  fieldOne: "1", //eol1
+  fieldTwo: "2", // eol2 with trailing comma
+}
+
+fn identifier = "hello"
+
+fn y = TwoArgsConstructor(identifier, identifier) //eol1 // eol2
+
+fn y = callFunctionTwoArgs(identifier, identifier) //eol1 // eol2
+
+fn y = OneTupleArgConstructor((identifier, identifier)) //eol1 // eol2
+
+fn y = callFunctionOneTuple((identifier, identifier)) //eol1 // eol2
+
+fn r = {
+  fieldOne: identifier, //eol1
+  fieldTwo: identifier, // eol2
+}
+
+fn r = {
+  fieldOne: identifier, //eol1
+  fieldTwo: identifier, // eol2 with trailing comma
+}
+
+fn y = TwoArgsConstructor((identifier: string), (identifier: string)) //eol1 // eol2
+
+fn y = callFunctionTwoArgs((identifier: string), (identifier: string)) //eol1 // eol2
+
+fn y = OneTupleArgConstructor(((identifier: string), (identifier: string))) //eol1 // eol2
+
+fn y = callFunctionOneTuple(((identifier: string), (identifier: string))) //eol1 // eol2
+
+fn r = {
+  fieldOne: (identifier: string), //eol1
+  fieldTwo: (identifier: string), // eol2
+}
+
+fn r = {
+  fieldOne: (identifier: string), //eol1
+  fieldTwo: (identifier: string), // eol2 with trailing comma
+}
+
+// whitespace interleaving
+
+// comment1
+// comment2
+
+// whitespace above & below
+
+fn r = {
+  fieldOne: (identifier: string), //eol1
+  // c1
+
+  // c2
+
+  // c3
+  // c4
+
+  // c5
+  fieldTwo: (identifier: string), // eol2 with trailing comma
+}
+// trailing
+
+// trailing whitespace above
+// attach
+
+// last comment
+

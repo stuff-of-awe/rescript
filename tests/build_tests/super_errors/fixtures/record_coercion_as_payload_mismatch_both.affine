@@ -1,0 +1,21 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module record_coercion_as_payload_mismatch_both;
+
+struct x { {
+  @as("z") x: int,
+  y: int,
+}
+struct y { {
+  @as("w") x: int,
+  y: int,
+}
+
+fn x: x = {
+  x: 1,
+  y: 1,
+}
+
+fn y = (x :> y)
+

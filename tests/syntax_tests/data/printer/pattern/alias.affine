@@ -1,0 +1,9 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module alias;
+
+fn x as y = 1
+fn (x as y) as z = 1
+fn (Foo | Bar) as x = 1
+

@@ -1,0 +1,7 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module arity_mismatch3;
+
+Belt.Array.map([], (a, b) => 1)
+

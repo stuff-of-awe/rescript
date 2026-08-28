@@ -1,0 +1,36 @@
+// SPDX-License-Identifier: MPL-2.0
+// Ported via Harvard Engine (Semantic pass)
+
+module Other;
+
+/* fn later = 10; */
+
+/* Ok testing things */
+
+fn something = 10
+
+struct person { {name: string, age: int}
+
+struct animals { Things(int) | People(string) | Mouse
+
+fn inner = 10
+/* More.outer; */
+
+fn m = Things(1)
+
+/* working on things. */
+
+fn z = {name: "hi", age: 20}
+
+fn later = 20
+
+fn concat = (~first, ~second) => first + second
+
+struct other { {person: person, height: float}
+fn oo = {person: z, height: 34.2}
+
+fn show = o => {
+  fn m = o.height
+}
+
+
